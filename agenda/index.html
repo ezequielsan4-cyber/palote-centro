@@ -13,7 +13,7 @@
   .diaPago { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 22px 0 8px; } .diaPago h2 { margin: 0; } .diaPago span { font-weight: 700; white-space: nowrap; }
   .diaPago.tarde h2::before { content: '⚠️ '; }
   .tarjeta { margin-bottom: 10px; }
-  .cabeza { display: flex; justify-content: space-between; gap: 12px; font-size: 18px; } .cabeza b { overflow-wrap: anywhere; } .cabeza b:last-child { white-space: nowrap; }
+  .cabeza { display: flex; justify-content: space-between; gap: 12px; font-size: 18px; } .cabeza { align-items: center; } .cabeza b { overflow-wrap: anywhere; } .cabeza b:last-child { margin-left: auto; } .cabeza b:last-child { white-space: nowrap; }
   .tarjeta ul { margin: 8px 0 12px; padding: 0; list-style: none; border-top: 1px solid #d9c3cb; }
   .tarjeta li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 8px 0; border-bottom: 1px solid #eee0e5; } .tarjeta li small { grid-column: 1 / -1; color: #6b4a58; font-size: 14px; } .tarjeta li small.mal { color: #b3140f; }
   .editar { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: #6d1a2b; font-weight: 600; text-decoration: underline; }
@@ -156,7 +156,7 @@
 
   function tarjeta(f, nombre, items) {
     var x = crear('section', '', 'hoja tarjeta'), cab = crear('div', '', 'cabeza'), bs = crear('div', '', 'botones'), total = suma(items), falta = items.some(function (a) { return !a.monto; });
-    cab.append(crear('b', nombre), crear('b', plata(total)));
+    cab.append(E.logo(nombre), crear('b', nombre), crear('b', plata(total)));
     var copia = boton('📋 Copiar', 'claro', function () { copiar(copia, texto(f, nombre, items)); });
     bs.append(boton('Pagar', 'principal', function () { if (falta) return editar(items.filter(function (a) { return !a.monto; })[0]); abrirPago(); }), copia);
     if (!f) bs.append(boton('Ponerle día de pago fijo', 'claro solo', function () { elegirRegla(nombre); }));
