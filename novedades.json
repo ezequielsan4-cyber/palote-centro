@@ -1,4 +1,7 @@
 [
+  { "v": 28,
+    "cambios": [],
+    "encargado": ["Agenda semanal con el formato de la planilla: hecho, ✖ y el porcentaje de avance de cada día y de la semana", "Pedidos y Pagos ahora son iguales al STATS: monto, día de pago, de qué caja sale y saldo de efectivo", "Pagos: vencidos, para hoy y más adelante; se puede pagar en partes o con dos formas de pago"] },
   { "v": 27,
     "cambios": [],
     "encargado": ["Un solo PIN de encargado para todos los paneles: lo ponés una vez y queda guardado en tu celular"] },

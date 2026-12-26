@@ -1,4 +1,4 @@
-// Lo común de Pagos, Pedidos y Agenda de pagos: el pedido a la planilla, el PIN de encargado y el día que se está viendo.
+// Lo común de Pagos, Pedidos y Agenda semanal: el pedido a la planilla, el PIN de encargado y el día que se está viendo.
 // El PIN lo controla la planilla de Vencimientos; acá solo se recuerda en este celular, igual que en Cierre de caja.
 (function () {
   var URL_APP = 'https://script.google.com/macros/s/AKfycbyvsWO52OXnhhgAKl9dRHUgiiPRYHQ9U2uEckssgEblSapCAhSx1cUePQkAiH30Op8kTQ/exec';
@@ -33,7 +33,7 @@
     if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t) || /^\d+(,\d{1,2})?$/.test(t)) return parseFloat(t.replace(/\./g, '').replace(',', '.'));
     return /^\d+\.\d{1,2}$/.test(t) ? parseFloat(t) : NaN;
   }
-  function campoPlata(c) { c.addEventListener('blur', function () { var n = numero(c.value); if (n) c.value = plata(n); }); }
+  function campoPlata(c) { c.addEventListener('focus', function () { c.select(); }); c.addEventListener('blur', function () { var n = numero(c.value); if (n) c.value = plata(n); }); }
   function sinTildes(t) { return t.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); }
 
   // El mismo número si se reintenta lo mismo: la planilla no lo carga dos veces. Sin datos, empieza de nuevo.
