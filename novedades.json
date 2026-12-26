@@ -1,4 +1,7 @@
 [
+  { "v": 34,
+    "cambios": [],
+    "encargado": ["Planilla de proveedores: se llena sola con cada boleta que se recibe. Vos elegís cómo se paga y queda grabado para la próxima"] },
   { "v": 33,
     "cambios": [],
     "encargado": ["Panel de Recepción: ves las boletas de cada día y podés eliminar una que se mandó mal o dos veces. También sale de Pagos"] },
