@@ -21,7 +21,8 @@
   header { text-align: center; }
   header img { width: min(46vw, 25vh, 200px); height: auto; display: block; margin: 0 auto 14px; }
   h1 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 700; }
-  #fecha { margin: 6px 0 0; font-size: 16px; color: #ecd3de; min-height: 1.3em; }
+  #fecha { margin: 6px 0 0; font-size: 18px; color: #ecd3de; min-height: 1.3em; }
+  #reloj { margin: 2px 0 0; font-size: 38px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; min-height: 1.15em; }
   nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: auto 0; padding: 22px 0 14px; }
   nav a { display: flex; flex-direction: column; padding: 16px 14px; border-radius: 18px; background: #fff; color: #2b0616; text-decoration: none; transition: transform .12s; }
   nav a:active { transform: scale(.98); background: #f7edf1; }
@@ -50,6 +51,7 @@
     <img src="logo.png" alt="Palote Minimarket" width="400" height="400">
     <h1>Palote Centro</h1>
     <p id="fecha"></p>
+    <p id="reloj" role="timer"></p>
   </header>
   <!-- Para sumar otra app: copiar un <a> completo y cambiarle el link, el dibujo y los textos -->
   <nav aria-label="Apps">
@@ -111,14 +113,19 @@
 </main>
 <script>
 (function () {
-  function ponerFecha() {
-    var t = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
-    document.getElementById('fecha').textContent = t.charAt(0).toUpperCase() + t.slice(1);
+  // Fecha y reloj en vivo, siempre con la hora de Argentina
+  var ZONA = 'America/Argentina/Buenos_Aires', fecha = document.getElementById('fecha'), reloj = document.getElementById('reloj'), espera;
+  function ponerHora() {
+    var ahora = new Date(), t = ahora.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: ZONA }).replace(',', '');
+    t = t.charAt(0).toUpperCase() + t.slice(1);
+    if (fecha.textContent !== t) fecha.textContent = t;
+    reloj.textContent = ahora.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: ZONA });
+    clearTimeout(espera);
+    if (!document.hidden) espera = setTimeout(ponerHora, 1000 - Date.now() % 1000);   // justo cuando cambia el segundo
   }
-  ponerFecha();
-  // Si la app quedó abierta de un día para el otro, corrige la fecha al volver
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) ponerFecha(); });
-  window.addEventListener('pageshow', ponerFecha);
+  ponerHora();
+  document.addEventListener('visibilitychange', ponerHora);
+  window.addEventListener('pageshow', ponerHora);
 
   // Muestra u oculta los paneles en este celular. No es un permiso: cada panel pide su clave y la controla la planilla.
   var soy = document.getElementById('soy');
