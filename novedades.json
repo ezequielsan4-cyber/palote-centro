@@ -1,4 +1,7 @@
 [
+  { "v": 33,
+    "cambios": [],
+    "encargado": ["Panel de Recepción: ves las boletas de cada día y podés eliminar una que se mandó mal o dos veces. También sale de Pagos"] },
   { "v": 32,
     "cambios": ["Recepción: se pueden sumar varias facturas del mismo proveedor en una sola carga, con un total final", "Recepción: el nombre de quien recibe queda guardado en el celular"],
     "encargado": [] },
