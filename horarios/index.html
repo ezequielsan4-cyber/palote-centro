@@ -50,6 +50,7 @@
   #foto .marco { min-height: 0; overflow: auto; text-align: center; } #foto img { display: block; width: 100%; height: 100%; object-fit: contain; }
   #foto.ancha img { height: auto; } #foto.girada .giro { inset: 0 auto auto 0; width: 100vh; width: 100dvh; height: 100vw; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); }
   #form { grid-template-columns: minmax(0, 1fr); } #previa { margin: 8px -4px 0; border: 1px solid #c9ced8; border-radius: 8px; overflow: hidden; }
+  .suave { background: #f3e6ec; color: #5c0a2e; }
   #rapido { display: grid; gap: 8px; background: #fff; color: #2b0616; } #rapido h2 { margin: 0; text-align: left; } #rapido small { display: block; font-weight: 400; }
   .hoja .logo { width: 110px; height: 110px; margin: 0 auto; background: #5c0a2e; -webkit-mask: url(/palote-centro/logo.png) center / contain no-repeat; mask: url(/palote-centro/logo.png) center / contain no-repeat; }
   .hoja p { margin: 4px 0; text-align: center; font-weight: 700; } .hoja .fechas { width: fit-content; margin: 8px auto 6px; padding: 6px 14px; border-radius: 8px; background: #16315a; color: #fff; }
@@ -100,8 +101,10 @@
     <h2 id="cualEs">Cambiar los horarios</h2>
     <label>Planilla<select id="cual"></select></label>
     <div class="dos"><label>Desde<input id="desde" type="date" required></label><label>Hasta<input id="hasta" type="date" required></label></div>
-    <p style="margin:0">Escribí quién hace cada puesto y tocá sus días de franco. El refuerzo se acomoda solo para cubrirlos y lo podés cambiar.</p>
+    <p style="margin:0">Elegí quién hace cada puesto y tocá sus días de franco. El que ya elegiste no aparece en los otros puestos. El refuerzo se acomoda solo para cubrirlos y lo podés cambiar.</p>
+    <button id="vaciar" type="button" class="suave">Vaciar los nombres y elegir de cero</button>
     <div id="puestos" style="display:grid;gap:12px"></div>
+    <div><label for="nuevo">¿Falta alguien en la lista?</label><div class="dos"><input id="nuevo" maxlength="30" placeholder="Nombre"><button id="sumar" type="button" class="suave">Sumar</button></div><span id="sumado" role="status"></span></div>
     <p id="ojo" class="alerta" hidden></p>
     <div><b>Así queda:</b><div id="previa"></div></div>
     <label>Clave del panel de Tareas<input id="clave" type="password" autocomplete="off" required></label>
@@ -319,9 +322,9 @@
   // ---- Cambiar los horarios (solo con ?encargado; la clave la controla la planilla) ----
   function armarForm() {
     FILAS.forEach(function (f) {
-      var c = nodo('fieldset', '', H.TURNOS[f[0]].clase + ' puesto'), nombre = nodo('input'), dias = nodo('div', '', 'dias'), que = (f[1] === 'CAJERO' ? 'Caja' : 'Fiambrería') + ' ' + f[0].toLowerCase();
+      var c = nodo('fieldset', '', H.TURNOS[f[0]].clase + ' puesto'), nombre = nodo('select', '', 'nombre'), dias = nodo('div', '', 'dias'), que = (f[1] === 'CAJERO' ? 'Caja' : 'Fiambrería') + ' ' + f[0].toLowerCase();
       c.append(nodo('legend', H.TURNOS[f[0]].emoji + ' ' + que));
-      nombre.required = true; nombre.maxLength = 30; nombre.placeholder = 'Nombre'; nombre.setAttribute('aria-label', 'Nombre de ' + que);
+      nombre.required = true; nombre.setAttribute('aria-label', 'Nombre de ' + que);
       DIAS.forEach(function (d, n) {
         var l = nodo('label'), x = nodo('input');
         x.type = 'checkbox'; x.setAttribute('aria-label', 'Franco ' + d);
@@ -331,14 +334,15 @@
       c.append(nombre, nodo('span', 'Franco:'), dias);
       id('puestos').append(c);
     });
-    var r = nodo('fieldset', '', 'ref'), quien = nodo('input');
-    quien.id = 'refuerzo'; quien.required = true; quien.maxLength = 30; quien.placeholder = 'Nombre'; quien.setAttribute('aria-label', 'Nombre del refuerzo');
+    var r = nodo('fieldset', '', 'ref'), quien = nodo('select', '', 'nombre');
+    quien.id = 'refuerzo'; quien.required = true; quien.setAttribute('aria-label', 'Nombre del refuerzo');
     // Pasar a otro de refuerzo: los dos cambian de lugar
     var cambio = nodo('div'), con = nodo('select');
     con.id = 'cambiarRef'; con.setAttribute('aria-label', 'Quién pasa a ser refuerzo');
     con.addEventListener('change', function () {
-      var campo = puestos()[con.value].querySelector('input'), antes = quien.value;
-      quien.value = campo.value; campo.value = antes;
+      var n = puestos().map(function (c) { return c.querySelector('.nombre').value; }), antes = quien.value, nuevo = n[con.value];
+      n[con.value] = antes;
+      elegidos(n.concat(nuevo));
       previa();
     });
     cambio.append(nodo('span', 'Cambiar lugar con'), con);
@@ -358,24 +362,56 @@
     var turnos = FILAS.filter(function (f, i) { return libre(puestos()[i], n); }).map(function (f) { return f[0]; });
     document.querySelectorAll('.ref .dia select')[n].value = turnos[0] || 'FRANCO';
   }
+  // Lista de empleados: los de las planillas y los que están en Tareas. El que ya tiene puesto no aparece en los otros,
+  // y de refuerzo solo se puede elegir a quien quedó sin puesto.
+  var empleados = [];
+  function sumarEmpleado(n) {
+    n = H.lindo(n.trim());
+    if (n && !empleados.some(function (e) { return simple(e) === simple(n); })) empleados.push(n);
+    empleados.sort();
+    return n;
+  }
+  function elegidos(nombres) {   // 6 puestos y el refuerzo; sin nombres, repasa lo que está elegido
+    var campos = [].slice.call(document.querySelectorAll('.nombre'));
+    var n = nombres || campos.map(function (c) { return c.value; }), ocupados = n.slice(0, 6);
+    if (ocupados.indexOf(n[6]) >= 0) n[6] = '';
+    var libres = empleados.filter(function (e) { return ocupados.indexOf(e) < 0; });
+    if (!n[6] && libres.length === 1 && ocupados.every(Boolean)) n[6] = libres[0];
+    campos.forEach(function (c, i) {
+      c.textContent = '';
+      c.add(new Option(i < 6 ? 'Elegir empleado' : 'Elegir refuerzo', ''));
+      empleados.forEach(function (e) { if (e === n[i] || libres.indexOf(e) >= 0) c.add(new Option(e, e)); });
+      c.value = n[i];
+    });
+  }
+  id('vaciar').addEventListener('click', function () { elegidos(['', '', '', '', '', '', '']); previa(); });
+  id('sumar').addEventListener('click', function () {
+    var campo = id('nuevo'), n = sumarEmpleado(campo.value);
+    if (!n) return campo.focus();
+    campo.value = '';
+    elegidos();
+    id('sumado').textContent = '✅ ' + n + ' ya está en la lista.';
+  });
+  id('nuevo').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); id('sumar').click(); } });
+
   function llenar(p, desde, hasta) {
     id('desde').value = desde; id('hasta').value = hasta;
+    var nombres = FILAS.map(function (f, i) { return p ? sumarEmpleado(H.titular(p.filas[i])) : ''; });
+    elegidos(nombres.concat(p ? sumarEmpleado(p.filas[6][1]) : ''));
     puestos().forEach(function (c, i) {
       var f = p && p.filas[i];
-      c.querySelector('input').value = f ? H.lindo(H.titular(f)) : '';
       c.querySelectorAll('[type=checkbox]').forEach(function (x, n) { x.checked = !!f && f[n + 2] === 'FRANCO'; });
     });
     var ref = p && p.filas[6];
-    id('refuerzo').value = ref ? H.lindo(ref[1]) : '';
     document.querySelectorAll('.ref .dia select').forEach(function (s, n) { s.value = ref ? ref[n + 2] : 'FRANCO'; });
     previa();
   }
   function leerPlan() {
     var filas = puestos().map(function (c, i) {
-      var nombre = c.querySelector('input').value.trim().toUpperCase();
+      var nombre = c.querySelector('.nombre').value.toUpperCase();
       return FILAS[i].concat(DIAS.map(function (d, n) { return libre(c, n) ? 'FRANCO' : nombre; }));
     });
-    filas.push(['REFUERZO', id('refuerzo').value.trim().toUpperCase()].concat([].map.call(document.querySelectorAll('.ref .dia select'), function (s) { return s.value; })));
+    filas.push(['REFUERZO', id('refuerzo').value.toUpperCase()].concat([].map.call(document.querySelectorAll('.ref .dia select'), function (s) { return s.value; })));
     return { desde: id('desde').value, hasta: id('hasta').value, filas: filas };
   }
   // Cada uno sigue en su puesto y cambia de turno. Los francos y el refuerzo quedan en cada turno, como los carga Matias.
@@ -394,7 +430,7 @@
     id('previa').textContent = ''; id('previa').append(hoja(p));
     con.textContent = '';
     con.add(new Option('Elegir', ''));
-    puestos().forEach(function (c, i) { con.add(new Option(c.querySelector('input').value || '(vacío)', i)); });
+    puestos().forEach(function (c, i) { con.add(new Option(c.querySelector('.nombre').value || '(vacío)', i)); });
     // Alguien que sale a las 7 de la noche y entra a las 7 de la mañana
     var dia, n;
     function nombres(d, clave) {
@@ -430,7 +466,10 @@
       abrirForm('refuerzo' in b.dataset ? document.querySelector('.ref') : form);
     }
   });
-  form.addEventListener('input', function (e) { if (e.target.id !== 'clave' && e.target.id !== 'cual' && e.target.id !== 'cambiarRef') previa(); });
+  form.addEventListener('input', function (e) {
+    if (e.target.classList.contains('nombre')) elegidos();
+    if (['clave', 'cual', 'cambiarRef', 'nuevo'].indexOf(e.target.id) < 0) previa();
+  });
 
   function opciones(elegida) {
     var lista = H.todas() || [], cual = id('cual'), hoy = H.diaDe(Date.now()), s = siguiente(), u = s.ultima, desde = s.desde;
@@ -467,7 +506,12 @@
   if (H.todas()) mostrar();
   H.traer().then(function () {
     mostrar();
-    if (encargado) { if (form.hidden) opciones(''); id('rapido').hidden = false; }
+    if (!encargado) return;
+    (H.todas() || []).forEach(function (p) { p.filas.forEach(function (f) { sumarEmpleado(f[0] === 'REFUERZO' ? f[1] : H.titular(f)); }); });
+    if (form.hidden) opciones('');
+    id('rapido').hidden = false;
+    // Los de Tareas que todavía no están en ninguna planilla (ahí figuran con apellido)
+    if (H.empleados) H.empleados().then(function (l) { l.forEach(function (n) { sumarEmpleado(n.trim().split(' ')[0]); }); elegidos(); }).catch(function () {});
   }, function (e) { if (!H.todas()) id('planillas').textContent = ''; id('planillas').prepend(nodo('p', e.message + (H.todas() ? ' Lo que ves es lo último que se bajó.' : ''), 'alerta')); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/palote-centro/sw.js');
 })();
