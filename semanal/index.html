@@ -13,14 +13,19 @@
   #semana { display: grid; grid-template-columns: 40px 1fr 40px; gap: 6px; align-items: center; margin-bottom: 8px; text-align: center; font-weight: 700; }
   #semana button { min-height: 44px; border: 0; border-radius: 12px; background: #561423; color: #fff; font-size: 24px; }
   #dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 14px; }
-  #dias button { display: grid; place-items: center; min-height: 58px; padding: 4px 0; border: 1.5px solid transparent; border-radius: 12px; background: #561423; color: #fff; font-size: 13px; line-height: 1.2; }
-  #dias b { font-size: 18px; } #dias .hoy { border-color: #f3d9de; } #dias [aria-pressed=true] { background: #fff; color: #6d1a2b; }
-  #avance { margin: 0 0 10px; font-size: 18px; font-weight: 700; }
+  #dias button { display: grid; place-items: center; min-height: 72px; padding: 4px 0; border: 1.5px solid transparent; border-radius: 12px; background: #561423; color: #fff; font-size: 13px; line-height: 1.2; }
+  #dias b { font-size: 18px; } #dias i { font-style: normal; font-weight: 700; } #dias .hoy { border-color: #f3d9de; } #dias [aria-pressed=true] { background: #fff; color: #6d1a2b; }
+  #avance { display: flex; justify-content: space-between; margin: 0 0 6px; font-size: 18px; font-weight: 700; }
   #barra { height: 8px; margin-bottom: 14px; overflow: hidden; border-radius: 8px; background: #561423; } #barra i { display: block; width: 0; height: 100%; border-radius: 8px; background: #1fa855; transition: width .3s; }
-  .ped { display: grid; grid-template-columns: auto 1fr 52px 52px; gap: 8px; align-items: center; margin-bottom: 8px; padding: 8px; border-radius: 14px; background: #561423; }
-  .ped b { overflow-wrap: anywhere; } .ped small { display: block; font-size: 14px; color: #f3d9de; } .ped .logo { width: 56px; height: 56px; }
-  .ped button { min-height: 52px; border: 1.5px solid rgba(255,255,255,.6); border-radius: 12px; background: none; color: #fff; font-size: 22px; } .ped button:disabled { opacity: .5; }
-  .ped .si[aria-pressed=true] { background: #1fa855; border-color: #1fa855; color: #06240f; } .ped .no[aria-pressed=true] { background: #fff; border-color: #fff; color: #b3140f; }
+  /* Los colores son los de la planilla "Agenda semanal de pedidos" */
+  #hoja { overflow: hidden; border-radius: 14px; background: #fff; color: #181c1f; }
+  .ren { display: grid; grid-template-columns: 1fr 64px 64px; align-items: stretch; border-bottom: 1px solid #d5dbe6; } .ren > * { display: grid; place-items: center; }
+  .titulos { background: #e8f0ff; color: #164974; font-size: 14px; font-weight: 700; } .titulos > :first-child { justify-items: start; padding: 12px; background: #34608e; color: #fff; font-size: 17px; }
+  .ped .quien { grid-template-columns: auto 1fr; justify-items: start; gap: 10px; min-height: 60px; padding: 6px 8px; } .ped b { overflow-wrap: anywhere; line-height: 1.2; } .ped small { display: block; font-size: 13px; color: #5b6573; } .ped .logo { width: 48px; height: 48px; border: 1px solid #d5dbe6; }
+  .ped button { min-height: 60px; border: 0; background: none; } .ped button::before { content: ""; display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid #6b7686; border-radius: 7px; background: #fff; color: #fff; font-size: 19px; font-weight: 700; line-height: 1; } .ped button:disabled { opacity: .4; }
+  .ped .si[aria-pressed=true]::before { content: "✔"; border-color: #166434; background: #166434; } .ped .no[aria-pressed=true]::before { content: "✖"; border-color: #991a1a; background: #991a1a; }
+  .ped.hecho { background: #dbfbe6; color: #166434; } .ped.nohecho { background: #fde2e2; color: #991a1a; } .hecho b, .nohecho b { text-decoration: line-through; } .hecho small, .nohecho small { color: inherit; }
+  .suma { display: flex; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid #d5dbe6; background: #ebedf4; font-weight: 700; } .suma:last-child { border: 0; }
 </style>
 </head>
 <body>
@@ -35,15 +40,15 @@
     <div id="semana"><button id="antes" type="button" aria-label="Semana anterior">‹</button><span id="titulo"></span><button id="despues" type="button" aria-label="Semana siguiente">›</button></div>
     <div id="dias"></div>
     <p id="estado" role="status"></p>
-    <p id="avance"></p>
+    <p id="avance"><span></span><span></span></p>
     <div id="barra"><i></i></div>
-    <div id="lista"></div>
+    <div id="hoja"></div>
   </div>
 </main>
 <script src="/palote-centro/encargado.js"></script>
 <script>
 (function () {
-  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); }, lista = $('lista'), estado = $('estado'), fecha = E.hoy(), vuelta = 0, vistos = {};
+  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); }, lista = $('hoja'), estado = $('estado'), fecha = E.hoy(), vuelta = 0, vistos = {};
   var NOMBRES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
   function mover(f, n) { var d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
@@ -54,42 +59,52 @@
     $('titulo').textContent = E.largo(fecha);
     $('dias').replaceChildren.apply($('dias'), NOMBRES.map(function (n, i) {
       var f = mover(l, i), b = crear('button', '', f === E.hoy() ? 'hoy' : '');
-      b.type = 'button'; b.append(crear('span', n), crear('b', String(+f.slice(8))));
+      b.type = 'button'; b.append(crear('span', n), crear('b', String(+f.slice(8))), crear('i', vistos[f] ? porciento(cuenta([vistos[f]])) : '·'));
       b.setAttribute('aria-pressed', f === fecha); b.setAttribute('aria-label', E.largo(f));
       b.addEventListener('click', function () { ir(f); });
       return b;
     }));
   }
-  function ir(f) { fecha = f; pintarSemana(); recargar(); }
+  function ir(f) { fecha = f; recargar(); }
 
-  function mostrar(d) {
-    var pedidos = d.pedidos.filter(function (p) { return !p.extra; });
-    vistos[d.fecha] = d;
-    lista.replaceChildren.apply(lista, pedidos.length ? pedidos.map(function (p) { return fila(d.fecha, p); }) : [crear('p', 'Este día no hay pedidos en la agenda.', 'vacio')]);
-    contar();
+  // Igual que en la planilla: los ✖ no cuentan para el avance
+  function cuenta(dias) {
+    var c = { hechos: 0, no: 0, faltan: 0 };
+    dias.forEach(function (d) { d.pedidos.forEach(function (p) { c[p.estado === 'HECHO' ? 'hechos' : p.estado ? 'no' : 'faltan']++; }); });
+    return c;
   }
-  function contar() {
-    var n = lista.querySelectorAll('.ped').length, si = lista.querySelectorAll('.si[aria-pressed=true]').length;
-    $('avance').textContent = n ? si + ' de ' + n + ' hechos' : '';
-    $('barra').hidden = !n; $('barra').firstElementChild.style.width = (n ? 100 * si / n : 0) + '%';
+  function parte(c) { return c.hechos + c.faltan ? Math.round(100 * c.hechos / (c.hechos + c.faltan)) : 0; }
+  function porciento(c) { return parte(c) + '%'; }
+
+  function guardar(d) { d.semana.forEach(function (x) { vistos[x.fecha] = x; }); }
+  function mostrar() {
+    var d = vistos[fecha], semana, c, titulos, l = lunes(fecha);
+    pintarSemana();
+    $('avance').hidden = $('barra').hidden = !d;
+    if (!d) { lista.textContent = ''; return; }
+    c = cuenta([d]); semana = NOMBRES.map(function (n, i) { return vistos[mover(l, i)]; }).filter(Boolean);
+    $('avance').firstChild.textContent = 'Avance del día ' + porciento(c); $('avance').lastChild.textContent = 'Semana ' + porciento(cuenta(semana));
+    $('barra').firstElementChild.style.width = porciento(c);
+    titulos = crear('div', '', 'ren titulos'); titulos.append(crear('span', E.largo(fecha).split(' ')[0].replace(',', '').toUpperCase()), crear('span', 'HECHO'), crear('span', '✖'));
+    lista.replaceChildren.apply(lista, [titulos].concat(d.pedidos.length ? d.pedidos.map(function (p) { return fila(d.fecha, p); }) : [crear('p', 'Este día no hay pedidos en la agenda.', 'suma')],
+      [['AVANCE', porciento(c), '#164974'], ['HECHOS', c.hechos, '#166434'], ['NO HECHOS (✖)', c.no, '#991a1a'], ['PENDIENTES', c.faltan, '#b35208']].map(function (s) { var x = crear('div', '', 'suma'), v = crear('span', String(s[1])); v.style.color = s[2]; x.append(crear('span', s[0]), v); return x; })));
   }
 
   function fila(dia, p) {
-    var x = crear('div', '', 'ped'), info = crear('div'), texto = p.estado === 'HECHO' ? 'Hecho' + (p.hora ? ' a las ' + p.hora : '') : p.estado ? 'No se hizo' : 'Pendiente';
+    var x = crear('div', '', 'ren ped' + (p.estado === 'HECHO' ? ' hecho' : p.estado ? ' nohecho' : '')), quien = crear('div', '', 'quien'), info = crear('div'), texto = p.estado === 'HECHO' ? 'Hecho' + (p.hora ? ' a las ' + p.hora : '') : p.estado ? 'No se hizo' : 'Pendiente';
     info.append(crear('b', p.proveedor), crear('small', texto));
-    x.append(E.logo(p.proveedor), info, boton('✔', 'si', 'HECHO', 'Pedido hecho'), boton('✖', 'no', 'NO SE HIZO', 'No se hizo'));
-    function boton(signo, clase, valor, nombre) {
-      var b = crear('button', signo, clase), puesto = p.estado === valor;
+    quien.append(E.logo(p.proveedor), info);
+    x.append(quien, boton('si', 'HECHO', 'Pedido hecho'), boton('no', 'NO SE HIZO', 'No se hizo'));
+    function boton(clase, valor, nombre) {
+      var b = crear('button', '', clase), puesto = p.estado === valor;
       b.type = 'button'; b.setAttribute('aria-pressed', puesto); b.setAttribute('aria-label', nombre + ': ' + p.proveedor);
       b.addEventListener('click', function () {   // tocar de nuevo el que ya está lo vuelve a pendiente
         var botones = x.querySelectorAll('button');
         botones.forEach(function (y) { y.disabled = true; });
         info.lastChild.textContent = 'Guardando...'; estado.textContent = '';
         E.pedir('guardarPedido', [dia, p.proveedor, puesto ? '' : valor]).then(function (d) {
-          vistos[dia] = d;
-          var nuevo = d.pedidos.filter(function (y) { return !y.extra && y.proveedor === p.proveedor; })[0];
-          if (!x.isConnected) return;   // cambió de día mientras guardaba
-          if (nuevo) { x.replaceWith(fila(dia, nuevo)); contar(); } else mostrar(d);
+          guardar(d);
+          if (x.isConnected) mostrar(); else pintarSemana();   // pudo cambiar de día mientras guardaba
         }, function (e) {
           info.lastChild.textContent = texto;
           botones.forEach(function (y) { y.disabled = false; });
@@ -104,14 +119,14 @@
   function recargar() { cargar().catch(function (e) { estado.textContent = '❌ ' + e.message; }); }
   function cargar() {
     var v = ++vuelta, f = fecha;
-    if (vistos[f]) mostrar(vistos[f]); else { lista.textContent = ''; contar(); }
+    mostrar();
     estado.textContent = 'Actualizando...';
-    return E.pedir('verPedidos', [f]).then(function (d) { if (v !== vuelta) return; estado.textContent = ''; mostrar(d); }, function (e) { if (v === vuelta) throw e; });
+    return E.pedir('verPedidos', [f]).then(function (d) { if (v !== vuelta) return; estado.textContent = ''; guardar(d); mostrar(); }, function (e) { if (v === vuelta) throw e; });
   }
 
   $('antes').addEventListener('click', function () { ir(mover(fecha, -7)); });
   $('despues').addEventListener('click', function () { ir(mover(fecha, 7)); });
-  pintarSemana();
+  mostrar();
   E.empezar(cargar);
 })();
 </script>
