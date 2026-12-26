@@ -1,4 +1,7 @@
 [
+  { "v": 25,
+    "cambios": [],
+    "encargado": ["Pedidos, Agenda y Pagos: cada proveedor con su logo"] },
   { "v": 24,
     "cambios": ["El inicio entra entero en la pantalla, sin deslizar"],
     "encargado": [] },
