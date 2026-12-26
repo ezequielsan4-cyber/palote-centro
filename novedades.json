@@ -1,4 +1,7 @@
 [
+  { "v": 35,
+    "cambios": ["Recepción: si el monto del remito de la lata parece mal leído, avisa para que lo mires antes de guardar"],
+    "encargado": ["Panel de Recepción: podés corregir el monto de una boleta y las eliminadas ya no se ven en la lista"] },
   { "v": 34,
     "cambios": [],
     "encargado": ["Planilla de proveedores: se llena sola con cada boleta que se recibe. Vos elegís cómo se paga y queda grabado para la próxima"] },
