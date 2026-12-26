@@ -1,4 +1,7 @@
 [
+  { "v": 46,
+    "cambios": [],
+    "encargado": ["Tu menú de encargado se ve recién después de poner el PIN"] },
   { "v": 45,
     "cambios": ["Stock y Horarios quedan cerrados por ahora"],
     "encargado": ["Vos los podés abrir igual con tu PIN guardado", "Abajo de tus paneles podés sacar o cambiar el empleado guardado en este celular"] },

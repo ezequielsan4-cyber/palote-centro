@@ -41,8 +41,7 @@
         sub.textContent = esEncargado() ? '🔒 Cerrado al equipo' : '🔒 Cerrado por ahora';
       }
       a.addEventListener('click', function (e) { if (!esEncargado()) { e.preventDefault(); cartel(nombre, false); } });
-      var soy = document.getElementById('soy');
-      if (soy) soy.addEventListener('click', pintar);
+      document.addEventListener('palote-encargado', pintar);
       window.addEventListener('pageshow', pintar);
       pintar();
     });

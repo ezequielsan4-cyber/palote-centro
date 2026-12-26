@@ -63,6 +63,8 @@
   .sub { font-size: clamp(12px, calc(13 * var(--u)), 3.5vw); line-height: 1.25; margin-top: calc(2 * var(--u)); }
   #soy { min-height: max(36px, calc(42 * var(--u))); font-size: 14px; }
   .firma { margin: 0; line-height: 1.2; }
+  #puerta { width: calc(100% - 40px); max-width: 340px; border: 0; border-radius: 20px; padding: 22px; background: #fff; color: #2b0616; } #puerta::backdrop { background: rgba(43,6,22,.7); } #puerta form { display: grid; gap: 12px; } #puerta label { font-size: 19px; font-weight: 700; }
+  #puerta input { width: 100%; min-height: 52px; margin-top: 8px; padding: 0 14px; border: 1px solid #a98795; border-radius: 12px; font: 24px Roboto, Arial, sans-serif; } #puerta .si { background: #5c0a2e; } #puerta .no { border-color: #5c0a2e; color: #5c0a2e; } #puerta p { margin: 0; } #puerta p:empty { display: none; }
   .quien { display: grid; gap: 8px; padding: 12px 14px; border-radius: 16px; background: #fff; color: #2b0616; font-size: 18px; } .quien select { width: 100%; min-height: 48px; padding: 0 10px; border: 1px solid #a98795; border-radius: 12px; background: #fff; color: inherit; font: inherit; }
   nav a.cerrada { background: #e4d6dc; } nav a.cerrada .ico { filter: grayscale(1); opacity: .6; } nav a.cerrada .ico * { animation: none !important; }
   #encargado { margin-top: 10px; }
@@ -153,6 +155,7 @@
     <a class="stock" href="/palote-centro/pines/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11M12 15v2.5"/></svg></span><b>Cambiar PIN</b></a>
     <label class="quien" hidden><b>👤 Empleado en este celular</b><select id="quien"></select></label>
   </section>
+  <dialog id="puerta"><form autocomplete="off"><label>PIN de encargado<input type="password" inputmode="numeric" autocomplete="off" required></label><button class="si">Entrar</button><button class="no" type="button">Cancelar</button><p role="status"></p></form></dialog>
   <button id="soy" type="button" class="chico">Soy el encargado</button>
   <button id="instalar" type="button" hidden>Instalar en el celular</button>
   <p class="firma">App by matias</p>
@@ -214,22 +217,59 @@
   });
   window.addEventListener('pageshow', empleados);
 
-  // Muestra u oculta los paneles en este celular. No es un permiso: cada panel pide su clave y la controla la planilla.
-  var soy = document.getElementById('soy');
+  // Menú del encargado: se ve recién cuando la planilla de Vencimientos acepta el PIN, y queda guardado en este celular.
+  var CLAVES = ['palote_encargado', 'palote_panel_tareas', 'pinVenc', 'palote_panel_pin', 'palote_pin_visto'], soy = document.getElementById('soy'), puerta = document.getElementById('puerta');
+  var VENCIMIENTOS = 'https://script.google.com/macros/s/AKfycbyvsWO52OXnhhgAKl9dRHUgiiPRYHQ9U2uEckssgEblSapCAhSx1cUePQkAiH30Op8kTQ/exec';
+  function leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function pinGuardado() { return leer('palote_encargado') === '1' && (leer('pinVenc') || leer('palote_panel_tareas')) || ''; }
   function panel(si) {
     document.getElementById('encargado').hidden = !si;
     window.paloteActualizar(si);
     soy.textContent = si ? 'Salir de encargado en este celular' : 'Soy el encargado';
+    empleados();
+    document.dispatchEvent(new Event('palote-encargado'));   // lo escucha bloqueo.js
   }
-  function esEncargado() { try { return localStorage.getItem('palote_encargado') === '1'; } catch (e) { return false; } }
-  panel(esEncargado());
+  function salir() {   // también olvida las claves
+    try { CLAVES.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+    panel(false);
+  }
+  // Se pide un cierre que no existe: si contesta que no lo encuentra, el PIN estaba bien. Devuelve '' o el error.
+  function probarPin(pin) {
+    return fetch(VENCIMIENTOS, { method: 'POST', credentials: 'omit', body: JSON.stringify({ f: 'fotosCierre', a: [0, pin] }) })
+      .then(function (r) { return r.json(); }).then(function (r) { return /no encuentro ese cierre/i.test(r.error || '') ? '' : r.error || 'No se pudo revisar el PIN.'; });
+  }
+  function entrar(pin) { guardar('palote_encargado', '1'); guardar('pinVenc', pin); guardar('palote_pin_visto', Date.now()); }
+
+  if (leer('palote_encargado') && !pinGuardado()) salir();   // lo había tocado alguien sin el PIN
+  else panel(!!pinGuardado());
+  // Una vez por día revisa que el PIN guardado siga valiendo. Sin conexión no cambia nada.
+  if (pinGuardado() && Date.now() - Number(leer('palote_pin_visto')) > 86400000) {
+    var guardado = pinGuardado();
+    probarPin(guardado).then(function (error) { if (!error) entrar(guardado); else if (/pin/i.test(error)) salir(); }).catch(function () {});
+  }
+
   soy.addEventListener('click', function () {
-    var si = !esEncargado();
-    try {
-      if (si) localStorage.setItem('palote_encargado', '1');
-      else ['palote_encargado', 'palote_panel_tareas', 'pinVenc', 'palote_panel_pin'].forEach(function (k) { localStorage.removeItem(k); });   // también olvida las claves
-    } catch (e) {}
-    panel(si);
+    if (pinGuardado()) return salir();
+    puerta.querySelector('p').textContent = '';
+    puerta.querySelector('input').value = '';
+    puerta.showModal();
+  });
+  puerta.querySelector('.no').addEventListener('click', function () { puerta.close(); });
+  puerta.querySelector('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var campo = puerta.querySelector('input'), boton = puerta.querySelector('.si'), aviso = puerta.querySelector('p'), pin = campo.value.trim(), mal = [];
+    // La planilla se bloquea para todos a los 5 errores: acá se corta antes, a los 3 en 10 minutos
+    try { mal = JSON.parse(leer('palote_pin_mal')) || []; } catch (x) {}
+    mal = mal.filter(function (t) { return Date.now() - t < 600000; });
+    if (mal.length >= 3) { aviso.textContent = 'Demasiados intentos. Probá en unos minutos.'; return; }
+    boton.disabled = true; aviso.textContent = 'Revisando...';
+    probarPin(pin).then(function (error) {
+      if (!error) { entrar(pin); puerta.close(); panel(true); document.getElementById('encargado').scrollIntoView({ behavior: 'smooth' }); return; }
+      if (/pin/i.test(error)) guardar('palote_pin_mal', JSON.stringify(mal.concat(Date.now())));
+      aviso.textContent = '❌ ' + error;
+      campo.value = '';
+    }).catch(function () { aviso.textContent = 'No hay conexión. Probá de nuevo.'; }).then(function () { boton.disabled = false; });
   });
 
   // El botón solo aparece si Chrome permite instalarla y todavía no está instalada
