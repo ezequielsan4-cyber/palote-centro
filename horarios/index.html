@@ -101,7 +101,7 @@
     <div><label for="nuevo">¿Falta alguien en la lista?</label><div class="dos"><input id="nuevo" maxlength="30" placeholder="Nombre"><button id="sumar" type="button" class="suave">Sumar</button></div><span id="sumado" role="status"></span></div>
     <p id="ojo" class="alerta" hidden></p>
     <div><b>Así queda:</b><div id="previa"></div></div>
-    <label>Clave del panel de Tareas<input id="clave" type="password" autocomplete="off" required></label>
+    <label>PIN de encargado<input id="clave" type="password" autocomplete="off" required></label>
     <button id="guardar">Guardar horarios</button>
     <p id="aviso" role="status"></p>
   </form>
@@ -510,7 +510,7 @@
     }, function (x) { decir('❌ ' + x.message, 'mal'); }).then(function () { boton.disabled = false; });
   });
 
-  if (encargado) { armarForm(); try { id('clave').value = localStorage.getItem('palote_panel_tareas') || ''; } catch (e) {} }
+  if (encargado) { armarForm(); try { id('clave').value = localStorage.getItem('palote_panel_tareas') || localStorage.getItem('pinVenc') || ''; } catch (e) {} }
   if (H.todas()) mostrar();
   H.traer().then(function () {
     mostrar();
