@@ -34,7 +34,7 @@
     var valores = [];
     (datos || []).forEach(function (d) { if (d && typeof d === 'object') Object.keys(d).forEach(function (k) { valores.push(d[k]); }); else valores.push(d); });
     var quien = valores.filter(function (v) { return typeof v === 'string' && empleados.indexOf(v) >= 0; })[0];
-    if (quien) guardar('palote_soy', quien);
+    if (quien) { guardar('palote_soy', quien); guardar('palote_soy_tareas', quien); }   // el segundo no se cambia eligiendo otro nombre en Horarios
   }
 
   // Reemplaza a google.script.run, que solo existe adentro de la página de Google

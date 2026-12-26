@@ -55,7 +55,7 @@
 </head>
 <body>
 <main>
-  <button id="actualizar" type="button" aria-label="Actualizar app"><i aria-hidden="true">🔄</i><span role="status"></span></button>
+  <button id="actualizar" type="button" hidden aria-label="Actualizar app"><i aria-hidden="true">🔄</i><span role="status"></span></button>
   <section id="novedades" hidden><b></b><ul></ul><button type="button">Entendido</button></section>
   <header>
     <img src="logo.png" alt="Palote Minimarket" width="400" height="400">
@@ -136,6 +136,7 @@
   <p class="firma">App by matias</p>
 </main>
 <script src="actualizar.js"></script>
+<script src="franco.js" defer></script>
 <script>
 (function () {
   // Fecha y reloj en vivo, siempre con la hora de Argentina
@@ -166,6 +167,7 @@
   var soy = document.getElementById('soy');
   function panel(si) {
     document.getElementById('encargado').hidden = !si;
+    window.paloteActualizar(si);
     soy.textContent = si ? 'Salir de encargado en este celular' : 'Soy el encargado';
   }
   function esEncargado() { try { return localStorage.getItem('palote_encargado') === '1'; } catch (e) { return false; } }

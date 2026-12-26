@@ -37,6 +37,8 @@
     return escribio || guardando > 0 || (p !== '' && p !== alAbrir) || (!!tareas && /guardando|sin conexi/i.test(tareas.textContent));
   }
 
+  window.paloteSinGuardar = sinGuardar;   // lo mira franco.js antes de tapar la pantalla
+
   function irAlMenu() { location.replace('/palote-centro/'); }
 
   function armar() {
@@ -51,6 +53,9 @@
       '#pcAviso button.si{background:#5c0a2e;color:#fff}' +
       'body[data-p="pantallaPin"] main{min-height:calc(100dvh - 45px)!important}';
     document.head.appendChild(estilo);
+    var franco = document.createElement('script');
+    franco.src = '/palote-centro/franco.js';
+    document.head.appendChild(franco);
 
     var barra = document.createElement('button');
     barra.id = 'pcBarra';

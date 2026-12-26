@@ -1,7 +1,7 @@
-// Botón 🔄 del inicio. Se destaca cuando novedades.json tiene un número más alto que el que ya vio este celular.
+// Botón 🔄 del inicio, solo para el encargado: a los empleados se les actualiza sola, sin avisar. Se destaca cuando novedades.json tiene un número más alto que el que ya vio este celular.
 // Al publicar: subir CACHE en sw.js y agregar en novedades.json una entrada con ese mismo número. No borra nada de lo guardado.
 (function () {
-  var VISTA = 'palote_version', boton = document.getElementById('actualizar'), texto = boton.querySelector('span'), tarjeta = document.getElementById('novedades'), ultima = 0;
+  var VISTA = 'palote_version', boton = document.getElementById('actualizar'), texto = boton.querySelector('span'), tarjeta = document.getElementById('novedades'), ultima = 0, sola = false;
 
   function leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -9,12 +9,14 @@
     return fetch('novedades.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(); return r.json(); });
   }
 
+  function esEncargado() { return leer('palote_encargado') === '1'; }
   function revisar() {
     ultima = Date.now();
     novedades().then(function (l) {
       var usada = Object.keys(localStorage).some(function (k) { return /^palote|^pinVenc/.test(k); });
       if (!leer(VISTA) && !usada) guardar(VISTA, l[0].v);   // celular nuevo: ya tiene lo último
       var hay = l[0].v > Number(leer(VISTA));
+      if (!esEncargado()) { if (hay && !sola) actualizar(l[0].v); return; }
       boton.classList.toggle('nuevo', hay);
       texto.textContent = hay ? 'Actualizar app: hay novedades' : '';
     }).catch(function () {});
@@ -50,16 +52,23 @@
     }).catch(function () {});
   }
 
+  // Baja todo y vuelve a abrir el inicio, donde no hay nada a medio cargar. Si la persona ya entró a una app, no la
+  // interrumpe: esto se corta y sigue la próxima vez que pase por el inicio.
+  function actualizar(version) {
+    sola = true;
+    var tope = new Promise(function (listo) { setTimeout(listo, 25000); });
+    return Promise.race([tope, Promise.all([portadas()].concat(Object.keys(localStorage).map(pantalla)))]).then(function () {
+      if (esEncargado()) sessionStorage.setItem('palote_recien', leer(VISTA) || '0');
+      guardar(VISTA, version);
+      location.reload();
+    });
+  }
+
   boton.addEventListener('click', function () {
     boton.disabled = true; boton.classList.add('girando');
     texto.textContent = 'Actualizando...';
     novedades().then(function (l) {
-      var tope = new Promise(function (listo) { setTimeout(listo, 25000); });
-      return Promise.race([tope, Promise.all([portadas()].concat(Object.keys(localStorage).map(pantalla)))]).then(function () {
-        sessionStorage.setItem('palote_recien', leer(VISTA) || '0');
-        guardar(VISTA, l[0].v);
-        location.reload();
-      });
+      return actualizar(l[0].v);
     }).catch(function () {
       boton.disabled = false; boton.classList.remove('girando');
       texto.textContent = 'No hay conexión. Probá de nuevo.';
@@ -81,7 +90,8 @@
   }
   tarjeta.querySelector('button').addEventListener('click', function () { tarjeta.hidden = true; });
 
-  revisar();
+  // La llama el inicio al abrir y al tocar "Soy el encargado"
+  window.paloteActualizar = function (si) { boton.hidden = !si; if (!si) tarjeta.hidden = true; revisar(); };
   // Al volver a la app también se fija, como mucho una vez por minuto
   document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - ultima > 60000) revisar(); });
 })();
