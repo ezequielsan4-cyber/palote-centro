@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cambiar PIN</title>
+<meta name="theme-color" content="#5c0a2e">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #5c0a2e; color: #2b0616; font: 16px/1.4 Roboto, "Segoe UI", Arial, sans-serif; }
+  main { max-width: 420px; margin: 0 auto; padding: 20px 20px 32px; display: grid; gap: 16px; }
+  h1 { margin: 0; font-size: 26px; color: #fff; }
+  form { background: #fff; border-radius: 16px; padding: 18px; display: grid; gap: 12px; }
+  h2 { margin: 0; font-size: 19px; }
+  label { display: grid; gap: 4px; font-weight: 600; }
+  input, select, button { font: inherit; font-size: 17px; min-height: 48px; border-radius: 12px; width: 100%; }
+  input, select { border: 1px solid #a98795; padding: 8px 12px; background: #fff; color: inherit; }
+  button { border: 0; font-weight: 700; color: #fff; background: #5c0a2e; }
+  button:disabled { opacity: .6; }
+  .aviso { margin: 0; font-weight: 600; }
+  .aviso:empty { display: none; }
+  .bien { color: #11653a; } .mal { color: #b3140f; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cambiar PIN</h1>
+  <form id="venc" autocomplete="off">
+    <h2>Encargado de Vencimientos</h2>
+    <label>PIN actual<input name="actual" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></label>
+    <label>PIN nuevo (4 números)<input name="nuevo" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></label>
+    <button>Guardar PIN de encargado</button>
+    <p class="aviso" role="status"></p>
+  </form>
+  <form id="emp" autocomplete="off">
+    <h2>Empleado de Tareas</h2>
+    <label>Empleado<select name="empleado" required><option value="">Cargando...</option></select></label>
+    <label>PIN nuevo (4 números)<input name="nuevo" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></label>
+    <label>Clave del panel de Tareas<input name="clave" type="password" autocomplete="off" required></label>
+    <button>Guardar PIN del empleado</button>
+    <p class="aviso" role="status"></p>
+  </form>
+</main>
+<script>
+(function () {
+  // Las claves las controla cada planilla; esta página solo manda lo que se escribe.
+  var TAREAS = 'https://script.google.com/macros/s/AKfycbyfN1qPSYJtqyH3oU8-DzAPR2FXJsUo1XF7VY0PLvSQCiBOa8ZfjAkGsHT0gfAIfIskBg/exec';
+  var VENCIMIENTOS = 'https://script.google.com/macros/s/AKfycbyvsWO52OXnhhgAKl9dRHUgiiPRYHQ9U2uEckssgEblSapCAhSx1cUePQkAiH30Op8kTQ/exec';
+  var venc = document.getElementById('venc'), emp = document.getElementById('emp');
+
+  function pedir(url, funcion, datos) {
+    return fetch(url, { method: 'POST', credentials: 'omit', body: JSON.stringify({ f: funcion, a: datos }) })
+      .catch(function () { throw new Error('No hay conexión. Probá de nuevo.'); })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        var r;
+        try { r = JSON.parse(t); } catch (e) { throw new Error('Google no respondió bien. Probá de nuevo en un minuto.'); }
+        if (!r.ok) throw new Error(r.error || 'Error de la planilla');
+        return r.r;
+      });
+  }
+
+  function alGuardar(form, mandar) {
+    var boton = form.querySelector('button'), aviso = form.querySelector('.aviso');
+    function decir(texto, clase) { aviso.textContent = texto; aviso.className = 'aviso ' + clase; }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      boton.disabled = true;
+      decir('Guardando...', '');
+      mandar().then(function (texto) { form.reset(); decir(texto, 'bien'); }, function (err) { decir(err.message, 'mal'); })
+        .then(function () { boton.disabled = false; });
+    });
+  }
+
+  alGuardar(venc, function () {
+    var nuevo = venc.nuevo.value;
+    return pedir(VENCIMIENTOS, 'cambiarPin', [venc.actual.value, nuevo]).then(function () {
+      try { localStorage.setItem('pinVenc', nuevo); } catch (e) {}   // así el panel sigue entrando solo en este celular
+      return 'Listo, el PIN de encargado quedó cambiado.';
+    });
+  });
+
+  alGuardar(emp, function () {
+    var quien = emp.empleado.value;
+    return pedir(TAREAS, 'ponerPinEmpleado', [quien, emp.nuevo.value, emp.clave.value]).then(function () {
+      return 'Listo, ' + quien + ' ya tiene su PIN.';
+    });
+  });
+
+  pedir(TAREAS, 'getConfig', []).then(function (c) {
+    emp.empleado.textContent = '';
+    emp.empleado.add(new Option('Elegí', ''));
+    c.empleados.forEach(function (n) { emp.empleado.add(new Option(n + (c.requierePin[n] ? '' : ' (sin PIN)'), n)); });
+  }).catch(function (e) { emp.empleado.options[0].text = e.message; });
+})();
+</script>
+</body>
+</html>
