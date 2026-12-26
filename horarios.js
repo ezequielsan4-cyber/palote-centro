@@ -1,5 +1,5 @@
 // Horarios del personal: quién está de turno, quién sigue y cuánto falta. Los nombres vienen de la planilla (hoja PLANILLA PERSONAL
-// de TAREAS PALOTE CENTRO); acá no hay ninguno escrito. Lo usan el inicio y /palote-centro/horarios/.
+// de TAREAS PALOTE CENTRO); acá no hay ninguno escrito. Lo usa /palote-centro/horarios/.
 window.Horarios = (function () {
   var URL_TAREAS = 'https://script.google.com/macros/s/AKfycbyfN1qPSYJtqyH3oU8-DzAPR2FXJsUo1XF7VY0PLvSQCiBOa8ZfjAkGsHT0gfAIfIskBg/exec';
   var GUARDADO = 'palote_horarios', HORA = 3600000, DIA = 24 * HORA;
@@ -66,7 +66,22 @@ window.Horarios = (function () {
     return p.filas.filter(function (f) { return f[d] === 'FRANCO'; }).map(function (f) { return lindo(f[0] === 'REFUERZO' ? f[1] : titular(f)); });
   }
 
+  // Qué le toca a una persona ese día: { clave, puesto, cubre }, { franco: true } o null si no figura
+  function leToca(nombre, dia) {
+    var p = planillaDe(dia), r = null;
+    if (!p) return null;
+    Object.keys(TURNOS).forEach(function (c) { gente(p, dia, c).forEach(function (g) { if (g.nombre === nombre && !r) r = { clave: c, puesto: g.puesto, cubre: g.cubre }; }); });
+    return r || (francos(p, dia).indexOf(nombre) >= 0 ? { franco: true } : null);
+  }
+  function empieza(dia, clave) { return Date.parse(dia) + (TURNOS[clave].empieza + 3) * HORA; }
+  function nombres() {
+    var l = [];
+    (planillas || []).slice(-2).forEach(function (p) { p.filas.forEach(function (f) { var n = lindo(f[0] === 'REFUERZO' ? f[1] : titular(f)); if (n && l.indexOf(n) < 0) l.push(n); }); });
+    return l.sort();
+  }
+
   return {
+    leToca: leToca, empieza: empieza, nombres: nombres,
     TURNOS: TURNOS, turnoEn: turnoEn, planillaDe: planillaDe, gente: gente, francos: francos, titular: titular, semana: semana, sumar: sumar, diaDe: diaDe, lindo: lindo,
     todas: function () { return planillas; },
     traer: function () { return pedir('verHorarios', []); },

@@ -23,12 +23,6 @@
   h1 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 700; }
   #fecha { margin: 6px 0 0; font-size: 18px; color: #ecd3de; min-height: 1.3em; }
   #reloj { margin: 2px 0 0; font-size: 38px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; min-height: 1.15em; }
-  #turno { display: block; margin: 16px 0 0; padding: 14px; border-radius: 18px; color: inherit; text-decoration: none; background: #26357a; }
-  #turno.manana { background: #ffe08a; color: #3d2a00; } #turno.tarde { background: #ff9d66; color: #3a1200; }
-  #turno p { margin: 0; } #turno .titulo { font-weight: 700; } #turno .quienes { margin: 2px 0 8px; font-size: 19px; font-weight: 700; line-height: 1.3; }
-  #turno .quienes small { font-size: 14px; font-weight: 400; } #turno .falta { padding: 8px 0; border-top: 1px solid; border-bottom: 1px solid; border-color: rgba(128,128,128,.45); text-align: center; }
-  #turno .falta b { display: block; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
-  #turno .sigue { margin-top: 8px; font-size: 15px; } #turno .ver { margin-top: 8px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
   nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: auto 0; padding: 22px 0 14px; }
   nav a { display: flex; flex-direction: column; padding: 16px 14px; border-radius: 18px; background: #fff; color: #2b0616; text-decoration: none; transition: transform .12s; }
   nav a:active { transform: scale(.98); background: #f7edf1; }
@@ -37,8 +31,6 @@
   .sub { font-size: 14px; line-height: 1.3; color: #6b4a58; margin-top: 3px; }
   .ico { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: #5c0a2e; }
   .stock .ico { background: #0a2f5c; } .tareas .ico { background: #1d6b45; } .venc .ico { background: #a34a06; } .prod .ico { background: #4b2e83; }
-  nav .prod { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 14px; min-height: 0; }
-  .prod b, .prod .sub { display: block; min-height: 0; margin-top: 0; padding-top: 0; }
   .ico svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   button { width: 100%; min-height: 52px; border: 1.5px solid rgba(255,255,255,.55); border-radius: 14px; background: none; color: #fff; font: 700 16px Roboto, "Segoe UI", Arial, sans-serif; }
   button.chico { border: 0; min-height: 48px; font-size: 15px; font-weight: 600; color: #ecd3de; text-decoration: underline; text-underline-offset: 4px; }
@@ -59,7 +51,6 @@
     <p id="fecha"></p>
     <p id="reloj" role="timer"></p>
   </header>
-  <a id="turno" href="/palote-centro/horarios/"></a>
   <!-- Para sumar otra app: copiar un <a> completo y cambiarle el link, el dibujo y los textos -->
   <nav aria-label="Apps">
     <a class="stock" href="/stock-palote/">
@@ -104,7 +95,15 @@
         <path class="cae" style="--n:3" d="M8 33c4-4 6 3 10 0s6 3 10 0 6 3 10 0 6 3 10 0 5 1 8 0v3H8z" fill="#4cc76a"/>
         <g class="cae" style="--n:4"><path d="M11 30C11 17 20 11 32 11s21 6 21 19z" fill="#f4ae55"/><path d="M23 20l3-1M33 17h3M42 22l2 1.500M29 25h3" stroke="#fff3da" stroke-width="2.200" stroke-linecap="round"/></g>
       </svg></span>
-      <div><b>Producción</b><span class="sub">Sanguches</span></div>
+      <b>Producción</b><span class="sub">Sanguches</span>
+    </a>
+    <a class="horarios" href="/palote-centro/horarios/">
+      <span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true">
+        <g class="campana"><circle cx="17" cy="15" r="7" fill="#ffc94d"/><circle cx="47" cy="15" r="7" fill="#ffc94d"/><path d="M19 52l-5 6M45 52l5 6" stroke="#ffc94d" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="32" cy="35" r="21" fill="#fff"/><circle cx="32" cy="35" r="21" fill="none" stroke="#ffc94d" stroke-width="4"/><path d="M32 19v3M32 48v3M16 35h3M45 35h3" stroke="#0c6b63" stroke-width="3" stroke-linecap="round"/></g>
+        <path class="hora" d="M32 35v-8" stroke="#0c6b63" stroke-width="4.500" stroke-linecap="round"/><path class="minuto" d="M32 35v-12.500" stroke="#d62828" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="35" r="2.800" fill="#0c6b63"/>
+      </svg></span>
+      <b>Horarios</b><span class="sub">Turnos y francos</span>
     </a>
   </nav>
   <section id="encargado" hidden>
@@ -119,7 +118,6 @@
   <button id="soy" type="button" class="chico">Soy el encargado</button>
   <button id="instalar" type="button" hidden>Instalar en el celular</button>
 </main>
-<script src="horarios.js"></script>
 <script>
 (function () {
   // Fecha y reloj en vivo, siempre con la hora de Argentina
@@ -129,41 +127,10 @@
     t = t.charAt(0).toUpperCase() + t.slice(1);
     if (fecha.textContent !== t) fecha.textContent = t;
     reloj.textContent = ahora.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: ZONA });
-    pintarTurno(ahora.getTime());
     clearTimeout(espera);
     if (!document.hidden) espera = setTimeout(ponerHora, 1000 - Date.now() % 1000);   // justo cuando cambia el segundo
   }
-
-  // Quién está de turno, quién sigue y cuánto falta para el cambio
-  var H = window.Horarios, turno = document.getElementById('turno'), pintado = '';
-  function nodo(etiqueta, texto, clase) { var x = document.createElement(etiqueta); x.textContent = texto; if (clase) x.className = clase; return x; }
-  function pintarTurno(ms) {
-    var t = H.turnoEn(ms), s = H.turnoEn(t.fin), hoy = H.diaDe(ms), clave = t.dia + t.clave + hoy + JSON.stringify(H.todas()), falta = Math.ceil((t.fin - ms) / 1000);
-    if (clave !== pintado) { pintado = clave; armarTurno(t, s, hoy); }
-    turno.querySelector('.falta b').textContent = [falta / 3600, falta / 60 % 60, falta % 60].map(function (n) { return ('0' + Math.floor(n)).slice(-2); }).join(':');
-  }
-  function armarTurno(t, s, hoy) {
-    var a = H.TURNOS[t.clave], b = H.TURNOS[s.clave], p = H.planillaDe(t.dia), q = H.planillaDe(s.dia), h = H.planillaDe(hoy), libres = h ? H.francos(h, hoy) : [], quienes = nodo('p', '', 'quienes');
-    turno.textContent = '';
-    turno.className = a.clase;
-    if (p) H.gente(p, t.dia, t.clave).forEach(function (g) {
-      var r = nodo('div', (g.nombre || 'Sin cubrir') + ' ');
-      r.append(nodo('small', g.puesto + (g.cubre ? ', por el franco de ' + g.cubre : '')));
-      quienes.append(r);
-    });
-    else quienes.textContent = H.todas() ? '⚠️ Falta cargar los horarios nuevos' : 'Buscando los horarios...';
-    var falta = nodo('p', 'Cambio de turno en', 'falta');
-    falta.append(nodo('b', ''));
-    turno.append(nodo('p', a.emoji + ' Ahora: ' + a.nombre.toLowerCase() + ', ' + a.horas, 'titulo'), quienes, falta,
-      nodo('p', b.emoji + ' Después, ' + b.horas + ': ' + (q ? H.gente(q, s.dia, s.clave).map(function (g) { return g.nombre || 'sin cubrir'; }).join(' y ') : H.todas() ? 'sin horarios cargados' : '...'), 'sigue'));
-    if (libres.length) turno.append(nodo('p', '🌴 Hoy de franco: ' + libres.join(', '), 'sigue'));
-    turno.append(nodo('p', 'Ver todos los horarios', 'ver'));
-  }
-  function traerHorarios() { H.traer().then(ponerHora, function () {}); }   // sin conexión quedan los últimos que se bajaron
-  traerHorarios();
-
   ponerHora();
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) traerHorarios(); });
   document.addEventListener('visibilitychange', ponerHora);
   window.addEventListener('pageshow', ponerHora);
 
