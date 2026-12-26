@@ -15,7 +15,7 @@
   .cobro input:not([type=file]), .cobro select { display: block; width: 100%; min-height: 46px; margin-top: 2px; padding: 6px 10px; border: 0; border-radius: 10px; background: #fff; color: #2b0616; font-size: 16px; }
   .ped .agendar { min-height: 46px; border-color: #fff; background: #fff; color: #6d1a2b; font-size: 16px; font-weight: 700; }
   .cobro .foto { min-height: 46px; margin: 0 !important; border-color: #fff; color: #fff; font-size: 14px; text-align: center; }
-  .ped { display: grid; grid-template-columns: 1fr 52px 52px; gap: 8px; align-items: center; margin-bottom: 8px; padding: 8px 8px 8px 14px; border-radius: 12px; background: #561423; }
+  .ped { display: grid; grid-template-columns: auto 1fr 48px 48px; gap: 8px; align-items: center; margin-bottom: 8px; padding: 8px; border-radius: 12px; background: #561423; }
   .ped b { overflow-wrap: anywhere; } .ped small { display: block; font-size: 14px; color: #f3d9de; }
   .ped button { min-height: 48px; border: 1.5px solid rgba(255,255,255,.6); border-radius: 12px; background: none; color: #fff; font-size: 20px; } .ped button:disabled { opacity: .5; }
   .ped .si[aria-pressed=true] { background: #1fa855; border-color: #1fa855; color: #06240f; } .ped .no[aria-pressed=true] { background: #fff; border-color: #fff; color: #b3140f; }
@@ -72,7 +72,7 @@
   function fila(dia, p) {
     var x = crear('div', '', 'ped'), info = crear('div'), texto = p.estado === 'HECHO' ? 'Hecho' + (p.hora ? ' a las ' + p.hora : '') : p.estado ? 'No se hizo' : 'Pendiente';
     info.append(crear('b', p.proveedor), crear('small', texto));
-    x.append(info);
+    x.append(E.logo(p.proveedor), info);
     if (!p.extra) x.append(boton('✔', 'si', 'HECHO', 'Pedido hecho'), boton('✖', 'no', 'NO SE HIZO', 'No se hizo'));
     var plata = p.estado !== 'NO SE HIZO' || p.agendado ? cobro(dia, p, x) : null;
     if (plata) x.append(plata);
