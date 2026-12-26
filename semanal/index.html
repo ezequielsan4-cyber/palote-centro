@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agenda semanal de pedidos</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  #semana { display: grid; grid-template-columns: 40px 1fr 40px; gap: 6px; align-items: center; margin-bottom: 8px; text-align: center; font-weight: 700; }
+  #semana button { min-height: 44px; border: 0; border-radius: 12px; background: #561423; color: #fff; font-size: 24px; }
+  #dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 14px; }
+  #dias button { display: grid; place-items: center; min-height: 58px; padding: 4px 0; border: 1.5px solid transparent; border-radius: 12px; background: #561423; color: #fff; font-size: 13px; line-height: 1.2; }
+  #dias b { font-size: 18px; } #dias .hoy { border-color: #f3d9de; } #dias [aria-pressed=true] { background: #fff; color: #6d1a2b; }
+  #avance { margin: 0 0 10px; font-size: 18px; font-weight: 700; }
+  #barra { height: 8px; margin-bottom: 14px; overflow: hidden; border-radius: 8px; background: #561423; } #barra i { display: block; width: 0; height: 100%; border-radius: 8px; background: #1fa855; transition: width .3s; }
+  .ped { display: grid; grid-template-columns: auto 1fr 52px 52px; gap: 8px; align-items: center; margin-bottom: 8px; padding: 8px; border-radius: 14px; background: #561423; }
+  .ped b { overflow-wrap: anywhere; } .ped small { display: block; font-size: 14px; color: #f3d9de; } .ped .logo { width: 56px; height: 56px; }
+  .ped button { min-height: 52px; border: 1.5px solid rgba(255,255,255,.6); border-radius: 12px; background: none; color: #fff; font-size: 22px; } .ped button:disabled { opacity: .5; }
+  .ped .si[aria-pressed=true] { background: #1fa855; border-color: #1fa855; color: #06240f; } .ped .no[aria-pressed=true] { background: #fff; border-color: #fff; color: #b3140f; }
+</style>
+</head>
+<body>
+<main>
+  <h1>✅ Agenda semanal</h1>
+  <form id="puerta" class="hoja" autocomplete="off">
+    <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
+    <button class="principal">Entrar</button>
+    <p id="puertaAviso" class="aviso" role="status"></p>
+  </form>
+  <div id="app" hidden>
+    <div id="semana"><button id="antes" type="button" aria-label="Semana anterior">‹</button><span id="titulo"></span><button id="despues" type="button" aria-label="Semana siguiente">›</button></div>
+    <div id="dias"></div>
+    <p id="estado" role="status"></p>
+    <p id="avance"></p>
+    <div id="barra"><i></i></div>
+    <div id="lista"></div>
+  </div>
+</main>
+<script src="/palote-centro/encargado.js"></script>
+<script>
+(function () {
+  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); }, lista = $('lista'), estado = $('estado'), fecha = E.hoy(), vuelta = 0, vistos = {};
+  var NOMBRES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
+  function mover(f, n) { var d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function lunes(f) { return mover(f, -(new Date(f + 'T12:00:00Z').getUTCDay() + 6) % 7); }
+
+  function pintarSemana() {
+    var l = lunes(fecha);
+    $('titulo').textContent = E.largo(fecha);
+    $('dias').replaceChildren.apply($('dias'), NOMBRES.map(function (n, i) {
+      var f = mover(l, i), b = crear('button', '', f === E.hoy() ? 'hoy' : '');
+      b.type = 'button'; b.append(crear('span', n), crear('b', String(+f.slice(8))));
+      b.setAttribute('aria-pressed', f === fecha); b.setAttribute('aria-label', E.largo(f));
+      b.addEventListener('click', function () { ir(f); });
+      return b;
+    }));
+  }
+  function ir(f) { fecha = f; pintarSemana(); recargar(); }
+
+  function mostrar(d) {
+    var pedidos = d.pedidos.filter(function (p) { return !p.extra; });
+    vistos[d.fecha] = d;
+    lista.replaceChildren.apply(lista, pedidos.length ? pedidos.map(function (p) { return fila(d.fecha, p); }) : [crear('p', 'Este día no hay pedidos en la agenda.', 'vacio')]);
+    contar();
+  }
+  function contar() {
+    var n = lista.querySelectorAll('.ped').length, si = lista.querySelectorAll('.si[aria-pressed=true]').length;
+    $('avance').textContent = n ? si + ' de ' + n + ' hechos' : '';
+    $('barra').hidden = !n; $('barra').firstElementChild.style.width = (n ? 100 * si / n : 0) + '%';
+  }
+
+  function fila(dia, p) {
+    var x = crear('div', '', 'ped'), info = crear('div'), texto = p.estado === 'HECHO' ? 'Hecho' + (p.hora ? ' a las ' + p.hora : '') : p.estado ? 'No se hizo' : 'Pendiente';
+    info.append(crear('b', p.proveedor), crear('small', texto));
+    x.append(E.logo(p.proveedor), info, boton('✔', 'si', 'HECHO', 'Pedido hecho'), boton('✖', 'no', 'NO SE HIZO', 'No se hizo'));
+    function boton(signo, clase, valor, nombre) {
+      var b = crear('button', signo, clase), puesto = p.estado === valor;
+      b.type = 'button'; b.setAttribute('aria-pressed', puesto); b.setAttribute('aria-label', nombre + ': ' + p.proveedor);
+      b.addEventListener('click', function () {   // tocar de nuevo el que ya está lo vuelve a pendiente
+        var botones = x.querySelectorAll('button');
+        botones.forEach(function (y) { y.disabled = true; });
+        info.lastChild.textContent = 'Guardando...'; estado.textContent = '';
+        E.pedir('guardarPedido', [dia, p.proveedor, puesto ? '' : valor]).then(function (d) {
+          vistos[dia] = d;
+          var nuevo = d.pedidos.filter(function (y) { return !y.extra && y.proveedor === p.proveedor; })[0];
+          if (!x.isConnected) return;   // cambió de día mientras guardaba
+          if (nuevo) { x.replaceWith(fila(dia, nuevo)); contar(); } else mostrar(d);
+        }, function (e) {
+          info.lastChild.textContent = texto;
+          botones.forEach(function (y) { y.disabled = false; });
+          if (x.isConnected) estado.textContent = '❌ ' + p.proveedor + ': ' + e.message;
+        });
+      });
+      return b;
+    }
+    return x;
+  }
+
+  function recargar() { cargar().catch(function (e) { estado.textContent = '❌ ' + e.message; }); }
+  function cargar() {
+    var v = ++vuelta, f = fecha;
+    if (vistos[f]) mostrar(vistos[f]); else { lista.textContent = ''; contar(); }
+    estado.textContent = 'Actualizando...';
+    return E.pedir('verPedidos', [f]).then(function (d) { if (v !== vuelta) return; estado.textContent = ''; mostrar(d); }, function (e) { if (v === vuelta) throw e; });
+  }
+
+  $('antes').addEventListener('click', function () { ir(mover(fecha, -7)); });
+  $('despues').addEventListener('click', function () { ir(mover(fecha, 7)); });
+  pintarSemana();
+  E.empezar(cargar);
+})();
+</script>
+</body>
+</html>
