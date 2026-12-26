@@ -48,6 +48,23 @@
   #encargado h2 { margin: 0; font-size: 16px; color: #ecd3de; }
   #encargado a { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 16px; background: #fff; color: #2b0616; text-decoration: none; font-size: 18px; }
   #encargado .ico { width: 44px; height: 44px; border-radius: 12px; flex: none; }
+  /* El inicio entra entero en la pantalla: todo se mide en --u, que se achica con el alto del celular. El aviso de actualizar resta su lugar. */
+  main { --alto: 100vh; --alto: 100dvh; --u: clamp(.72px, var(--alto) / 760, 1.12px); padding: calc(12 * var(--u) + env(safe-area-inset-top)) 18px calc(8 * var(--u) + env(safe-area-inset-bottom)); }
+  main:has(#actualizar span:not(:empty)) { --alto: calc(100dvh - 54px); }
+  header img { width: calc(122 * var(--u)); margin-bottom: calc(6 * var(--u)); }
+  h1 { font-size: calc(25 * var(--u)); }
+  #hola { margin-top: calc(4 * var(--u)); font-size: max(15px, calc(18 * var(--u))); line-height: 1.2; }
+  #fecha { margin-top: calc(3 * var(--u)); font-size: max(14px, calc(16 * var(--u))); line-height: 1.25; min-height: 1.25em; }
+  #reloj { margin: 0; font-size: calc(32 * var(--u)); }
+  nav { gap: calc(10 * var(--u)); padding: calc(10 * var(--u)) 0 calc(4 * var(--u)); }
+  nav a { padding: calc(10 * var(--u)) 12px; border-radius: 16px; }
+  main nav .ico, main nav .ico svg { width: calc(54 * var(--u)); height: calc(54 * var(--u)); } main nav .ico { border-radius: calc(15 * var(--u)); }
+  nav b { font-size: clamp(14.5px, calc(17.5 * var(--u)), 4.8vw); padding-top: calc(7 * var(--u)); line-height: 1.15; }
+  .sub { font-size: clamp(12px, calc(13 * var(--u)), 3.5vw); line-height: 1.25; margin-top: calc(2 * var(--u)); }
+  #soy { min-height: max(36px, calc(42 * var(--u))); font-size: 14px; }
+  .firma { margin: 0; line-height: 1.2; }
+  #encargado { margin-top: 10px; }
+  #actualizar:has(span:not(:empty)) { min-height: 46px; margin-bottom: 8px; }
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) { nav a { transition: none; } }
 </style>

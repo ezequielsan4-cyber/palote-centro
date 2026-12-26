@@ -1,4 +1,7 @@
 [
+  { "v": 24,
+    "cambios": ["El inicio entra entero en la pantalla, sin deslizar"],
+    "encargado": [] },
   { "v": 23,
     "cambios": [],
     "encargado": ["Pedidos: en cada proveedor ponés el monto, cómo se paga y qué día", "Pagos: ves qué hay que pagar cada día y lo pagás desde ahí"] },
