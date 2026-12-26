@@ -1,4 +1,7 @@
 [
+  { "v": 32,
+    "cambios": ["Recepción: se pueden sumar varias facturas del mismo proveedor en una sola carga, con un total final", "Recepción: el nombre de quien recibe queda guardado en el celular"],
+    "encargado": [] },
   { "v": 31,
     "cambios": ["Recepción: botón con el logo de WhatsApp para mandar al grupo el texto y todas las fotos juntas"],
     "encargado": [] },
