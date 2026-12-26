@@ -1,4 +1,7 @@
 [
+  { "v": 42,
+    "cambios": ["Producción: en los sanguches de miga y lactal el video de armado muestra el pan acostado sobre la tabla, visto desde arriba, como se arma de verdad"],
+    "encargado": [] },
   { "v": 41,
     "cambios": ["Producción: las fetas a cortar y las del video ahora salen de la receta de XRP"],
     "encargado": ["Producción: el huevo salió de la receta de la Baguette primavera"] },
