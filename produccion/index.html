@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Producción</title>
+<meta name="theme-color" content="#5c0a2e">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #5c0a2e; color: #fff; font: 16px/1.4 Roboto, "Segoe UI", Arial, sans-serif; }
+  #inicio { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px; box-sizing: border-box; }
+  #inicio img { width: 130px; height: 130px; }
+  #barra { width: 170px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.2); overflow: hidden; }
+  #barra i { display: block; width: 40%; height: 100%; border-radius: 3px; background: #fff; animation: va 1.1s ease-in-out infinite alternate; }
+  @keyframes va { to { transform: translateX(150%); } }
+  button { border: 0; border-radius: 12px; min-height: 48px; padding: 12px 24px; font: inherit; font-weight: 700; color: #5c0a2e; background: #fff; }
+  [hidden] { display: none !important; }
+</style>
+<script>
+  // Link de la implementación "Palote Centro (puente)" de esta app en Apps Script
+  window.APP = { nombre: 'Producción', clave: 'produccion', url: 'https://script.google.com/macros/s/AKfycbxGlZlTP8-Xjh2SHB72od4alH3ZVN746YAk2vkn5f3UIO3Gt27NH1tiep6CY-rkYJRu/exec' };
+</script>
+<script src="/palote-centro/puente.js"></script>
+</head>
+<body>
+<div id="inicio"><img src="/palote-centro/logo.png" alt="Palote"><div id="texto" role="status"></div><div id="barra"><i></i></div><button id="otra" type="button" onclick="location.reload()" hidden>Reintentar</button></div>
+</body>
+</html>
