@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planilla de proveedores de hoy</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<style>
+  main { max-width: 820px; }
+  h1 { font-size: 23px; }
+  #hoja { overflow: auto; border-radius: 10px; background: #fff; }
+  #hoja div { position: relative; overflow: hidden; }
+  #hoja iframe { position: absolute; top: 0; left: 0; width: 760px; border: 0; transform-origin: 0 0; pointer-events: none; }
+  .dos { margin: 14px 0; }
+  .dos button { min-height: 52px; border: 0; border-radius: 14px; background: #fff; color: var(--cab); font-weight: 700; }
+  .dos button:disabled { opacity: .55; }
+  #volver { display: grid; place-items: center; min-height: 48px; color: #fff; font-weight: 700; }
+</style>
+<script src="/palote-centro/volver.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>🧾 Planilla de proveedores</h1>
+  <p id="estado" role="status">Abriendo la planilla de hoy...</p>
+  <div id="hoja" hidden><div><iframe title="Planilla de proveedores de hoy" sandbox="allow-same-origin"></iframe></div></div>
+  <div class="dos" id="botones" hidden><button type="button" id="zoom">🔍 Agrandar</button><button type="button" id="bajar">📄 Descargar PDF</button></div>
+  <button type="button" id="otra" class="abrir" hidden>🔄 Actualizar</button>
+  <a id="volver" href="/recepcion-palote/">Volver a Recepción</a>
+</main>
+<script src="/palote-centro/encargado.js"></script>
+<script>
+(function () {
+  var E = window.Encargado, $ = function (i) { return document.getElementById(i); }, ANCHO = 760, caja = document.querySelector('#hoja div'), marco = document.querySelector('iframe'), pdf, grande = false;
+
+  function acomodar() {
+    var k = grande ? 1.15 : $('hoja').clientWidth / ANCHO, alto = marco.contentDocument.documentElement.scrollHeight;
+    marco.style.height = alto + 'px'; marco.style.transform = 'scale(' + k + ')';
+    caja.style.width = ANCHO * k + 'px'; caja.style.height = alto * k + 'px';
+    $('zoom').textContent = grande ? '🔍 Achicar' : '🔍 Agrandar';
+  }
+  function cargar() {
+    $('estado').textContent = pdf ? 'Actualizando...' : 'Abriendo la planilla de hoy...'; $('otra').disabled = true;
+    E.sinPin('planillaHoy').then(function (d) {
+      pdf = d;
+      $('estado').textContent = d.aviso ? '⚠️ ' + d.aviso : d.boletas ? 'Fijate si coincide con lo que tenés anotado.' : 'Hoy todavía no se recibió nada.';
+      $('hoja').hidden = $('botones').hidden = false;
+      marco.onload = function () { acomodar(); setTimeout(acomodar, 60); };
+      marco.srcdoc = d.html.replace('body{margin:0', 'body{margin:12px');
+    }).catch(function (e) { $('estado').textContent = '❌ ' + e.message; }).then(function () { $('otra').hidden = $('otra').disabled = false; });
+  }
+  $('zoom').addEventListener('click', function () { grande = !grande; acomodar(); });
+  $('bajar').addEventListener('click', function () { E.bajarPdf(pdf.pdf, pdf.nombre); });
+  $('otra').addEventListener('click', cargar);
+  addEventListener('resize', function () { if (pdf) acomodar(); });
+  cargar();
+})();
+</script>
+</body>
+</html>
