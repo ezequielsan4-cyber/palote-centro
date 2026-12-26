@@ -31,7 +31,11 @@
   #estado.ok { color: #b9f3c0; } #estado.mal { color: #ffc2c2; }
   h2 { margin: 26px 0 10px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.3); font-size: 18px; }
   .cierre { margin-bottom: 8px; padding: 12px; border-radius: 12px; background: #561423; }
-  .cierre div { font-size: 15px; } .cierre div span { margin-left: 8px; white-space: nowrap; } .vacio { font-size: 14px; color: #f3d9de; }
+  .cierre { display: grid; grid-template-columns: 40px 1fr; column-gap: 10px; align-items: center; }
+  .cierre > i { font: 34px/1 Roboto, Arial, sans-serif; text-align: center; }
+  .cierre b { display: block; font-size: 17px; line-height: 1.25; } .cierre strong { display: block; font-size: 15px; letter-spacing: .03em; }
+  .cierre div div { display: flex; flex-wrap: wrap; column-gap: 10px; margin-top: 4px; font-size: 14px; } .cierre span { white-space: nowrap; }
+  .manana { background: #ffe08a; color: #3d2a00; } .tarde { background: #ff9d66; color: #3a1200; } .noche { background: #26357a; } .vacio { font-size: 14px; color: #f3d9de; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -114,14 +118,22 @@
 
   function linea(etiqueta, texto, clase) { var x = document.createElement(etiqueta); x.textContent = texto; if (clase) x.className = clase; return x; }
 
+  // "20 de diciembre de 2026"
+  function fechaLarga(f) {
+    if (!/^\d{4}-\d\d-\d\d/.test(f)) return f;
+    return new Date(+f.slice(0, 4), f.slice(5, 7) - 1, +f.slice(8, 10)).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  var TURNOS = { 'MAÑANA': ['☀️', ' manana'], 'TARDE': ['🌇', ' tarde'], 'NOCHE': ['🌙', ' noche'] };
+
   function cargar() {
     fetch(URL_APP + '?accion=lista', { credentials: 'omit' }).then(function (r) { return r.json(); }).then(function (r) {
       if (!r.ok) throw new Error();
       lista.replaceChildren.apply(lista, r.items.length ? r.items.map(function (i) {
-        var d = linea('div', '', 'cierre');
-        var envio = linea('div', '🕒 Enviado ' + i.enviado);
-        envio.append(linea('span', '✅ Caja y posnet'));
-        d.append(linea('b', dia(i.fecha) + ' · ' + i.turno), i.cajero ? ' — ' + i.cajero : '', envio);
+        var t = TURNOS[i.turno] || ['🧾', ''], d = linea('div', '', 'cierre' + t[1]), datos = linea('div', '');
+        var envio = linea('div', '');
+        envio.append(linea('span', '🕒 Enviado ' + i.enviado), linea('span', '✅ Caja y posnet'));
+        datos.append(linea('b', fechaLarga(i.fecha)), linea('strong', 'TURNO ' + i.turno), i.cajero || '', envio);
+        d.append(linea('i', t[0]), datos);
         return d;
       }) : [linea('div', 'Todavía no hay cierres enviados.', 'vacio')]);
     }).catch(function () { lista.replaceChildren(linea('div', 'No se pudo cargar la lista. Revisá la conexión.', 'vacio')); });
