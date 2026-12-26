@@ -1,4 +1,7 @@
 [
+  { "v": 37,
+    "cambios": ["Producción: botón \"Cómo se arma\" en cada sanguche con un video del armado, paso a paso", "Producción: al poner cuánto vas a hacer, te dice cuántas fetas cortar de cada fiambre y queso, y el total del turno"],
+    "encargado": [] },
   { "v": 36,
     "cambios": ["La planilla de proveedores de hoy se puede ver y descargar en PDF"],
     "encargado": ["Planilla de proveedores: todas guardadas en PDF, para descargar por día, por semana o por mes"] },
