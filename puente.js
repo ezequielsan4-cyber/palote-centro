@@ -41,7 +41,7 @@
   };
 
   function mostrar(html) {
-    var cab = '<meta name="viewport" content="width=device-width, initial-scale=1"><title>' + APP.nombre + '</title><link rel="manifest" href="/palote-centro/manifest.webmanifest"><link rel="icon" type="image/png" href="/palote-centro/icon-192.png">';
+    var cab = '<meta name="viewport" content="width=device-width, initial-scale=1"><title>' + APP.nombre + '</title><link rel="manifest" href="/palote-centro/manifest.webmanifest"><link rel="icon" type="image/png" href="/palote-centro/icon-192.png"><script src="/palote-centro/volver.js" defer><\/script>';
     html = html.replace(/<head[^>]*>/i, function (h) { return h + cab; });
     if (panel) {
       var fin = html.toLowerCase().lastIndexOf('</body>');
