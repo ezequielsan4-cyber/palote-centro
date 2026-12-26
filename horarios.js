@@ -19,10 +19,13 @@ window.Horarios = (function () {
         var r;
         try { r = JSON.parse(t); } catch (e) { throw new Error('Google no respondió bien. Probá de nuevo en un minuto.'); }
         if (!r.ok) throw new Error(r.error || 'Error de la planilla');
-        planillas = r.r;
-        try { localStorage.setItem(GUARDADO, JSON.stringify(planillas)); } catch (e) {}
-        return planillas;
+        return r.r;
       });
+  }
+  function quedarse(l) {
+    planillas = l;
+    try { localStorage.setItem(GUARDADO, JSON.stringify(l)); } catch (e) {}
+    return l;
   }
 
   // Los días van como "2026-12-26". Argentina está siempre 3 horas detrás de UTC.
@@ -84,7 +87,8 @@ window.Horarios = (function () {
     leToca: leToca, empieza: empieza, nombres: nombres,
     TURNOS: TURNOS, turnoEn: turnoEn, planillaDe: planillaDe, gente: gente, francos: francos, titular: titular, semana: semana, sumar: sumar, diaDe: diaDe, lindo: lindo,
     todas: function () { return planillas; },
-    traer: function () { return pedir('verHorarios', []); },
-    guardar: function (plan, clave) { return pedir('guardarHorarios', [plan, clave]); }
+    traer: function () { return pedir('verHorarios', []).then(quedarse); },
+    guardar: function (plan, clave) { return pedir('guardarHorarios', [plan, clave]).then(quedarse); },
+    empleados: function () { return pedir('getConfig', []).then(function (c) { return c.empleados.map(function (e) { return e.nombre || e; }); }); }
   };
 })();

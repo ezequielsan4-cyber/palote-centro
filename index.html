@@ -35,6 +35,14 @@
   .stock .ico { background: #0a2f5c; } .tareas .ico { background: #1d6b45; } .venc .ico { background: #a34a06; } .prod .ico { background: #4b2e83; }
   .ico svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   button { width: 100%; min-height: 52px; border: 1.5px solid rgba(255,255,255,.55); border-radius: 14px; background: none; color: #fff; font: 700 16px Roboto, "Segoe UI", Arial, sans-serif; }
+  main { position: relative; }
+  #actualizar { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 14px; width: 48px; border: 0; font-size: 24px; } #actualizar i { display: inline-block; font-style: normal; } #actualizar:disabled { opacity: 1; }
+  #actualizar span { font-size: 17px; } #actualizar span:not(:empty) { margin-left: 8px; } #actualizar.girando i { animation: dar 1s linear infinite; }
+  #actualizar:has(span:not(:empty)) { position: static; width: 100%; margin-bottom: 16px; background: #ffd23f; color: #3d2a00; } #actualizar.nuevo { animation: latido 1.6s ease-in-out infinite; } #actualizar.nuevo i { animation: dar 2.4s ease-in-out infinite; }
+  @keyframes dar { to { transform: rotate(360deg); } } @keyframes latido { 50% { box-shadow: 0 0 0 8px rgba(255,210,63,.28); } }
+  @media (prefers-reduced-motion: reduce) { #actualizar, #actualizar i { animation: none !important; } }
+  #actualizar:has(+ #novedades:not([hidden])) { display: none; }
+  #novedades { margin-bottom: 18px; padding: 14px 16px; border-radius: 16px; background: #fff; color: #2b0616; } #novedades ul { margin: 8px 0 12px; padding-left: 20px; } #novedades li { margin: 4px 0; } #novedades button { min-height: 48px; background: #5c0a2e; }
   button.chico { border: 0; min-height: 48px; font-size: 15px; font-weight: 600; color: #ecd3de; text-decoration: underline; text-underline-offset: 4px; }
   #encargado { display: grid; gap: 10px; }
   #encargado h2 { margin: 0; font-size: 16px; color: #ecd3de; }
@@ -47,6 +55,8 @@
 </head>
 <body>
 <main>
+  <button id="actualizar" type="button" aria-label="Actualizar app"><i aria-hidden="true">🔄</i><span role="status"></span></button>
+  <section id="novedades" hidden><b></b><ul></ul><button type="button">Entendido</button></section>
   <header>
     <img src="logo.png" alt="Palote Minimarket" width="400" height="400">
     <h1>Palote Centro</h1>
@@ -124,6 +134,7 @@
   <button id="instalar" type="button" hidden>Instalar en el celular</button>
   <p class="firma">App by matias</p>
 </main>
+<script src="actualizar.js"></script>
 <script>
 (function () {
   // Fecha y reloj en vivo, siempre con la hora de Argentina

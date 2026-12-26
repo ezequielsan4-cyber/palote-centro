@@ -1,6 +1,6 @@
 // Service worker mínimo: lo pide Chrome para ofrecer "Instalar app". Guarda la portada y los íconos.
-var CACHE = 'palote-centro-v19';
-var ARCHIVOS = ['./', 'index.html', 'iconos.css', 'puente.js', 'volver.js', 'logo-animado.js', 'mercado-pago.png', 'tareas/', 'vencimientos/', 'produccion/', 'pines/', 'cierre/', 'pagos/', 'pedidos/', 'encargado.js', 'encargado.css', 'horarios.js', 'horarios/', 'horarios/imagen.js', 'manifest.webmanifest', 'logo.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
+var CACHE = 'palote-centro-v20';
+var ARCHIVOS = ['./', 'index.html', 'iconos.css', 'puente.js', 'volver.js', 'logo-animado.js', 'mercado-pago.png', 'tareas/', 'vencimientos/', 'produccion/', 'pines/', 'cierre/', 'pagos/', 'pedidos/', 'actualizar.js', 'encargado.js', 'encargado.css', 'horarios.js', 'horarios/', 'horarios/imagen.js', 'manifest.webmanifest', 'logo.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ARCHIVOS.map(function (a) { return new Request(a, { cache: 'reload' }); })); }));
@@ -16,7 +16,7 @@ self.addEventListener('activate', function (e) {
 
 // Abre al instante con lo guardado y se actualiza por detrás; si no hay nada guardado, va a la red
 self.addEventListener('fetch', function (e) {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin || /novedades\.json/.test(e.request.url)) return;   // las novedades, siempre de la red
   var red = fetch(e.request.url, { cache: 'no-cache' }).then(function (r) {
     if (!r.ok) return r;
     var copia = r.clone();
