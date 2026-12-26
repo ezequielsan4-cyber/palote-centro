@@ -1,0 +1,26 @@
+/* Pantallas Pagos y Pedidos: mismo bordó que Administración Palote */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+:root { --cab: #6d1a2b; --oscuro: #561423; --suave: #f3d9de; }
+body { margin: 0; background: var(--cab); color: #fff; font: 16px/1.4 Roboto, "Segoe UI", Arial, sans-serif; }
+main { max-width: 520px; margin: 0 auto; padding: 16px 16px 48px; }
+h1 { margin: 0 0 12px; font-size: 26px; }
+h2 { margin: 24px 0 10px; font-size: 18px; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, summary:focus-visible, .op:focus-within { outline: 3px solid #ffd1e1; outline-offset: 2px; }
+[hidden] { display: none !important; }
+.hoja { padding: 16px; border-radius: 16px; background: #fff; color: #2b0616; }
+.hoja label, .hoja .rotulo { display: block; margin: 0 0 4px; font-weight: 600; }
+.hoja input:not([type=radio]) { width: 100%; min-height: 50px; padding: 8px 12px; border: 1px solid #a98795; border-radius: 12px; background: #fff; color: #2b0616; font-size: 17px; }
+.principal { width: 100%; min-height: 54px; border: 0; border-radius: 14px; background: var(--cab); color: #fff; font-weight: 700; font-size: 18px; }
+.principal:disabled { opacity: .55; }
+.aviso { margin: 10px 0 0; min-height: 22px; font-weight: 600; } .aviso:empty { display: none; }
+.bien { color: #11653a; } .mal { color: #b3140f; }
+#puerta { display: grid; gap: 12px; }
+#fechas { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; align-items: center; margin-bottom: 14px; }
+#fechas button { min-height: 48px; border: 0; border-radius: 12px; background: var(--oscuro); color: #fff; font-size: 24px; } #fechas button:disabled { opacity: .35; }
+#fechas label { position: relative; display: grid; place-items: center; min-height: 48px; padding: 4px 8px; border-radius: 12px; background: var(--oscuro); font-weight: 700; text-align: center; }
+#fechas input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+#fechas input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }
+#estado { margin: 0 0 12px; text-align: center; } #estado:empty { display: none; }
+.vacio { color: var(--suave); }
