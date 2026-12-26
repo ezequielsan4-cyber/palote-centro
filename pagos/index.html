@@ -14,13 +14,6 @@
   dl .fuerte { padding: 8px 0 4px; border-top: 1px solid #d9c3cb; font-weight: 700; font-size: 20px; } dl .chica { color: #6b4a58; font-size: 14px; }
   .menos { color: #b3140f; }
   .hoja details { margin-top: 12px; } .hoja summary { padding: 8px 0; font-weight: 700; cursor: pointer; }
-  form.hoja { display: grid; gap: 16px; }
-  .ops { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
-  .op { position: relative; display: grid !important; place-items: center; min-height: 52px; margin: 0 !important; padding: 6px 4px; border: 1.5px solid #a98795; border-radius: 12px; font-size: 15px; line-height: 1.2; text-align: center; cursor: pointer; }
-  .op input { position: absolute; opacity: 0; } .op:has(input:checked) { border-color: #6d1a2b; background: #6d1a2b; color: #fff; }
-  #lista { display: grid; gap: 6px; margin-top: 6px; } #lista button { min-height: 48px; padding: 8px 12px; border: 1px solid #d9c3cb; border-radius: 10px; background: #f9f1f4; color: #2b0616; text-align: left; font-weight: 600; }
-  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
-  .nota { margin: 4px 0 0; font-size: 14px; color: #6b4a58; } .nota:empty { display: none; }
   .mov { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin-bottom: 8px; padding: 12px; border-radius: 12px; background: #561423; }
   .mov b { overflow-wrap: anywhere; } .mov span:last-of-type { font-variant-numeric: tabular-nums; } .mov small { grid-column: 1 / -1; font-size: 14px; color: #f3d9de; }
   .mov button { grid-column: 1 / -1; justify-self: start; min-height: 44px; margin-top: 6px; padding: 6px 14px; border: 1px solid #fff; border-radius: 10px; background: none; color: #fff; font-weight: 600; }
@@ -44,13 +37,13 @@
     <form id="pago" class="hoja" autocomplete="off">
       <div class="ops" id="tipos"><label class="op"><input type="radio" name="tipo" value="pago" checked>Pago a proveedor</label><label class="op"><input type="radio" name="tipo" value="retiro">Retiro del jefe (caja central)</label></div>
       <p id="resto" class="nota" hidden><span></span> <button type="button">Cancelar</button></p>
-      <div data-pago><label for="prov">Proveedor</label><input id="prov" type="text" autocapitalize="characters" placeholder="Escribí 3 letras" maxlength="80"><div id="lista"></div></div>
+      <div data-pago><label for="prov">Proveedor</label><input id="prov" type="text" autocapitalize="characters" placeholder="Escribí 3 letras" maxlength="80"><div id="lista" class="sugeridos"></div><p id="enAgenda" class="nota" hidden><span></span> <a href="/palote-centro/agenda/">Abrir la agenda</a></p></div>
       <div data-pago data-nuevo><span class="rotulo">Condición</span><div class="ops">
         <label class="op"><input type="radio" name="cond" value="CONTADO">Contado</label><label class="op"><input type="radio" name="cond" value="CUENTA CORRIENTE">Cuenta corriente</label><label class="op"><input type="radio" name="cond" value="ENTREGA A CUENTA">Entrega a cuenta</label></div></div>
       <div class="dos" data-pago data-nuevo id="datosBoleta"><div id="cajaDia"><label for="boleta">¿De qué día es?</label><input id="boleta" type="date"></div><div id="cajaTotal"><label for="total">Total de la boleta</label><input id="total" data-plata type="text" inputmode="decimal" placeholder="$"></div></div>
-      <div data-pago><span class="rotulo">¿Cómo se paga?</span><div class="ops">
-        <label class="op"><input type="radio" name="forma" value="efectivo">Efectivo</label><label class="op"><input type="radio" name="forma" value="mp">Mercado Pago</label><label class="op"><input type="radio" name="forma" value="mixto">Una parte y una parte</label></div></div>
-      <div class="dos" id="importes"><div id="cajaEf"><label for="ef" id="rotEf">En efectivo</label><input id="ef" data-plata type="text" inputmode="decimal" placeholder="$"></div><div id="cajaMp"><label for="mp">Por Mercado Pago</label><input id="mp" data-plata type="text" inputmode="decimal" placeholder="$"></div></div>
+      <div data-pago><span class="rotulo">¿Cómo se paga?</span><div class="ops par">
+        <label class="op"><input type="radio" name="forma" value="efectivo">Efectivo</label><label class="op"><input type="radio" name="forma" value="mp">Mercado Pago</label><label class="op"><input type="radio" name="forma" value="cheque">Cheque</label><label class="op"><input type="radio" name="forma" value="mixto">Efectivo y Mercado Pago</label></div></div>
+      <div class="dos" id="importes"><div id="cajaEf"><label for="ef" id="rotEf">En efectivo</label><input id="ef" data-plata type="text" inputmode="decimal" placeholder="$"></div><div id="cajaMp"><label for="mp">Por Mercado Pago</label><input id="mp" data-plata type="text" inputmode="decimal" placeholder="$"></div><div id="cajaCh"><label for="ch">Monto del cheque</label><input id="ch" data-plata type="text" inputmode="decimal" placeholder="$"></div></div>
       <p id="cuenta" class="nota"></p>
       <div><label for="detalle">Detalle (opcional)</label><input id="detalle" type="text" maxlength="200" placeholder="Número de boleta, qué se paga"></div>
       <div><button class="principal" id="guardar">Guardar</button><p id="aviso" class="aviso" role="status"></p></div>
@@ -63,18 +56,9 @@
 <script src="/palote-centro/encargado.js"></script>
 <script>
 (function () {
-  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); }, form = $('pago'), aviso = $('aviso'), estado = $('estado');
-  var fecha, proveedores = [], elegido = '', saldo = null, idNuevo = '', vuelta = 0;
+  var E = window.Encargado, crear = E.crear, plata = E.plata, numero = E.numero, sinTildes = E.sinTildes, nuevoId = E.identificador(), $ = function (i) { return document.getElementById(i); }, form = $('pago'), aviso = $('aviso'), estado = $('estado');
+  var fecha, proveedores = [], agenda = [], elegido = '', saldo = null, vuelta = 0;
 
-  function plata(n) { return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('es-AR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
-  // "31.500,50" o "31500.5" → número. Devuelve NaN si no se entiende.
-  function numero(t) {
-    t = t.replace(/[$\s]/g, '');
-    if (!t) return 0;
-    if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t) || /^\d+(,\d{1,2})?$/.test(t)) return parseFloat(t.replace(/\./g, '').replace(',', '.'));
-    return /^\d+\.\d{1,2}$/.test(t) ? parseFloat(t) : NaN;
-  }
-  function sinTildes(t) { return t.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); }
   function valor(nombre) { var r = form.querySelector('[name=' + nombre + ']:checked'); return r ? r.value : ''; }
   function decir(t, clase) { aviso.textContent = t; aviso.className = 'aviso ' + (clase || ''); }
 
@@ -90,11 +74,12 @@
     linea('Queda en efectivo', t.queda, 'fuerte');
     linea('Tarjetas y otros rendidos', t.otros);
     linea('Pagos por Mercado Pago', t.pagosMp, '', true);
+    if (t.cheques) linea('Pagos con cheque', t.cheques, '', true);
     linea('Total general', t.general, 'fuerte');
   }
 
   function mostrar(d) {
-    proveedores = d.proveedores;
+    proveedores = d.proveedores; agenda = d.agenda;
     resumen($('resumen'), d.dia, d.cajeros);
     resumen($('mes'), d.mes);
     $('mesTitulo').textContent = 'Todo ' + new Date(d.fecha + 'T12:00:00Z').toLocaleDateString('es-AR', { month: 'long', timeZone: 'UTC' });
@@ -112,11 +97,11 @@
   function movimiento(m) {
     var x = crear('div', '', 'mov' + (m.anulado ? ' anulado' : '')), partes = [m.hora];
     if (!m.retiro) partes.push(m.condicion.charAt(0) + m.condicion.slice(1).toLowerCase() + (m.boleta ? ', boleta del ' + E.corto(m.boleta) : ''));
-    if (m.efectivo && m.mp) partes.push('efectivo ' + plata(m.efectivo) + ' y Mercado Pago ' + plata(m.mp)); else partes.push(m.mp ? 'Mercado Pago' : 'efectivo');
+    if (m.efectivo && m.mp) partes.push('efectivo ' + plata(m.efectivo) + ' y Mercado Pago ' + plata(m.mp)); else partes.push(m.cheque ? 'cheque' : m.mp ? 'Mercado Pago' : 'efectivo');
     if (m.saldo) partes.push('quedaron ' + plata(m.saldo));
     if (m.detalle) partes.push(m.detalle);
     if (m.anulado) partes.push('ANULADO');
-    x.append(crear('b', m.retiro ? 'Retiro del jefe (caja central)' : m.proveedor), crear('span', plata(m.efectivo + m.mp)), crear('small', partes.join(' · ')));
+    x.append(crear('b', m.retiro ? 'Retiro del jefe (caja central)' : m.proveedor), crear('span', plata(m.efectivo + m.mp + m.cheque)), crear('small', partes.join(' · ')));
     if (!m.anulado) {
       var b = crear('button', 'Anular'), seguro = false;
       b.type = 'button';
@@ -145,35 +130,34 @@
     $('tipos').hidden = !!saldo; $('resto').hidden = !saldo; $('prov').disabled = !!saldo;
     if (!retiro && !saldo) { $('datosBoleta').hidden = !cond || cond === 'CONTADO'; $('cajaTotal').hidden = cond !== 'ENTREGA A CUENTA'; }
     $('importes').hidden = !retiro && !forma;
-    $('cajaEf').hidden = !retiro && forma === 'mp'; $('cajaMp').hidden = retiro || forma !== 'mp' && forma !== 'mixto';
+    $('cajaEf').hidden = !retiro && forma !== 'efectivo' && forma !== 'mixto'; $('cajaCh').hidden = retiro || forma !== 'cheque'; $('cajaMp').hidden = retiro || forma !== 'mp' && forma !== 'mixto';
     $('rotEf').textContent = retiro ? '¿Cuánto se lleva?' : 'En efectivo';
     var i = importes(), total = saldo ? saldo.saldo : cond === 'ENTREGA A CUENTA' ? numero($('total').value) : 0, t = '';
-    if (i.ef + i.mp > 0) {
-      if (!retiro && forma === 'mixto') t = 'Se paga ' + plata(i.ef + i.mp) + '. ';
-      if (!retiro && total) t += total >= i.ef + i.mp ? (total > i.ef + i.mp ? 'Quedan debiendo ' + plata(total - i.ef - i.mp) + '.' : 'Queda todo pago.') : 'Es más que lo que se debe.';
+    if (i.todo > 0) {
+      if (!retiro && forma === 'mixto') t = 'Se paga ' + plata(i.todo) + '. ';
+      if (!retiro && total) t += total >= i.todo ? (total > i.todo ? 'Quedan debiendo ' + plata(total - i.todo) + '.' : 'Queda todo pago.') : 'Es más que lo que se debe.';
     }
     $('cuenta').textContent = t;
   }
   function importes() {
     var retiro = valor('tipo') === 'retiro', forma = valor('forma');
-    return { ef: retiro || forma === 'efectivo' || forma === 'mixto' ? numero($('ef').value) : 0, mp: !retiro && (forma === 'mp' || forma === 'mixto') ? numero($('mp').value) : 0 };
+    var i = { ef: retiro || forma === 'efectivo' || forma === 'mixto' ? numero($('ef').value) : 0, mp: !retiro && (forma === 'mp' || forma === 'mixto') ? numero($('mp').value) : 0, ch: !retiro && forma === 'cheque' ? numero($('ch').value) : 0 };
+    i.todo = i.ef + i.mp + i.ch;
+    return i;
   }
   form.addEventListener('input', acomodar);
   form.addEventListener('change', acomodar);
-  form.querySelectorAll('[data-plata]').forEach(function (c) { c.addEventListener('blur', function () { var n = numero(c.value); if (n) c.value = plata(n); }); });
+  form.querySelectorAll('[data-plata]').forEach(E.campoPlata);
 
-  function sugerir() {
-    var t = sinTildes($('prov').value), lista = $('lista');
-    lista.textContent = '';
-    if (elegido || saldo || t.length < 3) return;
-    var hay = proveedores.filter(function (p) { return sinTildes(p).indexOf(t) >= 0; }).sort(function (a, b) { return (sinTildes(b).indexOf(t) === 0) - (sinTildes(a).indexOf(t) === 0); }).slice(0, 6);
-    hay.forEach(function (p) { opcion(p, p); });
-    if (!hay.some(function (p) { return sinTildes(p) === t; })) opcion('➕ Usar "' + $('prov').value.trim().toUpperCase() + '" como nuevo', $('prov').value.trim().toUpperCase());
-    function opcion(texto, nombre) { var b = crear('button', texto); b.type = 'button'; b.addEventListener('click', function () { elegido = nombre; $('prov').value = nombre; lista.textContent = ''; }); lista.append(b); }
+  E.buscador($('prov'), $('lista'), function () { return proveedores; }, function (n) { elegido = n; avisarAgenda(); });
+  // Si ya está en la agenda, se paga desde ahí: así no queda pendiente y se paga dos veces
+  function avisarAgenda() {
+    var a = agenda.filter(function (x) { return x.proveedor === elegido; })[0], x = $('enAgenda');
+    x.hidden = !a || !!saldo;
+    if (a) x.firstElementChild.textContent = 'Tiene ' + plata(a.total) + ' por pagar en la agenda. Si es eso, pagalo desde ahí para que no quede dos veces.';
   }
-  $('prov').addEventListener('input', function () { elegido = ''; sugerir(); });
 
-  function limpiar() { form.reset(); elegido = ''; saldo = null; idNuevo = ''; $('lista').textContent = ''; $('cargarTitulo').textContent = 'Cargar un movimiento'; acomodar(); }
+  function limpiar() { form.reset(); nuevoId(); elegido = ''; saldo = null; avisarAgenda(); $('lista').textContent = ''; $('cargarTitulo').textContent = 'Cargar un movimiento'; acomodar(); }
   function pagarResto(p) {
     limpiar(); decir('');
     saldo = p; elegido = p.proveedor; $('prov').value = p.proveedor;
@@ -193,26 +177,23 @@
       if (cond === 'CUENTA CORRIENTE' && !$('boleta').value) throw new Error('Poné de qué día es lo que se paga');
       if (!forma) throw new Error('Elegí cómo se paga');
     }
-    if (isNaN(i.ef) || isNaN(i.mp)) throw new Error('No entiendo el importe. Escribilo así: 31500 o 31.500,50');
+    if (isNaN(i.todo)) throw new Error('No entiendo el importe. Escribilo así: 31500 o 31.500,50');
     if (forma === 'mixto' && !retiro && !(i.ef && i.mp)) throw new Error('Poné las dos partes: efectivo y Mercado Pago');
-    if (!(i.ef + i.mp > 0)) throw new Error('Poné el importe');
-    if (!retiro && !saldo && cond === 'ENTREGA A CUENTA' && !(total > i.ef + i.mp)) throw new Error('Poné el total de la boleta. Tiene que ser más que lo que se entrega.');
-    if (saldo && i.ef + i.mp > saldo.saldo) throw new Error('Es más de lo que se debe');
-    return { fecha: fecha(), retiro: retiro, proveedor: elegido, condicion: cond, boleta: cond === 'CONTADO' ? '' : $('boleta').value, total: total || 0, efectivo: i.ef, mp: i.mp, detalle: $('detalle').value, saldoDe: saldo ? saldo.id : '' };
+    if (!(i.todo > 0)) throw new Error('Poné el importe');
+    if (!retiro && !saldo && cond === 'ENTREGA A CUENTA' && !(total > i.todo)) throw new Error('Poné el total de la boleta. Tiene que ser más que lo que se entrega.');
+    if (saldo && i.todo > saldo.saldo) throw new Error('Es más de lo que se debe');
+    return { fecha: fecha(), retiro: retiro, proveedor: elegido, condicion: cond, boleta: cond === 'CONTADO' ? '' : $('boleta').value, total: total || 0, efectivo: i.ef, mp: i.mp, cheque: i.ch, detalle: $('detalle').value, saldoDe: saldo ? saldo.id : '' };
   }
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var d;
     try { d = revisar(); } catch (err) { return decir('❌ ' + err.message, 'mal'); }
-    // El mismo número si se reintenta el mismo pago: la planilla no lo carga dos veces
-    var huella = JSON.stringify(d);
-    if (!idNuevo || idNuevo.huella !== huella) idNuevo = { huella: huella, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10).padEnd(8, '0') };
-    d.id = idNuevo.id;
+    d.id = nuevoId(d);
     trabar(true); decir('Guardando...');
     var v = ++vuelta;
     E.pedir('guardarPago', [d]).then(function (r) {
-      limpiar(); decir('✅ Guardado: ' + (d.retiro ? 'retiro del jefe' : d.proveedor) + ', ' + plata(d.efectivo + d.mp), 'bien');
+      limpiar(); decir('✅ Guardado: ' + (d.retiro ? 'retiro del jefe' : d.proveedor) + ', ' + plata(d.efectivo + d.mp + d.cheque), 'bien');
       if (v === vuelta) { estado.textContent = ''; mostrar(r); }
     }, function (err) { decir('❌ ' + err.message, 'mal'); }).then(function () { trabar(false); acomodar(); });
   });
