@@ -1,4 +1,7 @@
 [
+  { "v": 26,
+    "cambios": [],
+    "encargado": ["Agenda semanal de pedidos: solo el proveedor con su logo y si se hizo o no, día por día"] },
   { "v": 25,
     "cambios": [],
     "encargado": ["Pedidos, Agenda y Pagos: cada proveedor con su logo"] },
