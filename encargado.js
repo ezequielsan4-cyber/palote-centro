@@ -7,8 +7,10 @@
   function guardado(v) { try { if (v === undefined) return localStorage.getItem('pinVenc') || ''; if (v) localStorage.setItem('pinVenc', v); else localStorage.removeItem('pinVenc'); } catch (e) { return ''; } }
 
   // Escribe el PIN como primer dato de cada pedido
-  function pedir(funcion, datos) {
-    return fetch(URL_APP, { method: 'POST', credentials: 'omit', body: JSON.stringify({ f: funcion, a: [pin].concat(datos) }) })
+  function pedir(funcion, datos) { return mandar(funcion, [pin].concat(datos)); }
+  function sinPin(funcion) { return mandar(funcion, []); }
+  function mandar(funcion, datos) {
+    return fetch(URL_APP, { method: 'POST', credentials: 'omit', body: JSON.stringify({ f: funcion, a: datos }) })
       .catch(function () { throw new Error('No hay conexión. Probá de nuevo.'); })
       .then(function (r) { return r.text(); })
       .then(function (t) {
@@ -34,6 +36,13 @@
     return /^\d+\.\d{1,2}$/.test(t) ? parseFloat(t) : NaN;
   }
   function campoPlata(c) { c.addEventListener('focus', function () { c.select(); }); c.addEventListener('blur', function () { var n = numero(c.value); if (n) c.value = plata(n); }); }
+  function bajarPdf(base64, nombre) {
+    var t = atob(base64), b = new Uint8Array(t.length), a = crear('a'), i;
+    for (i = 0; i < t.length; i++) b[i] = t.charCodeAt(i);
+    a.href = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })); a.download = nombre;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+  }
   function sinTildes(t) { return t.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); }
 
   // El mismo número si se reintenta lo mismo: la planilla no lo carga dos veces. Sin datos, empieza de nuevo.
@@ -151,6 +160,6 @@
     return function () { return f; };
   }
 
-  window.Encargado = { pedir: pedir, crear: crear, hoy: hoy, corto: corto, largo: largo, plata: plata, numero: numero, campoPlata: campoPlata, sinTildes: sinTildes, identificador: identificador, buscador: buscador, fotoMonto: fotoMonto, logo: logo, empezar: empezar, dias: dias };
+  window.Encargado = { pedir: pedir, sinPin: sinPin, bajarPdf: bajarPdf, mover: mover, crear: crear, hoy: hoy, corto: corto, largo: largo, plata: plata, numero: numero, campoPlata: campoPlata, sinTildes: sinTildes, identificador: identificador, buscador: buscador, fotoMonto: fotoMonto, logo: logo, empezar: empezar, dias: dias };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/palote-centro/sw.js');
 })();

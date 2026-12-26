@@ -1,4 +1,7 @@
 [
+  { "v": 36,
+    "cambios": ["La planilla de proveedores de hoy se puede ver y descargar en PDF"],
+    "encargado": ["Planilla de proveedores: todas guardadas en PDF, para descargar por día, por semana o por mes"] },
   { "v": 35,
     "cambios": ["Recepción: si el monto del remito de la lata parece mal leído, avisa para que lo mires antes de guardar"],
     "encargado": ["Panel de Recepción: podés corregir el monto de una boleta y las eliminadas ya no se ven en la lista"] },
