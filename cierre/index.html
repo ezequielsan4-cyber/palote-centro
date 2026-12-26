@@ -181,12 +181,12 @@
     return d;
   }
 
-  // Los últimos 6 siempre a la vista; los anteriores, en una carpeta por mes
+  // Los últimos 3 siempre a la vista; los anteriores, en una carpeta por mes
   function cargar() {
     pedir('listarCierres', []).then(function (items) {
       var meses = {}, orden = [];
-      lista.replaceChildren.apply(lista, items.length ? items.slice(0, 6).map(tarjeta) : [linea('div', 'Todavía no hay cierres enviados.', 'vacio')]);
-      items.slice(6).forEach(function (i) {
+      lista.replaceChildren.apply(lista, items.length ? items.slice(0, 3).map(tarjeta) : [linea('div', 'Todavía no hay cierres enviados.', 'vacio')]);
+      items.slice(3).forEach(function (i) {
         var m = i.fecha.slice(0, 7);
         if (!meses[m]) { meses[m] = []; orden.push(m); }
         meses[m].push(i);
