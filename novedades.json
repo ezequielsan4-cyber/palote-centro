@@ -1,4 +1,7 @@
 [
+  { "v": 39,
+    "cambios": ["Producción: en el video de armado, el pan se corta al medio: primero la base con la miga para arriba y al final la tapa del mismo pan"],
+    "encargado": [] },
   { "v": 38,
     "cambios": ["Recepción: si llegó otro producto en lugar del facturado, tocá \"Llegó otro en reemplazo\", escaneá el código o escribí el PLU y poné la cantidad. Sale en el WhatsApp"],
     "encargado": ["Pagos: las boletas de DMG ahora se unen a su pedido"] },
