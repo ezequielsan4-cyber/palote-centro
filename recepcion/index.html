@@ -35,7 +35,14 @@
     if (rep) filas.push(['Pueden estar repetidas', String(rep)]);
     filas.push(['Total del día', E.plata(total), 1]);
     $('cuentas').replaceChildren.apply($('cuentas'), filas.map(function (f) { var x = crear('div', '', f[2] ? 'fuerte' : ''); x.append(crear('span', f[0]), crear('span', f[1])); return x; }));
-    $('lista').replaceChildren.apply($('lista'), d.boletas.length ? d.boletas.map(tarjeta) : [crear('p', 'Este día no se recibió nada.', 'vacio')]);
+    var lista = van.length ? van.map(tarjeta) : [crear('p', 'Este día no hay boletas.', 'vacio')], fuera = d.boletas.filter(function (b) { return b.anulada; });
+    if (fuera.length) {   // las eliminadas no se ven, salvo que las pida
+      var ver = crear('button', 'Recuperar una eliminada');
+      ver.type = 'button'; ver.style.cssText = 'display:block;margin:18px auto 0;min-height:44px;border:0;background:none;color:inherit;opacity:.7;font-size:14px;text-decoration:underline';
+      ver.addEventListener('click', function () { ver.replaceWith.apply(ver, fuera.map(tarjeta)); });
+      lista.push(ver);
+    }
+    $('lista').replaceChildren.apply($('lista'), lista);
   }
 
   function tarjeta(b) {
@@ -66,7 +73,8 @@
     });
     if (fotos.children.length) c.append(fotos);
     boton.type = 'button';
-    if (b.pagada) { renglon('Ya figura pagada. Para eliminarla, primero deshacé el pago en Pagos.', 'nota'); return c; }
+    if (b.pagada) { renglon('Ya figura pagada. Para corregirla o eliminarla, primero deshacé el pago en Pagos.', 'nota'); return c; }
+    if (!b.anulada) c.append(editor(b));
     boton.addEventListener('click', function () {
       if (!b.anulada && !seguro) { seguro = true; boton.textContent = 'Tocá de nuevo para eliminarla'; aviso.className = 'aviso'; aviso.textContent = 'También sale de Pagos. Después la podés recuperar.'; return; }
       vuelta++; boton.disabled = true; aviso.className = 'aviso'; aviso.textContent = b.anulada ? 'Recuperando...' : 'Eliminando...';
@@ -78,6 +86,27 @@
     });
     c.append(boton, aviso);
     return c;
+  }
+
+  // Corregir el monto que se leyó mal
+  function editor(b) {
+    var caja = crear('form'), abrir = crear('button', '✏️ Corregir el monto', 'claro'), rotulo = crear('label', b.falto ? 'Monto total, ya sin lo que faltó' : 'Monto total'), campo = crear('input'), guardar = crear('button', 'Guardar el monto', 'principal'), aviso = crear('p', '', 'aviso');
+    abrir.type = 'button'; abrir.style.width = guardar.style.width = '100%'; guardar.style.marginTop = '10px';
+    campo.inputMode = 'decimal'; campo.autocomplete = 'off'; campo.value = E.plata(b.total); E.campoPlata(campo); rotulo.append(campo);
+    abrir.addEventListener('click', function () { caja.replaceChildren(rotulo, guardar, aviso); campo.focus(); });
+    caja.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var n = E.numero(campo.value);
+      if (!(n > 0)) { aviso.className = 'aviso mal'; aviso.textContent = '❌ Revisá el monto'; return; }
+      vuelta++; guardar.disabled = true; aviso.className = 'aviso'; aviso.textContent = 'Guardando...';
+      E.pedir('editarRecepcion', [b.id, n, fecha()]).then(function (d) {
+        mostrar(d);
+        $('estado').textContent = '✅ ' + b.proveedor + ': ' + E.plata(n) + '.' + (d.aviso ? ' ⚠️ ' + d.aviso : '');
+        $('estado').scrollIntoView({ block: 'center' });
+      }, function (e) { guardar.disabled = false; aviso.className = 'aviso mal'; aviso.textContent = '❌ ' + e.message; });
+    });
+    caja.append(abrir);
+    return caja;
   }
 
   function recargar() { cargar().catch(function (e) { $('estado').textContent = '❌ ' + e.message; $('lista').textContent = $('cuentas').textContent = ''; }); }
