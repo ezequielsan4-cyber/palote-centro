@@ -19,6 +19,14 @@
   .elegir .aviso { margin: 0; color: #fff; }
   .faltan { display: grid; gap: 8px; margin-bottom: 14px; }
   .faltan button { min-height: 48px; padding: 8px 14px; border: 0; border-radius: 12px; background: #ffe100; color: #2b2400; font-weight: 700; text-align: left; }
+  #archivo { margin-top: 28px; }
+  #archivo details { margin-bottom: 10px; border-radius: 14px; background: var(--oscuro); overflow: hidden; }
+  #archivo summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; font-weight: 700; cursor: pointer; list-style: none; }
+  #archivo summary::before { content: "📁"; } #archivo details[open] > summary::before { content: "📂"; }
+  .semana { display: grid; gap: 6px; padding: 12px 14px; border-top: 1px solid rgba(255,255,255,.2); }
+  .bajar { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 6px 12px; border: 0; border-radius: 10px; background: #7d2f41; color: #fff; text-align: left; } .bajar::after { content: "⬇️"; }
+  .bajar.todo { background: #fff; color: var(--cab); font-weight: 700; } .bajar:disabled { opacity: .55; }
+  .mes { padding: 0 14px 12px; }
   a.abrir { display: grid; place-items: center; margin-top: 16px; text-decoration: none; }
 </style>
 <script src="/palote-centro/volver.js" defer></script>
@@ -38,6 +46,11 @@
     <p id="estado" role="status"></p>
     <div id="lista"></div>
     <a id="abrir" class="abrir" target="_blank" rel="noopener" hidden>Abrir la planilla de este día</a>
+    <section id="archivo">
+      <h2>Planillas guardadas en PDF</h2>
+      <p id="archivoAviso" role="status"></p>
+      <div id="meses"></div>
+    </section>
   </div>
 </main>
 <script src="/palote-centro/encargado.js"></script>
@@ -94,10 +107,41 @@
     return x;
   }
 
+  // ---- Archivo: carpetas por mes, adentro las semanas de lunes a domingo y los días ----
+  var MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'], archivo = '';
+  function lunes(f) { return E.mover(f, -((new Date(f + 'T12:00:00Z').getUTCDay() + 6) % 7)); }
+  function guion(f) { return E.corto(f).replace(/\//g, '-'); }
+  function agrupar(l, clave) { var g = {}, orden = []; l.forEach(function (f) { var k = clave(f); if (!g[k]) { g[k] = []; orden.push(k); } g[k].push(f); }); return orden.map(function (k) { return [k, g[k]]; }); }
+  function bajar(texto, clase, desde, hasta, nombre) {
+    var b = crear('button', texto, 'bajar ' + clase); b.type = 'button';
+    b.addEventListener('click', function () {
+      b.disabled = true; $('archivoAviso').textContent = '⏳ Armando el PDF: ' + texto.toLowerCase() + '...';
+      E.pedir('pdfPlanillas', [desde, hasta]).then(function (pdf) { E.bajarPdf(pdf, nombre + '.pdf'); $('archivoAviso').textContent = '✅ Descargado: ' + nombre; }, function (e) { $('archivoAviso').textContent = '❌ ' + e.message; }).then(function () { b.disabled = false; });
+    });
+    return b;
+  }
+  function verArchivo() {
+    E.pedir('archivoPlanillas', []).then(function (dias) {
+      if (JSON.stringify(dias) === archivo) return;
+      archivo = JSON.stringify(dias);
+      $('meses').replaceChildren.apply($('meses'), dias.length ? agrupar(dias, function (f) { return f.slice(0, 7); }).map(function (m, i) {
+        var d = crear('details'), titulo = MESES[m[0].slice(5) - 1] + ' ' + m[0].slice(0, 4), caja = crear('div', '', 'mes');
+        d.open = !i; caja.append(bajar('Todo ' + titulo.toLowerCase(), 'todo', m[0] + '-01', m[1][0], 'PLANILLAS ' + titulo.toUpperCase())); d.append(crear('summary', titulo), caja);
+        agrupar(m[1], lunes).forEach(function (s) {
+          var x = crear('div', '', 'semana'), fin = E.mover(s[0], 6), rotulo = 'Semana del ' + E.corto(s[0]).slice(0, 5) + ' al ' + E.corto(fin).slice(0, 5);
+          x.append(bajar(rotulo, 'todo', s[0], fin, 'PLANILLAS SEMANA ' + guion(s[0]) + ' AL ' + guion(fin)));
+          s[1].forEach(function (f) { x.append(bajar(E.largo(f), '', f, f, 'PLANILLA ' + guion(f))); });
+          d.append(x);
+        });
+        return d;
+      }) : [crear('p', 'Todavía no hay planillas guardadas.', 'vacio')]);
+    }, function (e) { $('archivoAviso').textContent = '❌ ' + e.message; });
+  }
+
   function cargar() {
     var v = ++vuelta;
     $('estado').textContent = 'Actualizando...';
-    return E.pedir('verPlanilla', [fecha()]).then(function (d) { if (v !== vuelta) return; $('estado').textContent = d.aviso ? '⚠️ ' + d.aviso : ''; mostrar(d); }, function (e) { if (v === vuelta) throw e; });
+    return E.pedir('verPlanilla', [fecha()]).then(function (d) { if (v !== vuelta) return; $('estado').textContent = d.aviso ? '⚠️ ' + d.aviso : ''; mostrar(d); verArchivo(); }, function (e) { if (v === vuelta) throw e; });
   }
   fecha = E.dias(function () { cargar().catch(function (e) { $('estado').textContent = '❌ ' + e.message; $('lista').replaceChildren(); $('cuentas').replaceChildren(); $('abrir').hidden = true; }); }, true);
   E.empezar(cargar);
