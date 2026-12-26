@@ -378,12 +378,14 @@
     filas.push(['REFUERZO', id('refuerzo').value.trim().toUpperCase()].concat([].map.call(document.querySelectorAll('.ref .dia select'), function (s) { return s.value; })));
     return { desde: id('desde').value, hasta: id('hasta').value, filas: filas };
   }
-  // Cada uno sigue en su puesto y con su franco; solo cambia de turno. El refuerzo acompaña al que cubre.
+  // Cada uno sigue en su puesto y cambia de turno. Los francos y el refuerzo quedan en cada turno, como los carga Matias.
   function rotar(p) {
-    var viene = { 'MAÑANA': 'TARDE', 'TARDE': 'NOCHE', 'NOCHE': 'MAÑANA' }, va = { 'MAÑANA': 'NOCHE', 'TARDE': 'MAÑANA', 'NOCHE': 'TARDE', 'FRANCO': 'FRANCO' };
+    var viene = { 'MAÑANA': 'TARDE', 'TARDE': 'NOCHE', 'NOCHE': 'MAÑANA' };
+    function fila(turno, puesto) { return p.filas.filter(function (x) { return x[0] === turno && x[1] === puesto; })[0]; }
     return { filas: FILAS.map(function (f) {
-      return f.concat(p.filas.filter(function (x) { return x[0] === viene[f[0]] && x[1] === f[1]; })[0].slice(2));
-    }).concat([p.filas[6].slice(0, 2).concat(p.filas[6].slice(2).map(function (v) { return va[v]; }))]) };
+      var nombre = H.titular(fila(viene[f[0]], f[1]));
+      return f.concat(fila(f[0], f[1]).slice(2).map(function (v) { return v === 'FRANCO' ? v : nombre; }));
+    }).concat([p.filas[6]]) };
   }
   // Muestra cómo queda lo que está en el formulario, todavía sin guardar
   function previa() {
