@@ -22,7 +22,7 @@
   header img { width: min(46vw, 25vh, 200px); height: auto; display: block; margin: 0 auto 14px; }
   h1 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 700; }
   #fecha { margin: 6px 0 0; font-size: 16px; color: #ecd3de; min-height: 1.3em; }
-  nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: auto 0; padding: 22px 0; }
+  nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: auto 0; padding: 22px 0 14px; }
   nav a { display: flex; flex-direction: column; min-height: 148px; padding: 16px 14px; border-radius: 18px; background: #fff; color: #2b0616; text-decoration: none; transition: transform .12s; }
   nav a:active { transform: scale(.98); background: #f7edf1; }
   nav a:focus-visible, button:focus-visible { outline: 3px solid #ffd1e1; outline-offset: 3px; }
@@ -32,7 +32,12 @@
   .stock .ico { background: #0a2f5c; } .tareas .ico { background: #1d6b45; } .venc .ico { background: #a34a06; }
   .ico svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   button { width: 100%; min-height: 52px; border: 1.5px solid rgba(255,255,255,.55); border-radius: 14px; background: none; color: #fff; font: 700 16px Roboto, "Segoe UI", Arial, sans-serif; }
-  [hidden] { display: none; }
+  button.chico { border: 0; min-height: 48px; font-size: 15px; font-weight: 600; color: #ecd3de; text-decoration: underline; text-underline-offset: 4px; }
+  #encargado { display: grid; gap: 10px; }
+  #encargado h2 { margin: 0; font-size: 16px; color: #ecd3de; }
+  #encargado a { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 16px; background: #fff; color: #2b0616; text-decoration: none; font-size: 18px; }
+  #encargado .ico { width: 44px; height: 44px; border-radius: 12px; flex: none; }
+  [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) { nav a { transition: none; } }
 </style>
 </head>
@@ -53,15 +58,21 @@
       <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8z"/><circle cx="7" cy="18" r="2" fill="#5c0a2e"/><circle cx="18" cy="18" r="2" fill="#5c0a2e"/></svg></span>
       <b>Recepción</b><span class="sub">Boletas y faltantes</span>
     </a>
-    <a class="tareas" href="https://script.google.com/macros/s/AKfycbyf-gvnvkyc3kCrrdShpqjzvF1CKsU17M0ZEESkxSxLAYZByTjzEZ5JKvm-Pz2Rxe17DQ/exec">
+    <a class="tareas" href="/palote-centro/tareas/">
       <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l1.5 1.5L7.5 4.5M3 13l1.5 1.5 3-3M3 20l1.5 1.5 3-3M11 6h10M11 13h10M11 20h10"/></svg></span>
       <b>Tareas</b><span class="sub">Las del turno, con foto</span>
     </a>
-    <a class="venc" href="https://script.google.com/macros/s/AKfycbxxA2NbXWgMCFzSFeKuOss3HQePIKr2OKdvPcZnjaSkgSsYG8AyM5kMu78lYEhfuxnt9w/exec">
+    <a class="venc" href="/palote-centro/vencimientos/">
       <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 2.5v4M16 2.5v4M12 13v3.2l2 1.3"/></svg></span>
       <b>Vencimientos</b><span class="sub">Cargar lo que vence</span>
     </a>
   </nav>
+  <section id="encargado" hidden>
+    <h2>Encargado</h2>
+    <a class="tareas" href="/palote-centro/tareas/?encargado"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l1.5 1.5L7.5 4.5M3 13l1.5 1.5 3-3M3 20l1.5 1.5 3-3M11 6h10M11 13h10M11 20h10"/></svg></span><b>Panel de Tareas</b></a>
+    <a class="venc" href="/palote-centro/vencimientos/?encargado"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 2.5v4M16 2.5v4M12 13v3.2l2 1.3"/></svg></span><b>Panel de Vencimientos</b></a>
+  </section>
+  <button id="soy" type="button" class="chico">Soy el encargado</button>
   <button id="instalar" type="button" hidden>Instalar en el celular</button>
 </main>
 <script>
@@ -74,6 +85,23 @@
   // Si la app quedó abierta de un día para el otro, corrige la fecha al volver
   document.addEventListener('visibilitychange', function () { if (!document.hidden) ponerFecha(); });
   window.addEventListener('pageshow', ponerFecha);
+
+  // Muestra u oculta los paneles en este celular. No es un permiso: cada panel pide su clave y la controla la planilla.
+  var soy = document.getElementById('soy');
+  function panel(si) {
+    document.getElementById('encargado').hidden = !si;
+    soy.textContent = si ? 'Salir de encargado en este celular' : 'Soy el encargado';
+  }
+  function esEncargado() { try { return localStorage.getItem('palote_encargado') === '1'; } catch (e) { return false; } }
+  panel(esEncargado());
+  soy.addEventListener('click', function () {
+    var si = !esEncargado();
+    try {
+      if (si) localStorage.setItem('palote_encargado', '1');
+      else ['palote_encargado', 'palote_panel_tareas', 'pinVenc'].forEach(function (k) { localStorage.removeItem(k); });   // también olvida las claves
+    } catch (e) {}
+    panel(si);
+  });
 
   // El botón solo aparece si Chrome permite instalarla y todavía no está instalada
   var pedido = null, boton = document.getElementById('instalar');

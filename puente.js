@@ -1,0 +1,75 @@
+// Abre una app de Apps Script desde esta página, sin depender de la cuenta de Google del celular.
+// La pantalla queda guardada en el teléfono y abre al instante; los datos se piden siempre a la planilla.
+// Cada página define antes: window.APP = { nombre, url, clave }. Con ?encargado abre el panel de encargado.
+(function () {
+  var APP = window.APP;
+  var panel = new URLSearchParams(location.search).has('encargado');
+  var GUARDADA = 'palote_app_' + APP.clave + (panel ? '_encargado' : '');
+  var CLAVE = 'palote_panel_' + APP.clave;
+
+  function leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function guardar(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+
+  function pedir(funcion, datos) {
+    return fetch(APP.url, { method: 'POST', credentials: 'omit', body: JSON.stringify({ f: funcion, a: datos }) })
+      .catch(function () { throw new Error('No hay conexión. Probá de nuevo.'); })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        var r;
+        try { r = JSON.parse(t); } catch (e) { throw new Error('Google no respondió bien. Probá de nuevo en un minuto.'); }
+        if (!r.ok) throw new Error(r.error || 'Error de la planilla');
+        // Clave del panel de Tareas: se recuerda solo si fue correcta (Vencimientos ya la recuerda por su cuenta)
+        if (funcion === 'panelLogin') guardar(CLAVE, r.r && r.r.ok ? datos[0] : null);
+        return r.r;
+      });
+  }
+
+  // Reemplaza a google.script.run, que solo existe adentro de la página de Google
+  function corredor(bien, mal) {
+    return new Proxy({}, { get: function (_, k) {
+      if (k === 'withSuccessHandler') return function (f) { return corredor(f, mal); };
+      if (k === 'withFailureHandler') return function (f) { return corredor(bien, f); };
+      return function () { pedir(k, [].slice.call(arguments)).then(function (r) { if (bien) bien(r); }, function (e) { if (mal) mal(e); }); };
+    } });
+  }
+  window.google = { script: { run: corredor() } };
+
+  // Entra sola al panel de Tareas si este celular ya tiene la clave
+  window.paloteEntrar = function () {
+    var c = leer(CLAVE), campo = document.getElementById('clave'), boton = document.getElementById('ok');
+    if (c && campo && boton) { campo.value = c; boton.click(); }
+  };
+
+  function mostrar(html) {
+    var cab = '<meta name="viewport" content="width=device-width, initial-scale=1"><title>' + APP.nombre + '</title><link rel="manifest" href="/palote-centro/manifest.webmanifest"><link rel="icon" type="image/png" href="/palote-centro/icon-192.png">';
+    html = html.replace(/<head[^>]*>/i, function (h) { return h + cab; });
+    if (panel) {
+      var fin = html.toLowerCase().lastIndexOf('</body>');
+      if (fin >= 0) html = html.slice(0, fin) + '<script>paloteEntrar()<\/script>' + html.slice(fin);
+    }
+    document.open(); document.write(html); document.close();
+  }
+
+  function bajar() {
+    return pedir('pagina', panel ? ['encargado'] : []).then(function (html) { guardar(GUARDADA, html); return html; });
+  }
+
+  function arrancar() {
+    var html = leer(GUARDADA);
+    if (html) {
+      mostrar(html);
+      bajar().catch(function () {});   // si hay una versión nueva, se usa la próxima vez que se abra
+      return;
+    }
+    document.getElementById('texto').textContent = 'Abriendo ' + APP.nombre + '...';
+    bajar().then(mostrar).catch(function (e) {
+      document.getElementById('barra').hidden = true;
+      document.getElementById('texto').textContent = e.message;
+      document.getElementById('otra').hidden = false;
+    });
+  }
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/palote-centro/sw.js');
+  // Recién cuando esta página terminó de leerse: si no, la app se escribiría adentro en vez de reemplazarla
+  document.addEventListener('DOMContentLoaded', function () { setTimeout(arrancar, 0); });
+})();
