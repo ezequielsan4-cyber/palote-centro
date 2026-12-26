@@ -17,6 +17,7 @@
   .mov { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin-bottom: 8px; padding: 12px; border-radius: 12px; background: #561423; }
   .mov b { overflow-wrap: anywhere; } .mov span:last-of-type { font-variant-numeric: tabular-nums; } .mov small { grid-column: 1 / -1; font-size: 14px; color: #f3d9de; }
   .mov button { grid-column: 1 / -1; justify-self: start; min-height: 44px; margin-top: 6px; padding: 6px 14px; border: 1px solid #fff; border-radius: 10px; background: none; color: #fff; font-weight: 600; }
+  .dia { margin: 14px 0 6px; font-weight: 700; } .dia.tarde::before { content: '⚠️ '; }
   .mov.anulado b, .mov.anulado span { text-decoration: line-through; opacity: .7; }
 </style>
 </head>
@@ -33,11 +34,13 @@
     <p id="estado" role="status"></p>
     <section class="hoja" aria-label="Resumen del día"><dl id="resumen"></dl><details><summary id="mesTitulo"></summary><dl id="mes"></dl></details></section>
 
+    <div id="cajaAgenda"><h2>Qué hay que pagar</h2><div id="agenda"></div><p><a class="lineal" href="/palote-centro/agenda/">🗓️ Ver la agenda completa</a></p></div>
+
     <h2 id="cargarTitulo">Cargar un movimiento</h2>
     <form id="pago" class="hoja" autocomplete="off">
       <div class="ops" id="tipos"><label class="op"><input type="radio" name="tipo" value="pago" checked>Pago a proveedor</label><label class="op"><input type="radio" name="tipo" value="retiro">Retiro del jefe (caja central)</label></div>
       <p id="resto" class="nota" hidden><span></span> <button type="button">Cancelar</button></p>
-      <div data-pago><label for="prov">Proveedor</label><input id="prov" type="text" autocapitalize="characters" placeholder="Escribí 3 letras" maxlength="80"><div id="lista" class="sugeridos"></div><p id="enAgenda" class="nota" hidden><span></span> <a href="/palote-centro/agenda/">Abrir la agenda</a></p></div>
+      <div data-pago><label for="prov">Proveedor</label><input id="prov" type="text" autocapitalize="characters" placeholder="Escribí 3 letras" maxlength="80"><div id="lista" class="sugeridos"></div><p id="enAgenda" class="nota" hidden><span></span> <a href="#cajaAgenda">Ver qué hay que pagar</a></p></div>
       <div data-pago data-nuevo><span class="rotulo">Condición</span><div class="ops">
         <label class="op"><input type="radio" name="cond" value="CONTADO">Contado</label><label class="op"><input type="radio" name="cond" value="CUENTA CORRIENTE">Cuenta corriente</label><label class="op"><input type="radio" name="cond" value="ENTREGA A CUENTA">Entrega a cuenta</label></div></div>
       <div class="dos" data-pago data-nuevo id="datosBoleta"><div id="cajaDia"><label for="boleta">¿De qué día es?</label><input id="boleta" type="date"></div><div id="cajaTotal"><label for="total">Total de la boleta</label><input id="total" data-plata type="text" inputmode="decimal" placeholder="$"></div></div>
@@ -45,7 +48,7 @@
         <label class="op"><input type="radio" name="forma" value="efectivo">Efectivo</label><label class="op"><input type="radio" name="forma" value="mp">Mercado Pago</label><label class="op"><input type="radio" name="forma" value="cheque">Cheque</label><label class="op"><input type="radio" name="forma" value="mixto">Efectivo y Mercado Pago</label></div></div>
       <div class="dos" id="importes"><div id="cajaEf"><label for="ef" id="rotEf">En efectivo</label><input id="ef" data-plata type="text" inputmode="decimal" placeholder="$"></div><div id="cajaMp"><label for="mp">Por Mercado Pago</label><input id="mp" data-plata type="text" inputmode="decimal" placeholder="$"></div><div id="cajaCh"><label for="ch">Monto del cheque</label><input id="ch" data-plata type="text" inputmode="decimal" placeholder="$"></div></div>
       <p id="cuenta" class="nota"></p>
-      <div><label for="detalle">Detalle (opcional)</label><input id="detalle" type="text" maxlength="200" placeholder="Número de boleta, qué se paga"></div>
+      <div id="cajaDetalle"><label for="detalle">Detalle (opcional)</label><input id="detalle" type="text" maxlength="200" placeholder="Número de boleta, qué se paga"></div>
       <div><button class="principal" id="guardar">Guardar</button><p id="aviso" class="aviso" role="status"></p></div>
     </form>
 
@@ -84,6 +87,7 @@
     resumen($('mes'), d.mes);
     $('mesTitulo').textContent = 'Todo ' + new Date(d.fecha + 'T12:00:00Z').toLocaleDateString('es-AR', { month: 'long', timeZone: 'UTC' });
     $('movs').replaceChildren.apply($('movs'), d.movimientos.length ? d.movimientos.map(movimiento) : [crear('p', 'Todavía no hay movimientos.', 'vacio')]);
+    pintarAgenda(d.agenda);
     $('cajaPend').hidden = !d.pendientes.length;
     $('pend').replaceChildren.apply($('pend'), d.pendientes.map(function (p) {
       var x = crear('div', '', 'mov'), b = crear('button', 'Pagar el resto');
@@ -92,6 +96,22 @@
       b.addEventListener('click', function () { pagarResto(p); });
       return x;
     }));
+  }
+
+  var FORMAS = { EFECTIVO: 'en efectivo', 'MERCADO PAGO': 'por Mercado Pago', CHEQUE: 'con cheque' };
+  function pintarAgenda(lista) {
+    var caja = $('agenda'), dia = null;
+    caja.replaceChildren();
+    if (!lista.length) caja.append(crear('p', 'No hay nada agendado.', 'vacio'));
+    lista.forEach(function (g) {
+      if (g.pagar !== dia) { dia = g.pagar; caja.append(crear('p', !dia ? 'Sin día de pago' : dia === E.hoy() ? 'Hoy' : (dia < E.hoy() ? 'Atrasado: ' : '') + E.largo(dia), 'dia' + (dia && dia < E.hoy() ? ' tarde' : ''))); }
+      var x = crear('div', '', 'mov'), b = crear(g.falta ? 'a' : 'button', g.falta ? 'Falta el monto: ponerlo en la agenda' : 'Pagar');
+      x.append(crear('b', g.proveedor), crear('span', g.falta && !g.total ? 'sin monto' : plata(g.total)));
+      x.append(crear('small', (FORMAS[g.forma] ? 'Se paga ' + FORMAS[g.forma] : 'Forma de pago sin elegir') + ' · ' + g.detalle.map(function (i) { return E.corto(i.dia).slice(0, 5) + ' ' + (i.boleta || 'pedido') + (g.detalle.length > 1 ? ' ' + plata(i.monto) : ''); }).join(', ')), b);
+      if (g.falta) { b.href = '/palote-centro/agenda/'; b.className = 'lineal'; }
+      else { b.type = 'button'; b.addEventListener('click', function () { pagarResto({ proveedor: g.proveedor, saldo: g.total, ids: g.ids, forma: g.forma }); }); }
+      caja.append(x);
+    });
   }
 
   function movimiento(m) {
@@ -127,7 +147,7 @@
     var retiro = valor('tipo') === 'retiro', cond = valor('cond'), forma = valor('forma');
     form.querySelectorAll('[data-pago]').forEach(function (x) { x.hidden = retiro; });
     if (saldo) form.querySelectorAll('[data-nuevo]').forEach(function (x) { x.hidden = true; });
-    $('tipos').hidden = !!saldo; $('resto').hidden = !saldo; $('prov').disabled = !!saldo;
+    $('tipos').hidden = !!saldo; $('resto').hidden = !saldo; $('prov').disabled = !!saldo; $('cajaDetalle').hidden = !!(saldo && saldo.ids);
     if (!retiro && !saldo) { $('datosBoleta').hidden = !cond || cond === 'CONTADO'; $('cajaTotal').hidden = cond !== 'ENTREGA A CUENTA'; }
     $('importes').hidden = !retiro && !forma;
     $('cajaEf').hidden = !retiro && forma !== 'efectivo' && forma !== 'mixto'; $('cajaCh').hidden = retiro || forma !== 'cheque'; $('cajaMp').hidden = retiro || forma !== 'mp' && forma !== 'mixto';
@@ -146,22 +166,28 @@
     return i;
   }
   form.addEventListener('input', acomodar);
-  form.addEventListener('change', acomodar);
+  form.addEventListener('change', function (e) {
+    if (saldo && saldo.ids && e.target.name === 'forma') ['ef', 'mp', 'ch'].forEach(function (c) { $(c).value = e.target.value === 'mixto' ? '' : plata(saldo.saldo); });
+    acomodar();
+  });
   form.querySelectorAll('[data-plata]').forEach(E.campoPlata);
 
   E.buscador($('prov'), $('lista'), function () { return proveedores; }, function (n) { elegido = n; avisarAgenda(); });
   // Si ya está en la agenda, se paga desde ahí: así no queda pendiente y se paga dos veces
   function avisarAgenda() {
-    var a = agenda.filter(function (x) { return x.proveedor === elegido; })[0], x = $('enAgenda');
-    x.hidden = !a || !!saldo;
-    if (a) x.firstElementChild.textContent = 'Tiene ' + plata(a.total) + ' por pagar en la agenda. Si es eso, pagalo desde ahí para que no quede dos veces.';
+    var t = agenda.reduce(function (s, x) { return x.proveedor === elegido ? s + x.total : s; }, 0), x = $('enAgenda');
+    x.hidden = !t || !!saldo;
+    x.firstElementChild.textContent = 'Ya tiene ' + plata(t) + ' en "Qué hay que pagar". Si es eso, pagalo desde ahí para que no quede dos veces.';
   }
 
   function limpiar() { form.reset(); nuevoId(); elegido = ''; saldo = null; avisarAgenda(); $('lista').textContent = ''; $('cargarTitulo').textContent = 'Cargar un movimiento'; acomodar(); }
   function pagarResto(p) {
     limpiar(); decir('');
     saldo = p; elegido = p.proveedor; $('prov').value = p.proveedor;
-    $('cargarTitulo').textContent = 'Pagar el resto';
+    $('cargarTitulo').textContent = p.ids ? 'Pagar a ' + p.proveedor : 'Pagar el resto';
+    var campo = { EFECTIVO: ['efectivo', 'ef'], 'MERCADO PAGO': ['mp', 'mp'], CHEQUE: ['cheque', 'ch'] }[p.forma];
+    if (campo) form.querySelector('[name=forma][value=' + campo[0] + ']').checked = true;
+    if (p.ids) ['ef', 'mp', 'ch'].forEach(function (c) { $(c).value = plata(p.saldo); });
     $('resto').firstElementChild.textContent = 'Se deben ' + plata(p.saldo) + '.';
     acomodar();
     $('cargarTitulo').scrollIntoView({ block: 'start' });
@@ -192,7 +218,8 @@
     d.id = nuevoId(d);
     trabar(true); decir('Guardando...');
     var v = ++vuelta;
-    E.pedir('guardarPago', [d]).then(function (r) {
+    var pedido = saldo && saldo.ids ? E.pedir('pagarAgenda', [{ id: d.id, ids: saldo.ids, total: saldo.saldo, efectivo: d.efectivo, mp: d.mp, cheque: d.cheque, fecha: d.fecha }]) : E.pedir('guardarPago', [d]);
+    pedido.then(function (r) {
       limpiar(); decir('✅ Guardado: ' + (d.retiro ? 'retiro del jefe' : d.proveedor) + ', ' + plata(d.efectivo + d.mp + d.cheque), 'bien');
       if (v === vuelta) { estado.textContent = ''; mostrar(r); }
     }, function (err) { decir('❌ ' + err.message, 'mal'); }).then(function () { trabar(false); acomodar(); });
