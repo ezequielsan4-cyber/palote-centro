@@ -29,7 +29,9 @@
   nav b { font-size: clamp(17px, 5.1vw, 21px); line-height: 1.2; margin-top: auto; padding-top: 12px; }
   .sub { font-size: 14px; line-height: 1.3; color: #6b4a58; margin-top: 3px; min-height: 2.6em; }
   .ico { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: #5c0a2e; }
-  .stock .ico { background: #0a2f5c; } .tareas .ico { background: #1d6b45; } .venc .ico { background: #a34a06; }
+  .stock .ico { background: #0a2f5c; } .tareas .ico { background: #1d6b45; } .venc .ico { background: #a34a06; } .prod .ico { background: #4b2e83; }
+  nav .prod { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 14px; min-height: 0; }
+  .prod b, .prod .sub { display: block; min-height: 0; margin-top: 0; padding-top: 0; }
   .ico svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   button { width: 100%; min-height: 52px; border: 1.5px solid rgba(255,255,255,.55); border-radius: 14px; background: none; color: #fff; font: 700 16px Roboto, "Segoe UI", Arial, sans-serif; }
   button.chico { border: 0; min-height: 48px; font-size: 15px; font-weight: 600; color: #ecd3de; text-decoration: underline; text-underline-offset: 4px; }
@@ -66,11 +68,16 @@
       <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 2.5v4M16 2.5v4M12 13v3.2l2 1.3"/></svg></span>
       <b>Vencimientos</b><span class="sub">Cargar lo que vence</span>
     </a>
+    <a class="prod" href="/palote-centro/produccion/">
+      <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10a8.5 5.500 0 0 1 17 0zM3 13.500c1.500 1.500 3 1.500 4.500 0s3-1.500 4.500 0 3 1.500 4.500 0 3-1.500 4.500 0M4 17h16v1a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 18z"/></svg></span>
+      <div><b>Producción</b><span class="sub">Sanguches: stock y balanza</span></div>
+    </a>
   </nav>
   <section id="encargado" hidden>
     <h2>Encargado</h2>
     <a class="tareas" href="/palote-centro/tareas/?encargado"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l1.5 1.5L7.5 4.5M3 13l1.5 1.5 3-3M3 20l1.5 1.5 3-3M11 6h10M11 13h10M11 20h10"/></svg></span><b>Panel de Tareas</b></a>
     <a class="venc" href="/palote-centro/vencimientos/?encargado"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 2.5v4M16 2.5v4M12 13v3.2l2 1.3"/></svg></span><b>Panel de Vencimientos</b></a>
+    <a class="prod" href="/palote-centro/produccion/?encargado"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10a8.5 5.500 0 0 1 17 0zM3 13.500c1.500 1.500 3 1.500 4.500 0s3-1.500 4.500 0 3 1.500 4.500 0 3-1.500 4.500 0M4 17h16v1a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 18z"/></svg></span><b>Panel de Producción</b></a>
     <a class="stock" href="/palote-centro/pines/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11M12 15v2.5"/></svg></span><b>Cambiar PIN</b></a>
   </section>
   <button id="soy" type="button" class="chico">Soy el encargado</button>
@@ -99,7 +106,7 @@
     var si = !esEncargado();
     try {
       if (si) localStorage.setItem('palote_encargado', '1');
-      else ['palote_encargado', 'palote_panel_tareas', 'pinVenc'].forEach(function (k) { localStorage.removeItem(k); });   // también olvida las claves
+      else ['palote_encargado', 'palote_panel_tareas', 'pinVenc', 'palote_panel_pin'].forEach(function (k) { localStorage.removeItem(k); });   // también olvida las claves
     } catch (e) {}
     panel(si);
   });
