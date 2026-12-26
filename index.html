@@ -23,6 +23,12 @@
   h1 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 700; }
   #fecha { margin: 6px 0 0; font-size: 18px; color: #ecd3de; min-height: 1.3em; }
   #reloj { margin: 2px 0 0; font-size: 38px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; min-height: 1.15em; }
+  #turno { display: block; margin: 16px 0 0; padding: 14px; border-radius: 18px; color: inherit; text-decoration: none; background: #26357a; }
+  #turno.manana { background: #ffe08a; color: #3d2a00; } #turno.tarde { background: #ff9d66; color: #3a1200; }
+  #turno p { margin: 0; } #turno .titulo { font-weight: 700; } #turno .quienes { margin: 2px 0 8px; font-size: 19px; font-weight: 700; line-height: 1.3; }
+  #turno .quienes small { font-size: 14px; font-weight: 400; } #turno .falta { padding: 8px 0; border-top: 1px solid; border-bottom: 1px solid; border-color: rgba(128,128,128,.45); text-align: center; }
+  #turno .falta b { display: block; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  #turno .sigue { margin-top: 8px; font-size: 15px; } #turno .ver { margin-top: 8px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
   nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: auto 0; padding: 22px 0 14px; }
   nav a { display: flex; flex-direction: column; padding: 16px 14px; border-radius: 18px; background: #fff; color: #2b0616; text-decoration: none; transition: transform .12s; }
   nav a:active { transform: scale(.98); background: #f7edf1; }
@@ -53,6 +59,7 @@
     <p id="fecha"></p>
     <p id="reloj" role="timer"></p>
   </header>
+  <a id="turno" href="/palote-centro/horarios/"></a>
   <!-- Para sumar otra app: copiar un <a> completo y cambiarle el link, el dibujo y los textos -->
   <nav aria-label="Apps">
     <a class="stock" href="/stock-palote/">
@@ -105,12 +112,14 @@
     <a class="tareas" href="/palote-centro/tareas/?encargado"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l1.5 1.5L7.5 4.5M3 13l1.5 1.5 3-3M3 20l1.5 1.5 3-3M11 6h10M11 13h10M11 20h10"/></svg></span><b>Panel de Tareas</b></a>
     <a class="venc" href="/palote-centro/vencimientos/?encargado"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 2.5v4M16 2.5v4M12 13v3.2l2 1.3"/></svg></span><b>Panel de Vencimientos</b></a>
     <a class="prod" href="/palote-centro/produccion/?encargado"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10a8.5 5.500 0 0 1 17 0zM3 13.500c1.500 1.500 3 1.500 4.500 0s3-1.500 4.500 0 3 1.500 4.500 0 3-1.500 4.500 0M4 17h16v1a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 18z"/></svg></span><b>Panel de Producción</b></a>
+    <a class="tareas" href="/palote-centro/horarios/?encargado"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg></span><b>Cambiar horarios</b></a>
     <a href="/palote-centro/cierre/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l2.500-1.500L10 21l2-1.500L14 21l2.500-1.500L19 21V3zM9 8h6M9 12h6"/></svg></span><b>Cierre de caja</b></a>
     <a class="stock" href="/palote-centro/pines/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11M12 15v2.5"/></svg></span><b>Cambiar PIN</b></a>
   </section>
   <button id="soy" type="button" class="chico">Soy el encargado</button>
   <button id="instalar" type="button" hidden>Instalar en el celular</button>
 </main>
+<script src="horarios.js"></script>
 <script>
 (function () {
   // Fecha y reloj en vivo, siempre con la hora de Argentina
@@ -120,10 +129,41 @@
     t = t.charAt(0).toUpperCase() + t.slice(1);
     if (fecha.textContent !== t) fecha.textContent = t;
     reloj.textContent = ahora.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: ZONA });
+    pintarTurno(ahora.getTime());
     clearTimeout(espera);
     if (!document.hidden) espera = setTimeout(ponerHora, 1000 - Date.now() % 1000);   // justo cuando cambia el segundo
   }
+
+  // Quién está de turno, quién sigue y cuánto falta para el cambio
+  var H = window.Horarios, turno = document.getElementById('turno'), pintado = '';
+  function nodo(etiqueta, texto, clase) { var x = document.createElement(etiqueta); x.textContent = texto; if (clase) x.className = clase; return x; }
+  function pintarTurno(ms) {
+    var t = H.turnoEn(ms), s = H.turnoEn(t.fin), hoy = H.diaDe(ms), clave = t.dia + t.clave + hoy + JSON.stringify(H.todas()), falta = Math.ceil((t.fin - ms) / 1000);
+    if (clave !== pintado) { pintado = clave; armarTurno(t, s, hoy); }
+    turno.querySelector('.falta b').textContent = [falta / 3600, falta / 60 % 60, falta % 60].map(function (n) { return ('0' + Math.floor(n)).slice(-2); }).join(':');
+  }
+  function armarTurno(t, s, hoy) {
+    var a = H.TURNOS[t.clave], b = H.TURNOS[s.clave], p = H.planillaDe(t.dia), q = H.planillaDe(s.dia), h = H.planillaDe(hoy), libres = h ? H.francos(h, hoy) : [], quienes = nodo('p', '', 'quienes');
+    turno.textContent = '';
+    turno.className = a.clase;
+    if (p) H.gente(p, t.dia, t.clave).forEach(function (g) {
+      var r = nodo('div', (g.nombre || 'Sin cubrir') + ' ');
+      r.append(nodo('small', g.puesto + (g.cubre ? ', por el franco de ' + g.cubre : '')));
+      quienes.append(r);
+    });
+    else quienes.textContent = H.todas() ? '⚠️ Falta cargar los horarios nuevos' : 'Buscando los horarios...';
+    var falta = nodo('p', 'Cambio de turno en', 'falta');
+    falta.append(nodo('b', ''));
+    turno.append(nodo('p', a.emoji + ' Ahora: ' + a.nombre.toLowerCase() + ', ' + a.horas, 'titulo'), quienes, falta,
+      nodo('p', b.emoji + ' Después, ' + b.horas + ': ' + (q ? H.gente(q, s.dia, s.clave).map(function (g) { return g.nombre || 'sin cubrir'; }).join(' y ') : H.todas() ? 'sin horarios cargados' : '...'), 'sigue'));
+    if (libres.length) turno.append(nodo('p', '🌴 Hoy de franco: ' + libres.join(', '), 'sigue'));
+    turno.append(nodo('p', 'Ver todos los horarios', 'ver'));
+  }
+  function traerHorarios() { H.traer().then(ponerHora, function () {}); }   // sin conexión quedan los últimos que se bajaron
+  traerHorarios();
+
   ponerHora();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) traerHorarios(); });
   document.addEventListener('visibilitychange', ponerHora);
   window.addEventListener('pageshow', ponerHora);
 
