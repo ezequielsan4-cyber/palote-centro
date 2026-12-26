@@ -1,4 +1,7 @@
 [
+  { "v": 41,
+    "cambios": ["Producción: las fetas a cortar y las del video ahora salen de la receta de XRP"],
+    "encargado": ["Producción: el huevo salió de la receta de la Baguette primavera"] },
   { "v": 40,
     "cambios": ["Producción: el video de armado ahora es tipo publicidad: la mayonesa se unta con cuchillo, las fetas caen sobre el pan y cierra con el sanguche terminado"],
     "encargado": [] },
