@@ -21,6 +21,8 @@
   header { text-align: center; }
   header img { width: min(46vw, 25vh, 200px); height: auto; display: block; margin: 0 auto 14px; }
   h1 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 700; }
+  #hola { margin: 8px 0 0; font-size: 20px; font-weight: 700; }
+  .firma { margin: 10px 0 0; font-size: 10px; text-align: right; color: #d9b8c6; }
   #fecha { margin: 6px 0 0; font-size: 18px; color: #ecd3de; min-height: 1.3em; }
   #reloj { margin: 2px 0 0; font-size: 38px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; min-height: 1.15em; }
   nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: auto 0; padding: 22px 0 14px; }
@@ -48,6 +50,7 @@
   <header>
     <img src="logo.png" alt="Palote Minimarket" width="400" height="400">
     <h1>Palote Centro</h1>
+    <p id="hola" hidden></p>
     <p id="fecha"></p>
     <p id="reloj" role="timer"></p>
   </header>
@@ -117,6 +120,7 @@
   </section>
   <button id="soy" type="button" class="chico">Soy el encargado</button>
   <button id="instalar" type="button" hidden>Instalar en el celular</button>
+  <p class="firma">App by matias</p>
 </main>
 <script>
 (function () {
@@ -133,6 +137,16 @@
   ponerHora();
   document.addEventListener('visibilitychange', ponerHora);
   window.addEventListener('pageshow', ponerHora);
+
+  // Saluda a quien usa este celular (el nombre se guarda al entrar a Tareas o al elegirlo en Horarios)
+  function saludar() {
+    var quien = '', hola = document.getElementById('hola');
+    try { quien = (localStorage.getItem('palote_soy') || '').trim().split(' ')[0]; } catch (e) {}
+    hola.hidden = !quien;
+    hola.textContent = '👋 ¡Hola ' + quien + '!';
+  }
+  saludar();
+  window.addEventListener('pageshow', saludar);
 
   // Muestra u oculta los paneles en este celular. No es un permiso: cada panel pide su clave y la controla la planilla.
   var soy = document.getElementById('soy');

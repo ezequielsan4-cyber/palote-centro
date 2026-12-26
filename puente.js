@@ -20,8 +20,21 @@
         if (!r.ok) throw new Error(r.error || 'Error de la planilla');
         // Clave del panel de Tareas: se recuerda solo si fue correcta (Vencimientos ya la recuerda por su cuenta)
         if (funcion === 'panelLogin') guardar(CLAVE, r.r && r.r.ok ? datos[0] : null);
+        quienEntro(funcion, datos, r.r);
         return r.r;
       });
+  }
+
+  // Recuerda el nombre (nunca el PIN) de quien entró a Tareas en este celular, para saludarlo en el inicio y en Horarios
+  var empleados = [];
+  function quienEntro(funcion, datos, r) {
+    if (APP.clave !== 'tareas' || panel) return;
+    if (funcion === 'getConfig') { empleados = ((r && r.empleados) || []).map(function (e) { return e.nombre || e; }); return; }
+    if (['verificarPin', 'saveProgress', 'enviarInforme', 'misInformes'].indexOf(funcion) < 0 || !r || r.ok === false) return;
+    var valores = [];
+    (datos || []).forEach(function (d) { if (d && typeof d === 'object') Object.keys(d).forEach(function (k) { valores.push(d[k]); }); else valores.push(d); });
+    var quien = valores.filter(function (v) { return typeof v === 'string' && empleados.indexOf(v) >= 0; })[0];
+    if (quien) guardar('palote_soy', quien);
   }
 
   // Reemplaza a google.script.run, que solo existe adentro de la página de Google
