@@ -1,4 +1,7 @@
 [
+  { "v": 30,
+    "cambios": ["Recepción: el remito que dice Lata se reconoce solo como El Chacho, con 36 un de facturas"],
+    "encargado": [] },
   { "v": 29,
     "cambios": [],
     "encargado": ["Pedidos y Pagos: los logos de DMG, FD y NGB, que no aparecían"] },
