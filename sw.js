@@ -1,5 +1,5 @@
 // Service worker mínimo: lo pide Chrome para ofrecer "Instalar app". Guarda la portada y los íconos.
-var CACHE = 'palote-centro-v7';
+var CACHE = 'palote-centro-v8';
 var ARCHIVOS = ['./', 'index.html', 'iconos.css', 'puente.js', 'volver.js', 'tareas/', 'vencimientos/', 'produccion/', 'pines/', 'manifest.webmanifest', 'logo.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
