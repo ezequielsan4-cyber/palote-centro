@@ -94,10 +94,10 @@
 
   // Logo del proveedor, de la carpeta de Drive "Logo proveedores Palote". Sin logo quedan las iniciales.
   // Se guardan en el celular y se vuelven a pedir cada hora: al llegar, se completan los que ya están en pantalla.
-  var LOGO_DE = { SALTA: 'COCA COLA', VERDURA: 'VERDURAS', 'STOCK DISTRIBUIDORA': 'STOCK DISTRIBUCIONES' }, logos = null, pedidos = false;
+  var LOGO_DE = { NGB: 'BOSETTI', SALTA: 'COCA COLA', VERDURA: 'VERDURAS', 'STOCK DISTRIBUIDORA': 'STOCK DISTRIBUCIONES' }, logos = null, pedidos = false;
   function limpio(t) { return sinTildes(t).replace(/\.(PNG|JPE?G|WEBP|GIF)$/, '').replace(/[^A-Z0-9]+/g, ' ').trim(); }
   function buscarLogo(nombre) {
-    var claves = Object.keys(logos), n = limpio(nombre), parte = function (a, b) { return Math.min(a.length, b.length) >= 4 && ((' ' + a + ' ').indexOf(' ' + b + ' ') >= 0 || (' ' + b + ' ').indexOf(' ' + a + ' ') >= 0); };
+    var claves = Object.keys(logos), n = limpio(nombre), parte = function (a, b) { return Math.min(a.length, b.length) >= 2 && ((' ' + a + ' ').indexOf(' ' + b + ' ') >= 0 || (' ' + b + ' ').indexOf(' ' + a + ' ') >= 0); };
     var k = claves.filter(function (c) { return limpio(c) === n; })[0] || claves.filter(function (c) { return parte(limpio(c), n); })[0];
     if (!k) Object.keys(LOGO_DE).some(function (a) { return (n === a || parte(n, a)) && (k = claves.filter(function (c) { return parte(limpio(c), LOGO_DE[a]); })[0]); });
     return k && logos[k];
