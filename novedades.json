@@ -1,4 +1,7 @@
 [
+  { "v": 23,
+    "cambios": [],
+    "encargado": ["Pedidos: en cada proveedor ponés el monto, cómo se paga y qué día", "Pagos: ves qué hay que pagar cada día y lo pagás desde ahí"] },
   { "v": 22,
     "cambios": ["Horarios: decoración animada según la fecha", "La app se cierra en tu día de franco"],
     "encargado": ["El botón 🔄 lo ves solo vos: a los empleados se les actualiza sola", "Podés habilitar a alguien en su franco con tu PIN", "Horarios por WhatsApp: se abre directo con tu texto y la foto copiada para pegar"] },

@@ -55,6 +55,43 @@
     function opcion(texto, nombre) { var b = crear('button', texto); b.type = 'button'; b.addEventListener('click', function () { campo.value = nombre; lista.textContent = ''; elegido(nombre); }); lista.append(b); }
   }
 
+  // Lee el monto de una foto con la misma lectura de Recepción de Mercadería. La achica antes de mandarla: con 1600 puntos se lee bien y sube rápido.
+  var LEER = 'https://script.google.com/macros/s/AKfycbykNsgRUDYXt5M4Bw-X0j9CjLofR3PIsxN_coDiJec_tK4oBUV7SzKaqi2DMw0sWm_WqA/exec';
+  function achicar(archivo) {
+    return new Promise(function (listo, mal) {
+      var i = new Image(), u = URL.createObjectURL(archivo);
+      i.onload = function () {
+        var k = Math.min(1, 1600 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'), x;
+        c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k);
+        x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u); listo(c.toDataURL('image/jpeg', .85));
+      };
+      i.onerror = function () { URL.revokeObjectURL(u); mal(new Error('No pude abrir esa imagen')); };
+      i.src = u;
+    });
+  }
+  // Botón que pone en el campo el total leído. decir(texto, clase) muestra cómo salió.
+  function fotoMonto(campo, decir) {
+    var ROTULO = '📷 Leer el monto de una foto o captura', caja = crear('label', '', 'foto'), texto = crear('span', ROTULO), entrada = crear('input');
+    entrada.type = 'file'; entrada.accept = 'image/*'; caja.append(texto, entrada);
+    entrada.addEventListener('change', function () {
+      if (!entrada.files[0]) return;
+      entrada.disabled = campo.disabled = true; texto.textContent = '⏳ Leyendo...'; decir('');
+      achicar(entrada.files[0]).then(function (foto) {
+        return fetch(LEER, { method: 'POST', credentials: 'omit', body: JSON.stringify({ f: 'appLeer', a: [foto, 0] }) }).catch(function () { throw new Error('No hay conexión'); });
+      }).then(function (r) { return r.json().catch(function () { throw new Error('Google no respondió bien'); }); }).then(function (r) {
+        var d = r.ok ? r.r : { error: r.error };
+        if (d.error) throw new Error(d.error);
+        if (!(d.total > 0)) throw new Error('No encontré el total en la foto');
+        campo.value = plata(Math.round(d.total * 100) / 100);
+        campo.dispatchEvent(new Event('input', { bubbles: true }));
+        decir('✅ Leí ' + campo.value + '. Fijate que sea el total del pedido; si no, corregilo.', 'bien');
+      }).catch(function (e) { decir('❌ ' + e.message.replace(/\.$/, '') + '. Escribí el monto a mano o probá con otra foto.', 'mal'); })
+        .then(function () { entrada.disabled = campo.disabled = false; entrada.value = ''; texto.textContent = ROTULO; });
+    });
+    return caja;
+  }
+
   // Pide el PIN si hace falta. abrir(fecha) devuelve una promesa que falla si el PIN está mal.
   function empezar(abrir) {
     var puerta = document.getElementById('puerta'), app = document.getElementById('app'), aviso = document.getElementById('puertaAviso'), campo = document.getElementById('pinEnc'), boton = puerta.querySelector('button');
@@ -82,6 +119,6 @@
     return function () { return f; };
   }
 
-  window.Encargado = { pedir: pedir, crear: crear, hoy: hoy, corto: corto, largo: largo, plata: plata, numero: numero, campoPlata: campoPlata, sinTildes: sinTildes, identificador: identificador, buscador: buscador, empezar: empezar, dias: dias };
+  window.Encargado = { pedir: pedir, crear: crear, hoy: hoy, corto: corto, largo: largo, plata: plata, numero: numero, campoPlata: campoPlata, sinTildes: sinTildes, identificador: identificador, buscador: buscador, fotoMonto: fotoMonto, empezar: empezar, dias: dias };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/palote-centro/sw.js');
 })();
