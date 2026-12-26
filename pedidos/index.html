@@ -15,6 +15,12 @@
   .ped b { overflow-wrap: anywhere; } .ped small { display: block; font-size: 14px; color: #f3d9de; }
   .ped button { min-height: 48px; border: 1.5px solid rgba(255,255,255,.6); border-radius: 12px; background: none; color: #fff; font-size: 20px; } .ped button:disabled { opacity: .5; }
   .ped .si[aria-pressed=true] { background: #1fa855; border-color: #1fa855; color: #06240f; } .ped .no[aria-pressed=true] { background: #fff; border-color: #fff; color: #b3140f; }
+  #abrir { width: 100%; min-height: 52px; margin-bottom: 14px; border: 0; border-radius: 14px; background: #fff; color: #6d1a2b; font-weight: 700; font-size: 17px; }
+  #pedido { margin-bottom: 18px; }
+  .foto { position: relative; display: grid !important; place-items: center; min-height: 50px; margin: 8px 0 0 !important; border: 1.5px dashed #6d1a2b; border-radius: 12px; color: #6d1a2b; cursor: pointer; } .foto:focus-within { outline: 3px solid #ffd1e1; outline-offset: 2px; }
+  .foto input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  #parecido { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: #fdf0d5; } #parecido p { margin: 0; font-weight: 600; }
+  .lineal { display: block; margin: 0 0 14px; }
 </style>
 </head>
 <body>
@@ -28,6 +34,17 @@
   <div id="app" hidden>
     <div id="fechas"><button id="diaAnt" type="button" aria-label="Día anterior">‹</button><label><span id="diaTitulo"></span><input id="dia" type="date" aria-label="Elegir día"></label><button id="diaSig" type="button" aria-label="Día siguiente">›</button></div>
     <p id="estado" role="status"></p>
+    <button id="abrir" type="button">➕ Agregar un pedido</button>
+    <form id="pedido" class="hoja" autocomplete="off" hidden>
+      <div><label for="prov">Proveedor</label><input id="prov" type="text" autocapitalize="characters" placeholder="Escribí 3 letras" maxlength="80"><div id="provLista" class="sugeridos"></div></div>
+      <div><label for="monto">Monto del pedido</label><input id="monto" type="text" inputmode="decimal" placeholder="$">
+        <label class="foto"><span id="fotoTexto">📷 Leer el monto de una foto o captura</span><input id="foto" type="file" accept="image/*"></label>
+        <p id="fotoAviso" class="nota" role="status">Si no lo sabés, dejalo vacío: se completa solo cuando llega por Recepción.</p></div>
+      <div><label for="pagar">¿Qué día se paga?</label><input id="pagar" type="date"><p id="pagarNota" class="nota"></p></div>
+      <div id="parecido" hidden><p></p><button type="button" class="claro" id="mismo">Es la misma compra, no agregar</button><button type="button" class="claro" id="otro">Es otra, agregar igual</button></div>
+      <div><button class="principal" id="agregar">Agendar el pago</button><p id="aviso" class="aviso" role="status"></p></div>
+    </form>
+    <a class="lineal" href="/palote-centro/agenda/">🗓️ Ver la agenda de pagos</a>
     <p id="avance"></p>
     <div id="lista"></div>
   </div>
@@ -35,9 +52,10 @@
 <script src="/palote-centro/encargado.js"></script>
 <script>
 (function () {
-  var E = window.Encargado, crear = E.crear, lista = document.getElementById('lista'), estado = document.getElementById('estado'), avance = document.getElementById('avance'), fecha, vuelta = 0;
+  var E = window.Encargado, crear = E.crear, lista = document.getElementById('lista'), estado = document.getElementById('estado'), avance = document.getElementById('avance'), fecha, vuelta = 0, datos = { proveedores: [], sugeridas: {} };
 
   function mostrar(d) {
+    if (d.proveedores) { datos = d; sugerirDia(); }
     lista.replaceChildren.apply(lista, d.pedidos.length ? d.pedidos.map(function (p) { return fila(d.fecha, p); }) : [crear('p', 'Este día no hay pedidos en la agenda.', 'vacio')]);
     contar();
   }
@@ -76,6 +94,78 @@
     estado.textContent = 'Actualizando...';
     return E.pedir('verPedidos', [fecha()]).then(function (d) { if (v !== vuelta) return; estado.textContent = ''; mostrar(d); });
   }
+
+  // ---- Agregar un pedido ----
+  var LEER = 'https://script.google.com/macros/s/AKfycbykNsgRUDYXt5M4Bw-X0j9CjLofR3PIsxN_coDiJec_tK4oBUV7SzKaqi2DMw0sWm_WqA/exec';   // la lectura de fotos de Recepción de Mercadería
+  var $ = function (i) { return document.getElementById(i); }, form = $('pedido'), elegido = '', diaAMano = false, nuevoId = E.identificador();
+  function decir(t, clase) { $('aviso').textContent = t; $('aviso').className = 'aviso ' + (clase || ''); }
+  function notaFoto(t, clase) { $('fotoAviso').textContent = t; $('fotoAviso').className = 'nota ' + (clase || ''); }
+
+  $('abrir').addEventListener('click', function () { form.hidden = !form.hidden; $('abrir').textContent = form.hidden ? '➕ Agregar un pedido' : 'Cerrar'; if (!form.hidden) $('prov').focus(); });
+  E.campoPlata($('monto'));
+  E.buscador($('prov'), $('provLista'), function () { return datos.proveedores; }, function (n) { elegido = n; $('parecido').hidden = true; sugerirDia(); });
+
+  function sugerirDia() {
+    if (diaAMano) return;
+    var d = elegido && datos.sugeridas[elegido] || '';
+    $('pagar').value = d;
+    $('pagarNota').textContent = d ? E.largo(d) + ', por la regla de este proveedor. Lo podés cambiar.' : elegido ? 'Este proveedor no tiene día de pago fijo. Elegilo acá, o ponele una regla en la agenda.' : '';
+  }
+  $('pagar').addEventListener('change', function () { diaAMano = !!$('pagar').value; if (diaAMano) $('pagarNota').textContent = E.largo($('pagar').value); else sugerirDia(); });
+
+  // La achica antes de mandarla: con 1600 puntos se lee bien y sube rápido
+  function achicar(archivo) {
+    return new Promise(function (listo, mal) {
+      var i = new Image(), u = URL.createObjectURL(archivo);
+      i.onload = function () {
+        var k = Math.min(1, 1600 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'), x;
+        c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k);
+        x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u); listo(c.toDataURL('image/jpeg', .85));
+      };
+      i.onerror = function () { URL.revokeObjectURL(u); mal(new Error('No pude abrir esa imagen')); };
+      i.src = u;
+    });
+  }
+  $('foto').addEventListener('change', function () {
+    var archivo = $('foto').files[0];
+    if (!archivo) return;
+    $('foto').disabled = $('agregar').disabled = true; $('fotoTexto').textContent = '⏳ Leyendo...'; notaFoto('');
+    achicar(archivo).then(function (foto) {
+      return fetch(LEER, { method: 'POST', credentials: 'omit', body: JSON.stringify({ f: 'appLeer', a: [foto, 0] }) }).catch(function () { throw new Error('No hay conexión'); });
+    }).then(function (r) { return r.json().catch(function () { throw new Error('Google no respondió bien'); }); }).then(function (r) {
+      var d = r.ok ? r.r : { error: r.error };
+      if (d.error) throw new Error(d.error);
+      if (!(d.total > 0)) throw new Error('No encontré el total en la foto');
+      $('monto').value = E.plata(Math.round(d.total * 100) / 100);
+      notaFoto('✅ Leí ' + $('monto').value + '. Fijate que sea el total del pedido; si no, corregilo.', 'bien');
+    }).catch(function (e) { notaFoto('❌ ' + e.message.replace(/\.$/, '') + '. Escribí el monto a mano o probá con otra foto.', 'mal'); })
+      .then(function () { $('foto').disabled = $('agregar').disabled = false; $('foto').value = ''; $('fotoTexto').textContent = '📷 Leer el monto de una foto o captura'; });
+  });
+
+  function mandar(otro) {
+    var n = E.numero($('monto').value), igual = datos.proveedores.filter(function (p) { return E.sinTildes(p) === E.sinTildes($('prov').value); })[0];
+    if (!elegido && igual) { elegido = igual; sugerirDia(); }
+    if (!elegido) return decir('❌ Elegí el proveedor de la lista', 'mal');
+    if (isNaN(n)) return decir('❌ No entiendo el monto. Escribilo así: 31500 o 31.500,50', 'mal');
+    var d = { fecha: fecha(), proveedor: elegido, monto: n, pagar: diaAMano ? $('pagar').value : '' };
+    d.id = nuevoId(d); d.otro = otro;
+    $('parecido').hidden = true; trabar(true); decir('Guardando...');
+    E.pedir('agregarPedido', [d]).then(function (r) {
+      if (r.parecido) {
+        var p = r.parecido;
+        $('parecido').firstElementChild.textContent = 'Ya hay ' + (p.pedido ? 'un pedido' : 'una boleta') + ' de ' + p.proveedor + ' del ' + E.corto(p.dia) + (p.monto ? ' por ' + E.plata(p.monto) : '') + (p.pago ? ', ya pago' : ' en la agenda') + '. ¿Es la misma compra?';
+        $('parecido').hidden = false; return decir('');
+      }
+      decir('✅ Agendado: ' + elegido + (n ? ', ' + E.plata(n) : '') + (r.pagar ? '. Se paga el ' + E.largo(r.pagar).toLowerCase() : '. Falta ponerle día de pago') + '.', 'bien');
+      limpiar(); vuelta++; estado.textContent = ''; mostrar(r.dia);
+    }).catch(function (e) { decir('❌ ' + e.message, 'mal'); }).then(function () { trabar(false); });
+  }
+  function limpiar() { form.reset(); nuevoId(); elegido = ''; diaAMano = false; $('provLista').textContent = ''; $('parecido').hidden = true; notaFoto(''); sugerirDia(); }
+  function trabar(si) { form.querySelectorAll('button, input').forEach(function (x) { x.disabled = si; }); document.querySelectorAll('#fechas button, #fechas input').forEach(function (x) { x.disabled = si; }); }
+  form.addEventListener('submit', function (e) { e.preventDefault(); mandar(false); });
+  $('otro').addEventListener('click', function () { mandar(true); });
+  $('mismo').addEventListener('click', function () { limpiar(); decir('No se agregó nada.'); });
 
   fecha = E.dias(function () { cargar().catch(function (e) { estado.textContent = '❌ ' + e.message; lista.textContent = avance.textContent = ''; }); });
   E.empezar(cargar);
