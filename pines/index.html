@@ -29,7 +29,8 @@
 <main>
   <h1>Cambiar PIN</h1>
   <form id="venc" autocomplete="off">
-    <h2>Encargado de Vencimientos</h2>
+    <h2>Tu PIN de encargado</h2>
+    <p style="margin:0">Es el mismo para Agenda semanal, Pagos, Pedidos, Cierre de caja, Vencimientos y Producción, y queda guardado en este celular.</p>
     <label>PIN actual<input name="actual" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></label>
     <label>PIN nuevo (4 números)<input name="nuevo" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></label>
     <button>Guardar PIN de encargado</button>
@@ -39,7 +40,7 @@
     <h2>Empleado de Tareas</h2>
     <label>Empleado<select name="empleado" required><option value="">Cargando...</option></select></label>
     <label>PIN nuevo (4 números)<input name="nuevo" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></label>
-    <label>Clave del panel de Tareas<input name="clave" type="password" autocomplete="off" required></label>
+    <label>PIN de encargado<input name="clave" type="password" autocomplete="off" required></label>
     <button>Guardar PIN del empleado</button>
     <p class="aviso" role="status"></p>
   </form>
@@ -78,7 +79,7 @@
   alGuardar(venc, function () {
     var nuevo = venc.nuevo.value;
     return pedir(VENCIMIENTOS, 'cambiarPin', [venc.actual.value, nuevo]).then(function () {
-      try { localStorage.setItem('pinVenc', nuevo); } catch (e) {}   // así el panel sigue entrando solo en este celular
+      try { localStorage.setItem('pinVenc', nuevo); localStorage.removeItem('palote_panel_pin'); } catch (e) {}   // así el panel sigue entrando solo en este celular
       return 'Listo, el PIN de encargado quedó cambiado.';
     });
   });
