@@ -9,17 +9,6 @@
 <link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
 <link rel="stylesheet" href="/palote-centro/encargado.css">
 <script src="/palote-centro/volver.js" defer></script>
-<style>
-  dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; } dt, dd { margin: 0; } dd { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  dl .fuerte { padding: 8px 0 4px; border-top: 1px solid #d9c3cb; font-weight: 700; font-size: 20px; } dl .chica { color: #6b4a58; font-size: 14px; }
-  .menos { color: #b3140f; }
-  .hoja details { margin-top: 12px; } .hoja summary { padding: 8px 0; font-weight: 700; cursor: pointer; }
-  .mov { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 10px; margin-bottom: 8px; padding: 12px; border-radius: 12px; background: #561423; }
-  .mov b { overflow-wrap: anywhere; } .mov span:last-of-type { font-variant-numeric: tabular-nums; } .mov .logo { grid-row: 1 / span 2; align-self: start; } .mov small { grid-column: 2 / -1; font-size: 14px; color: #f3d9de; }
-  .mov button, .mov a { grid-column: 2 / -1; } .mov button { justify-self: start; min-height: 44px; margin-top: 6px; padding: 6px 14px; border: 1px solid #fff; border-radius: 10px; background: none; color: #fff; font-weight: 600; }
-  .dia { margin: 14px 0 6px; font-weight: 700; } .dia.tarde::before { content: '⚠️ '; }
-  .mov.anulado b, .mov.anulado span { text-decoration: line-through; opacity: .7; }
-</style>
 </head>
 <body>
 <main>
@@ -30,205 +19,227 @@
     <p id="puertaAviso" class="aviso" role="status"></p>
   </form>
   <div id="app" hidden>
-    <div id="fechas"><button id="diaAnt" type="button" aria-label="Día anterior">‹</button><label><span id="diaTitulo"></span><input id="dia" type="date" aria-label="Elegir día"></label><button id="diaSig" type="button" aria-label="Día siguiente">›</button></div>
+    <div class="saldo"><small>Saldo efectivo · caja Centro</small><b id="saldo"></b></div>
     <p id="estado" role="status"></p>
-    <section class="hoja" aria-label="Resumen del día"><dl id="resumen"></dl><details><summary id="mesTitulo"></summary><dl id="mes"></dl></details></section>
-
-    <div id="cajaAgenda"><h2>Qué hay que pagar</h2><div id="agenda"></div><p><a class="lineal" href="/palote-centro/agenda/">🗓️ Ver la agenda completa</a></p></div>
-
-    <h2 id="cargarTitulo">Cargar un movimiento</h2>
-    <form id="pago" class="hoja" autocomplete="off">
-      <div class="ops" id="tipos"><label class="op"><input type="radio" name="tipo" value="pago" checked>Pago a proveedor</label><label class="op"><input type="radio" name="tipo" value="retiro">Retiro del jefe (caja central)</label></div>
-      <p id="resto" class="nota" hidden><span></span> <button type="button">Cancelar</button></p>
-      <div data-pago><label for="prov">Proveedor</label><input id="prov" type="text" autocapitalize="characters" placeholder="Escribí 3 letras" maxlength="80"><div id="lista" class="sugeridos"></div><p id="enAgenda" class="nota" hidden><span></span> <a href="#cajaAgenda">Ver qué hay que pagar</a></p></div>
-      <div data-pago data-nuevo><span class="rotulo">Condición</span><div class="ops">
-        <label class="op"><input type="radio" name="cond" value="CONTADO">Contado</label><label class="op"><input type="radio" name="cond" value="CUENTA CORRIENTE">Cuenta corriente</label><label class="op"><input type="radio" name="cond" value="ENTREGA A CUENTA">Entrega a cuenta</label></div></div>
-      <div class="dos" data-pago data-nuevo id="datosBoleta"><div id="cajaDia"><label for="boleta">¿De qué día es?</label><input id="boleta" type="date"></div><div id="cajaTotal"><label for="total">Total de la boleta</label><input id="total" data-plata type="text" inputmode="decimal" placeholder="$"></div></div>
-      <div data-pago><span class="rotulo">¿Cómo se paga?</span><div class="ops par">
-        <label class="op"><input type="radio" name="forma" value="efectivo">Efectivo</label><label class="op"><input type="radio" name="forma" value="mp">Mercado Pago</label><label class="op"><input type="radio" name="forma" value="cheque">Cheque</label><label class="op"><input type="radio" name="forma" value="mixto">Efectivo y Mercado Pago</label></div></div>
-      <div class="dos" id="importes"><div id="cajaEf"><label for="ef" id="rotEf">En efectivo</label><input id="ef" data-plata type="text" inputmode="decimal" placeholder="$"></div><div id="cajaMp"><label for="mp">Por Mercado Pago</label><input id="mp" data-plata type="text" inputmode="decimal" placeholder="$"></div><div id="cajaCh"><label for="ch">Monto del cheque</label><input id="ch" data-plata type="text" inputmode="decimal" placeholder="$"></div></div>
-      <p id="cuenta" class="nota"></p>
-      <div id="cajaDetalle"><label for="detalle">Detalle (opcional)</label><input id="detalle" type="text" maxlength="200" placeholder="Número de boleta, qué se paga"></div>
-      <div><button class="principal" id="guardar">Guardar</button><p id="aviso" class="aviso" role="status"></p></div>
-    </form>
-
-    <div id="cajaPend" hidden><h2>Saldos que quedan por pagar</h2><div id="pend"></div></div>
-    <h2>Movimientos del día</h2><div id="movs"></div>
+    <button id="abrir" type="button" class="abrir">➕ Cargar un pago o retiro</button>
+    <form id="nuevo" class="tarjeta" autocomplete="off" hidden><div class="cuerpo">
+      <label>Concepto<select id="concepto"></select></label>
+      <div><label for="prov" id="provRotulo">Proveedor o detalle</label><input id="prov" type="text" autocapitalize="characters" placeholder="Escribí 3 letras" maxlength="80"><div id="provLista" class="sugeridos"></div></div>
+      <label>Monto<input id="monto" type="text" inputmode="decimal" placeholder="$"></label>
+      <div class="ops"><label class="op"><input type="radio" name="ya" value="si" checked>Ya se pagó</label><label class="op"><input type="radio" name="ya" value="no">Queda por pagar</label></div>
+      <div id="cajaPago"></div>
+      <label id="cajaDia" hidden>¿Qué día se paga?<input id="diaPago" type="date"></label>
+      <label>Observaciones<input id="obs" type="text" maxlength="300"></label>
+      <button class="principal" id="guardarNuevo">Guardar</button>
+      <p id="nuevoAviso" class="aviso" role="status"></p>
+    </div></form>
+    <div class="solapas"><button type="button" id="verPor" aria-pressed="true">Por pagar</button><button type="button" id="verDia" aria-pressed="false">Día por día</button></div>
+    <div id="porPagar"></div>
+    <div id="diario" hidden>
+      <div id="fechas"><button id="diaAnt" type="button" aria-label="Día anterior">‹</button><label><span id="diaTitulo"></span><input id="dia" type="date" aria-label="Elegir día"></label><button id="diaSig" type="button" aria-label="Día siguiente">›</button></div>
+      <div id="cuentas" class="cuentas"></div>
+      <div id="delDia"></div>
+    </div>
   </div>
 </main>
 <script src="/palote-centro/encargado.js"></script>
 <script>
 (function () {
-  var E = window.Encargado, crear = E.crear, plata = E.plata, numero = E.numero, sinTildes = E.sinTildes, nuevoId = E.identificador(), $ = function (i) { return document.getElementById(i); }, form = $('pago'), aviso = $('aviso'), estado = $('estado');
-  var fecha, proveedores = [], agenda = [], elegido = '', saldo = null, vuelta = 0;
+  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); }, fecha, vuelta = 0, datos = { proveedores: [], cajas: [] };
+  var NOMBRE_CAJA = { 'CENTRO (MATIAS)': 'Efectivo Centro', MERCADOPAGO: 'Mercado Pago', BBVA: 'BBVA (banco o cheque)', 'CAJA CENTRAL': 'Caja Central', 'LLAMA (ALEXIS)': 'Llama (Alexis)' };
 
-  function valor(nombre) { var r = form.querySelector('[name=' + nombre + ']:checked'); return r ? r.value : ''; }
-  function decir(t, clase) { aviso.textContent = t; aviso.className = 'aviso ' + (clase || ''); }
+  function caja(n) { return NOMBRE_CAJA[n] || n; }
+  function sumar(l, k) { return Math.round(l.reduce(function (s, x) { return s + x[k]; }, 0) * 100) / 100; }
+  function campo(rotulo, tipo, valor) { var l = crear('label', rotulo), i = crear('input'); i.type = tipo; i.value = valor || ''; l.append(i); l.campo = i; return l; }
+  function plataEn(l) { l.campo.inputMode = 'decimal'; l.campo.placeholder = '$'; E.campoPlata(l.campo); return l; }
+  function boton(texto, clase, hacer) { var b = crear('button', texto, clase); b.type = 'button'; b.addEventListener('click', hacer); return b; }
 
-  // ---- Resumen ----
-  function resumen(caja, t, cajeros) {
-    caja.textContent = '';
-    function linea(rotulo, n, clase, resta) { caja.append(crear('dt', rotulo, clase), crear('dd', typeof n === 'string' ? n : resta && n ? '−' + plata(n) : plata(n), (clase || '') + (resta && n ? ' menos' : ''))); }
-    (cajeros || []).forEach(function (c) { linea(c.cajero + ' · ' + c.turno.toLowerCase(), c.falta ? 'sin cargar' : c.efectivo, c.falta ? 'menos' : ''); });
-    if (cajeros && !cajeros.length) linea('Todavía no hay cierres de este día', '', 'chica');
-    linea('Efectivo rendido', t.rendido, cajeros ? 'fuerte' : '');
-    linea('Pagos en efectivo', t.pagosEfectivo, '', true);
-    linea('Retiros del jefe', t.retiros, '', true);
-    linea('Queda en efectivo', t.queda, 'fuerte');
-    linea('Tarjetas y otros rendidos', t.otros);
-    linea('Pagos por Mercado Pago', t.pagosMp, '', true);
-    if (t.cheques) linea('Pagos con cheque', t.cheques, '', true);
-    linea('Total general', t.general, 'fuerte');
-  }
-
-  function mostrar(d) {
-    proveedores = d.proveedores; agenda = d.agenda;
-    resumen($('resumen'), d.dia, d.cajeros);
-    resumen($('mes'), d.mes);
-    $('mesTitulo').textContent = 'Todo ' + new Date(d.fecha + 'T12:00:00Z').toLocaleDateString('es-AR', { month: 'long', timeZone: 'UTC' });
-    $('movs').replaceChildren.apply($('movs'), d.movimientos.length ? d.movimientos.map(movimiento) : [crear('p', 'Todavía no hay movimientos.', 'vacio')]);
-    pintarAgenda(d.agenda);
-    $('cajaPend').hidden = !d.pendientes.length;
-    $('pend').replaceChildren.apply($('pend'), d.pendientes.map(function (p) {
-      var x = crear('div', '', 'mov'), b = crear('button', 'Pagar el resto');
-      b.type = 'button';
-      x.append(E.logo(p.proveedor), crear('b', p.proveedor), crear('span', plata(p.saldo)), crear('small', ['Entrega del ' + E.corto(p.fecha), p.boleta && 'boleta del ' + E.corto(p.boleta), p.detalle].filter(Boolean).join(' · ')), b);
-      b.addEventListener('click', function () { pagarResto(p); });
-      return x;
-    }));
-  }
-
-  var FORMAS = { EFECTIVO: 'en efectivo', 'MERCADO PAGO': 'por Mercado Pago', CHEQUE: 'con cheque' };
-  function pintarAgenda(lista) {
-    var caja = $('agenda'), dia = null;
-    caja.replaceChildren();
-    if (!lista.length) caja.append(crear('p', 'No hay nada agendado.', 'vacio'));
-    lista.forEach(function (g) {
-      if (g.pagar !== dia) { dia = g.pagar; caja.append(crear('p', !dia ? 'Sin día de pago' : dia === E.hoy() ? 'Hoy' : (dia < E.hoy() ? 'Atrasado: ' : '') + E.largo(dia), 'dia' + (dia && dia < E.hoy() ? ' tarde' : ''))); }
-      var x = crear('div', '', 'mov'), b = crear(g.falta ? 'a' : 'button', g.falta ? 'Falta el monto: ponerlo en la agenda' : 'Pagar');
-      x.append(E.logo(g.proveedor), crear('b', g.proveedor), crear('span', g.falta && !g.total ? 'sin monto' : plata(g.total)));
-      x.append(crear('small', (FORMAS[g.forma] ? 'Se paga ' + FORMAS[g.forma] : 'Forma de pago sin elegir') + ' · ' + g.detalle.map(function (i) { return E.corto(i.dia).slice(0, 5) + ' ' + (i.boleta || 'pedido') + (g.detalle.length > 1 ? ' ' + plata(i.monto) : ''); }).join(', ')), b);
-      if (g.falta) { b.href = '/palote-centro/agenda/'; b.className = 'lineal'; }
-      else { b.type = 'button'; b.addEventListener('click', function () { pagarResto({ proveedor: g.proveedor, saldo: g.total, ids: g.ids, forma: g.forma }); }); }
-      caja.append(x);
-    });
-  }
-
-  function movimiento(m) {
-    var x = crear('div', '', 'mov' + (m.anulado ? ' anulado' : '')), partes = [m.hora];
-    if (!m.retiro) partes.push(m.condicion.charAt(0) + m.condicion.slice(1).toLowerCase() + (m.boleta ? ', boleta del ' + E.corto(m.boleta) : ''));
-    if (m.efectivo && m.mp) partes.push('efectivo ' + plata(m.efectivo) + ' y Mercado Pago ' + plata(m.mp)); else partes.push(m.cheque ? 'cheque' : m.mp ? 'Mercado Pago' : 'efectivo');
-    if (m.saldo) partes.push('quedaron ' + plata(m.saldo));
-    if (m.detalle) partes.push(m.detalle);
-    if (m.anulado) partes.push('ANULADO');
-    x.append(E.logo(m.retiro ? 'Palote' : m.proveedor), crear('b', m.retiro ? 'Retiro del jefe (caja central)' : m.proveedor), crear('span', plata(m.efectivo + m.mp + m.cheque)), crear('small', partes.join(' · ')));
-    if (!m.anulado) {
-      var b = crear('button', 'Anular'), seguro = false;
-      b.type = 'button';
-      b.addEventListener('click', function () {
-        if (!seguro) { seguro = true; b.textContent = 'Tocá de nuevo para anular'; setTimeout(function () { seguro = false; if (!b.disabled) b.textContent = 'Anular'; }, 4000); return; }
-        b.disabled = true; b.textContent = 'Anulando...';
-        var v = ++vuelta;
-        E.pedir('anularPago', [m.id]).then(function (d) { if (v === vuelta) mostrar(d); }, function (e) { estado.textContent = '❌ ' + e.message; estado.scrollIntoView({ block: 'center' }); b.disabled = false; seguro = false; b.textContent = 'Anular'; });
-      });
-      x.append(b);
+  // ---- De dónde sale la plata: una forma, o varias (efectivo y el resto por Mercado Pago) ----
+  function formas(total, desde) {
+    var c = crear('div'), filas = [], dia = campo('¿Qué día se pagó?', 'date', datos.hoy);
+    c.style.cssText = 'display:grid;gap:10px'; dia.campo.max = datos.hoy;
+    var otra = boton('➕ Sumar otra forma de pago', 'sumar', function () { agregar('', falta()); });
+    function falta() { var n = total() - filas.reduce(function (s, f) { return s + (E.numero(f.monto.value) || 0); }, 0); return n > 0 ? Math.round(n * 100) / 100 : 0; }
+    function agregar(d, n) {
+      var f = crear('div', '', 'dos'), s = crear('select'), ls = crear('label', 'Sale de'), lm = plataEn(campo('Monto', 'text', n ? E.plata(n) : ''));
+      s.append(crear('option', 'Elegir')); s.firstChild.value = '';
+      datos.cajas.forEach(function (k) { var o = crear('option', caja(k)); o.value = k; s.append(o); });
+      s.value = d; ls.append(s); f.append(ls, lm); otra.before(f);
+      filas.push({ caja: s, monto: lm.campo });
+      lm.campo.addEventListener('input', function () { this.dataset.tocado = 1; });
     }
+    c.append(otra, dia); agregar(desde || 'CENTRO (MATIAS)', total());
+    return {
+      nodo: c,
+      total: function () { if (filas.length === 1 && !filas[0].monto.dataset.tocado) filas[0].monto.value = total() ? E.plata(total()) : ''; },
+      leer: function () {
+        var l = filas.filter(function (f) { return f.monto.value.trim(); }).map(function (f) { return { desde: f.caja.value, monto: E.numero(f.monto.value) }; });
+        if (!l.length) throw new Error('Poné cuánto se paga');
+        l.forEach(function (x) { if (!(x.monto > 0)) throw new Error('No entiendo el monto. Escribilo así: 31500 o 31.500,50'); if (!x.desde) throw new Error('Elegí de dónde sale la plata'); });
+        if (!dia.campo.value) throw new Error('Falta el día en que se pagó');
+        return { lineas: l, pagadoEl: dia.campo.value };
+      }
+    };
+  }
+
+  // Manda algo que cambia la planilla; al volver se dibuja todo de nuevo
+  function mandar(donde, aviso, funcion, args, listo) {
+    var campos = donde.querySelectorAll('button, input, select');
+    campos.forEach(function (x) { x.disabled = true; }); aviso.className = 'aviso'; aviso.textContent = 'Guardando...'; vuelta++;
+    E.pedir(funcion, args).then(function (d) { mostrar(d); $('estado').textContent = listo; $('estado').scrollIntoView({ block: 'center' }); }, function (e) { aviso.className = 'aviso mal'; aviso.textContent = '❌ ' + e.message; })
+      .then(function () { campos.forEach(function (x) { x.disabled = false; }); });
+  }
+
+  // ---- Por pagar ----
+  function agrupar(l) {
+    var g = {}, orden = [];
+    l.forEach(function (p) { var k = E.sinTildes(p.proveedor).replace(/\s+/g, ' ') + '|' + (p.estado === 'VENCIDO' ? '' : p.dia); if (!g[k]) orden.push(g[k] = []); g[k].push(p); });
+    return orden;
+  }
+  function mostrarPorPagar(abiertos) {
+    var por = [['VENCIDO', 'Vencidos'], ['HOY', 'Para hoy'], ['PENDIENTE', 'Más adelante']].map(function (s) {
+      var l = datos.porPagar.filter(function (p) { return p.estado === s[0]; }), d = crear('details', '', 'grupo'), t = crear('summary');
+      d.dataset.cual = s[0]; d.open = abiertos ? abiertos.indexOf(s[0]) >= 0 : s[0] === 'HOY';
+      t.append(crear('span', s[1] + ' (' + l.length + ')'), crear('span', E.plata(sumar(l, 'final')))); d.append(t);
+      agrupar(l).forEach(function (g) { d.append(tarjeta(g)); });
+      if (!l.length) d.append(crear('p', s[0] === 'HOY' ? 'No hay nada para pagar hoy.' : 'No hay nada.', 'vacio'));
+      return d;
+    });
+    var hoy = por.splice(1, 1)[0];
+    $('porPagar').replaceChildren.apply($('porPagar'), [hoy].concat(por));
+  }
+
+  function tarjeta(g) {
+    var x = crear('div', '', 'tarjeta'), a = g[0], cab = crear('button', '', 'cabeza'), info = crear('span'), tot = crear('span', '', 'total'), cuerpo, dias = g.map(function (p) { return p.dia; }).sort();
+    cab.type = 'button'; cab.setAttribute('aria-expanded', 'false');
+    info.append(crear('b', a.proveedor), crear('small', [g.length > 1 ? g.length + ' boletas' : a.origen && a.origen !== 'MANUAL' ? a.origen.charAt(0) + a.origen.slice(1).toLowerCase() : '', a.estado === 'HOY' ? '' : (a.estado === 'VENCIDO' ? 'vencido ' : 'para el ') + E.corto(dias[0]).slice(0, 5)].filter(Boolean).join(' · ')));
+    tot.append(sumar(g, 'final') ? E.plata(sumar(g, 'final')) : 'Sin monto'); cab.append(E.logo(a.proveedor), info, tot); x.append(cab);
+    cab.addEventListener('click', function () {
+      if (cuerpo) { cuerpo.remove(); cuerpo = null; } else x.append(cuerpo = detalle(g));
+      cab.setAttribute('aria-expanded', String(!!cuerpo));
+    });
     return x;
   }
 
+  function detalle(g) {
+    var c = crear('div', '', 'cuerpo'), aviso = crear('p', '', 'aviso'), elegidas = g.slice(), pagar = boton('', 'principal', function () {
+      var f;
+      try {
+        if (!elegidas.length) throw new Error('Marcá qué boleta se paga');
+        if (elegidas.some(function (p) { return !p.final; })) throw new Error('Falta el monto de una boleta: tocá ✏️');
+        f = pago.leer();
+      } catch (e) { aviso.className = 'aviso mal'; aviso.textContent = '❌ ' + e.message; return; }
+      var pagado = sumar(f.lineas, 'monto'), debe = total() - pagado;
+      mandar(c, aviso, 'pagarPagos', [{ ids: elegidas.map(function (p) { return p.id; }), total: total(), lineas: f.lineas, pagadoEl: f.pagadoEl, dia: fecha() }], '✅ Pagado: ' + g[0].proveedor + ', ' + E.plata(pagado) + (debe > .004 ? '. Quedan por pagar ' + E.plata(Math.round(debe * 100) / 100) : '') + '.');
+    });
+    function total() { return sumar(elegidas, 'final'); }
+    function pintar() { pagar.textContent = 'Anotar el pago'; pago.total(); }
+    g.forEach(function (p) {
+      var f = crear('div', '', 'boleta'), tilde = crear('input'), que = crear('span'), edicion;
+      tilde.type = 'checkbox'; tilde.checked = true; tilde.setAttribute('aria-label', 'Pagar ' + (p.origen || p.proveedor));
+      tilde.addEventListener('change', function () { elegidas = g.filter(function (y) { return y === p ? tilde.checked : elegidas.indexOf(y) >= 0; }); pintar(); });
+      que.append(p.origen && p.origen !== 'MANUAL' ? p.origen : p.concepto, crear('small', [E.corto(p.dia), p.obs].filter(Boolean).join(' · ')));
+      f.append(tilde, que, crear('b', p.final ? E.plata(p.final) : '—'), boton('✏️', '', function () { if (edicion) { edicion.remove(); edicion = null; } else f.after(edicion = editar(p)); }));
+      f.lastChild.setAttribute('aria-label', 'Cambiar o sacar');
+      c.append(f);
+    });
+    var pago = formas(total, g[0].desde);
+    c.append(pago.nodo, pagar, aviso); pintar();
+    return c;
+  }
+
+  function editar(p) {
+    var c = crear('div'), monto = plataEn(campo('Monto', 'text', p.final ? E.plata(p.final) : '')), dia = campo('Se paga el', 'date', p.dia), obs = campo('Observaciones', 'text', p.obs), aviso = crear('p', '', 'aviso'), dos = crear('div', '', 'dos'), seguro = false;
+    c.style.cssText = 'display:grid;gap:10px;padding:10px;border-radius:12px;background:#f9f1f4'; dos.append(monto, dia);
+    c.append(dos, obs, boton('Guardar cambios', 'claro', function () {
+      var n = E.numero(monto.campo.value);
+      if (!(n > 0) || !dia.campo.value) { aviso.className = 'aviso mal'; aviso.textContent = '❌ Revisá el monto y el día'; return; }
+      mandar(c, aviso, 'cambiarPago', [p.id, { final: n, diaPago: dia.campo.value, obs: obs.campo.value, dia: fecha() }], '✅ Cambiado: ' + p.proveedor + ', ' + E.plata(n) + '.');
+    }));
+    if (!p.parte) c.append(boton('No se paga, sacarlo', 'claro', function () {
+      if (!seguro) { seguro = true; this.textContent = 'Tocá de nuevo para sacarlo'; return; }
+      mandar(c, aviso, 'sacarPago', [p.id, fecha()], 'Se sacó: ' + p.proveedor + '.');
+    }));
+    c.append(aviso);
+    return c;
+  }
+
+  // ---- Día por día ----
+  function mostrarDia() {
+    var d = datos.dia, l = datos.delDia, filas = d.cajeros.map(function (c) { return [c.cajero + ' · ' + c.turno.toLowerCase(), c.falta ? 'sin cargar' : E.plata(c.efectivo)]; });
+    if (!filas.length) filas.push(['Todavía no hay cierres de este día', '']);
+    filas.push(['Efectivo rendido', E.plata(d.rendido), 1], ['Pagos en efectivo', E.plata(-d.pagos)], ['Retiros a Caja Central', E.plata(-d.retiros)], ['Queda del día', E.plata(Math.round((d.rendido - d.pagos - d.retiros) * 100) / 100), 1]);
+    $('cuentas').replaceChildren.apply($('cuentas'), filas.map(function (f) { var x = crear('div', '', f[2] ? 'fuerte' : ''); x.append(crear('span', f[0]), crear('span', f[1])); return x; }));
+    $('delDia').replaceChildren.apply($('delDia'), l.length ? l.map(filaDia) : [crear('p', 'Este día no hay pagos.', 'vacio')]);
+  }
+  function filaDia(p) {
+    if (p.estado !== 'PAGADO') { var t = tarjeta([p]); t.querySelector('small').prepend(chip(p), ' '); return t; }
+    var x = crear('div', '', 'tarjeta'), cab = crear('button', '', 'cabeza'), info = crear('span'), s = crear('small'), cuerpo;
+    cab.type = 'button'; s.append(chip(p), ' ' + caja(p.desde) + (p.pagadoEl && p.pagadoEl !== p.dia ? ' · pagado el ' + E.corto(p.pagadoEl).slice(0, 5) : ''));
+    info.append(crear('b', p.proveedor), s); cab.append(E.logo(p.proveedor), info, crear('span', E.plata(p.pagado), 'total')); x.append(cab);
+    cab.addEventListener('click', function () {
+      if (cuerpo) { cuerpo.remove(); cuerpo = null; return; }
+      var aviso = crear('p', '', 'aviso'), seguro = false;
+      cuerpo = crear('div', '', 'cuerpo');
+      cuerpo.append(crear('span', [p.concepto, p.origen, p.final && p.final !== p.pagado ? 'Total ' + E.plata(p.final) : '', p.obs].filter(Boolean).join(' · ')), boton('Deshacer el pago', 'claro', function () {
+        if (!seguro) { seguro = true; this.textContent = 'Tocá de nuevo: la boleta vuelve a quedar sin pagar'; return; }
+        mandar(cuerpo, aviso, 'deshacerPago', [p.id, fecha()], 'Se deshizo el pago: ' + p.proveedor + '.');
+      }), aviso);
+      x.append(cuerpo);
+    });
+    return x;
+  }
+  function chip(p) { return crear('span', p.estado, 'chip ' + p.estado); }
+
+  // ---- Cargar uno nuevo ----
+  var elegido = '', clave = E.identificador(), pagoNuevo;
+  function montoNuevo() { return E.numero($('monto').value) || 0; }
+  function armarNuevo() {
+    if (!$('concepto').options.length) datos.conceptos.forEach(function (c) { $('concepto').append(crear('option', c)); });
+    pagoNuevo = formas(montoNuevo, ''); $('cajaPago').replaceChildren(pagoNuevo.nodo);
+    if (!$('diaPago').value) $('diaPago').value = datos.hoy;
+  }
+  function yaSePago() { return document.querySelector('[name=ya]:checked').value === 'si'; }
+  $('abrir').addEventListener('click', function () { var f = $('nuevo'); f.hidden = !f.hidden; this.textContent = f.hidden ? '➕ Cargar un pago o retiro' : 'Cerrar'; if (!f.hidden && !pagoNuevo) armarNuevo(); });
+  $('concepto').addEventListener('change', function () { var r = this.value === 'ENVIO A CAJA CENTRAL'; $('provRotulo').textContent = r ? '¿Quién retira?' : 'Proveedor o detalle'; $('prov').placeholder = r ? 'RETIRA JUAMPI' : 'Escribí 3 letras'; });
+  E.campoPlata($('monto')); $('monto').addEventListener('input', function () { pagoNuevo.total(); });
+  E.buscador($('prov'), $('provLista'), function () { return datos.proveedores; }, function (n) { elegido = n; });
+  document.querySelectorAll('[name=ya]').forEach(function (r) { r.addEventListener('change', function () { $('cajaPago').hidden = !yaSePago(); $('cajaDia').hidden = yaSePago(); }); });
+  $('nuevo').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var aviso = $('nuevoAviso'), n = E.numero($('monto').value), nombre = elegido || $('prov').value.trim().toUpperCase(), d;
+    try {
+      if (nombre.length < 2) throw new Error('Falta el proveedor o el detalle');
+      if (!(n > 0)) throw new Error('Falta el monto. Escribilo así: 31500 o 31.500,50');
+      d = { concepto: $('concepto').value, proveedor: nombre, final: n, obs: $('obs').value, dia: fecha() };
+      if (yaSePago()) { var f = pagoNuevo.leer(); d.lineas = f.lineas; d.pagadoEl = f.pagadoEl; } else { d.diaPago = $('diaPago').value; if (!d.diaPago) throw new Error('Falta el día de pago'); }
+    } catch (x) { aviso.className = 'aviso mal'; aviso.textContent = '❌ ' + x.message; return; }
+    d.clave = clave(d);
+    var antes = datos;
+    mandar($('nuevo'), aviso, 'cargarPago', [d], '✅ Cargado: ' + nombre + ', ' + E.plata(n) + '.');
+    var espera = setInterval(function () {   // salió bien: la pantalla ya tiene datos nuevos
+      if (datos !== antes) { clearInterval(espera); clave(); elegido = ''; $('nuevo').reset(); $('provLista').textContent = aviso.textContent = ''; $('cajaPago').hidden = false; $('cajaDia').hidden = true; $('diaPago').value = ''; armarNuevo(); $('nuevo').hidden = false; $('abrir').click(); } else if (/❌/.test(aviso.textContent)) clearInterval(espera);
+    }, 100);
+  });
+
+  // ---- Pantalla ----
+  function solapa(dia) { $('verPor').setAttribute('aria-pressed', !dia); $('verDia').setAttribute('aria-pressed', dia); $('porPagar').hidden = dia; $('diario').hidden = !dia; }
+  $('verPor').addEventListener('click', function () { solapa(false); });
+  $('verDia').addEventListener('click', function () { solapa(true); });
+
+  function mostrar(d) {
+    var antes = datos.porPagar && [].slice.call(document.querySelectorAll('details.grupo[open]')).map(function (x) { return x.dataset.cual; });
+    datos = d;
+    $('saldo').textContent = E.plata(d.saldo);
+    mostrarPorPagar(antes); mostrarDia();
+  }
+  function recargar() { cargar().catch(function (e) { $('estado').textContent = '❌ ' + e.message; }); }
   function cargar() {
     var v = ++vuelta;
-    estado.textContent = 'Actualizando...';
-    return E.pedir('verPagos', [fecha()]).then(function (d) { if (v !== vuelta) return; estado.textContent = ''; mostrar(d); });
+    $('estado').textContent = 'Actualizando...';
+    return E.pedir('verPagos', [fecha()]).then(function (d) { if (v !== vuelta) return; $('estado').textContent = d.aviso ? '⚠️ ' + d.aviso : ''; mostrar(d); }, function (e) { if (v === vuelta) throw e; });
   }
-
-  // ---- Formulario ----
-  function acomodar() {
-    var retiro = valor('tipo') === 'retiro', cond = valor('cond'), forma = valor('forma');
-    form.querySelectorAll('[data-pago]').forEach(function (x) { x.hidden = retiro; });
-    if (saldo) form.querySelectorAll('[data-nuevo]').forEach(function (x) { x.hidden = true; });
-    $('tipos').hidden = !!saldo; $('resto').hidden = !saldo; $('prov').disabled = !!saldo; $('cajaDetalle').hidden = !!(saldo && saldo.ids);
-    if (!retiro && !saldo) { $('datosBoleta').hidden = !cond || cond === 'CONTADO'; $('cajaTotal').hidden = cond !== 'ENTREGA A CUENTA'; }
-    $('importes').hidden = !retiro && !forma;
-    $('cajaEf').hidden = !retiro && forma !== 'efectivo' && forma !== 'mixto'; $('cajaCh').hidden = retiro || forma !== 'cheque'; $('cajaMp').hidden = retiro || forma !== 'mp' && forma !== 'mixto';
-    $('rotEf').textContent = retiro ? '¿Cuánto se lleva?' : 'En efectivo';
-    var i = importes(), total = saldo ? saldo.saldo : cond === 'ENTREGA A CUENTA' ? numero($('total').value) : 0, t = '';
-    if (i.todo > 0) {
-      if (!retiro && forma === 'mixto') t = 'Se paga ' + plata(i.todo) + '. ';
-      if (!retiro && total) t += total >= i.todo ? (total > i.todo ? 'Quedan debiendo ' + plata(total - i.todo) + '.' : 'Queda todo pago.') : 'Es más que lo que se debe.';
-    }
-    $('cuenta').textContent = t;
-  }
-  function importes() {
-    var retiro = valor('tipo') === 'retiro', forma = valor('forma');
-    var i = { ef: retiro || forma === 'efectivo' || forma === 'mixto' ? numero($('ef').value) : 0, mp: !retiro && (forma === 'mp' || forma === 'mixto') ? numero($('mp').value) : 0, ch: !retiro && forma === 'cheque' ? numero($('ch').value) : 0 };
-    i.todo = i.ef + i.mp + i.ch;
-    return i;
-  }
-  form.addEventListener('input', acomodar);
-  form.addEventListener('change', function (e) {
-    if (saldo && saldo.ids && e.target.name === 'forma') ['ef', 'mp', 'ch'].forEach(function (c) { $(c).value = e.target.value === 'mixto' ? '' : plata(saldo.saldo); });
-    acomodar();
-  });
-  form.querySelectorAll('[data-plata]').forEach(E.campoPlata);
-
-  E.buscador($('prov'), $('lista'), function () { return proveedores; }, function (n) { elegido = n; avisarAgenda(); });
-  // Si ya está en la agenda, se paga desde ahí: así no queda pendiente y se paga dos veces
-  function avisarAgenda() {
-    var t = agenda.reduce(function (s, x) { return x.proveedor === elegido ? s + x.total : s; }, 0), x = $('enAgenda');
-    x.hidden = !t || !!saldo;
-    x.firstElementChild.textContent = 'Ya tiene ' + plata(t) + ' en "Qué hay que pagar". Si es eso, pagalo desde ahí para que no quede dos veces.';
-  }
-
-  function limpiar() { form.reset(); nuevoId(); elegido = ''; saldo = null; avisarAgenda(); $('lista').textContent = ''; $('cargarTitulo').textContent = 'Cargar un movimiento'; acomodar(); }
-  function pagarResto(p) {
-    limpiar(); decir('');
-    saldo = p; elegido = p.proveedor; $('prov').value = p.proveedor;
-    $('cargarTitulo').textContent = p.ids ? 'Pagar a ' + p.proveedor : 'Pagar el resto';
-    var campo = { EFECTIVO: ['efectivo', 'ef'], 'MERCADO PAGO': ['mp', 'mp'], CHEQUE: ['cheque', 'ch'] }[p.forma];
-    if (campo) form.querySelector('[name=forma][value=' + campo[0] + ']').checked = true;
-    if (p.ids) ['ef', 'mp', 'ch'].forEach(function (c) { $(c).value = plata(p.saldo); });
-    $('resto').firstElementChild.textContent = 'Se deben ' + plata(p.saldo) + '.';
-    acomodar();
-    $('cargarTitulo').scrollIntoView({ block: 'start' });
-  }
-  $('resto').querySelector('button').addEventListener('click', function () { limpiar(); decir(''); });
-
-  function revisar() {
-    var retiro = valor('tipo') === 'retiro', cond = saldo ? 'ENTREGA A CUENTA' : valor('cond'), forma = valor('forma'), i = importes(), total = numero($('total').value);
-    if (!retiro) {
-      if (!elegido) { var igual = proveedores.filter(function (p) { return sinTildes(p) === sinTildes($('prov').value); })[0]; if (igual) elegido = igual; }
-      if (!elegido) throw new Error('Elegí el proveedor de la lista');
-      if (!cond) throw new Error('Elegí la condición');
-      if (cond === 'CUENTA CORRIENTE' && !$('boleta').value) throw new Error('Poné de qué día es lo que se paga');
-      if (!forma) throw new Error('Elegí cómo se paga');
-    }
-    if (isNaN(i.todo)) throw new Error('No entiendo el importe. Escribilo así: 31500 o 31.500,50');
-    if (forma === 'mixto' && !retiro && !(i.ef && i.mp)) throw new Error('Poné las dos partes: efectivo y Mercado Pago');
-    if (!(i.todo > 0)) throw new Error('Poné el importe');
-    if (!retiro && !saldo && cond === 'ENTREGA A CUENTA' && !(total > i.todo)) throw new Error('Poné el total de la boleta. Tiene que ser más que lo que se entrega.');
-    if (saldo && i.todo > saldo.saldo) throw new Error('Es más de lo que se debe');
-    return { fecha: fecha(), retiro: retiro, proveedor: elegido, condicion: cond, boleta: cond === 'CONTADO' ? '' : $('boleta').value, total: total || 0, efectivo: i.ef, mp: i.mp, cheque: i.ch, detalle: $('detalle').value, saldoDe: saldo ? saldo.id : '' };
-  }
-
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var d;
-    try { d = revisar(); } catch (err) { return decir('❌ ' + err.message, 'mal'); }
-    d.id = nuevoId(d);
-    trabar(true); decir('Guardando...');
-    var v = ++vuelta;
-    var pedido = saldo && saldo.ids ? E.pedir('pagarAgenda', [{ id: d.id, ids: saldo.ids, total: saldo.saldo, efectivo: d.efectivo, mp: d.mp, cheque: d.cheque, fecha: d.fecha }]) : E.pedir('guardarPago', [d]);
-    pedido.then(function (r) {
-      limpiar(); decir('✅ Guardado: ' + (d.retiro ? 'retiro del jefe' : d.proveedor) + ', ' + plata(d.efectivo + d.mp + d.cheque), 'bien');
-      if (v === vuelta) { estado.textContent = ''; mostrar(r); }
-    }, function (err) { decir('❌ ' + err.message, 'mal'); }).then(function () { trabar(false); acomodar(); });
-  });
-  function trabar(si) { $('guardar').disabled = si; document.querySelectorAll('#fechas button, #fechas input').forEach(function (x) { x.disabled = si; }); if (!si) $('diaSig').disabled = fecha() >= E.hoy(); }
-
-  fecha = E.dias(function () { cargar().catch(function (e) { estado.textContent = '❌ ' + e.message; $('resumen').textContent = $('mes').textContent = $('movs').textContent = ''; }); }, true);
-  $('boleta').max = E.hoy();
-  acomodar();
+  fecha = E.dias(recargar);
   E.empezar(cargar);
 })();
 </script>
