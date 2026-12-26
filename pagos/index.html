@@ -14,9 +14,9 @@
   dl .fuerte { padding: 8px 0 4px; border-top: 1px solid #d9c3cb; font-weight: 700; font-size: 20px; } dl .chica { color: #6b4a58; font-size: 14px; }
   .menos { color: #b3140f; }
   .hoja details { margin-top: 12px; } .hoja summary { padding: 8px 0; font-weight: 700; cursor: pointer; }
-  .mov { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin-bottom: 8px; padding: 12px; border-radius: 12px; background: #561423; }
-  .mov b { overflow-wrap: anywhere; } .mov span:last-of-type { font-variant-numeric: tabular-nums; } .mov small { grid-column: 1 / -1; font-size: 14px; color: #f3d9de; }
-  .mov button { grid-column: 1 / -1; justify-self: start; min-height: 44px; margin-top: 6px; padding: 6px 14px; border: 1px solid #fff; border-radius: 10px; background: none; color: #fff; font-weight: 600; }
+  .mov { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 10px; margin-bottom: 8px; padding: 12px; border-radius: 12px; background: #561423; }
+  .mov b { overflow-wrap: anywhere; } .mov span:last-of-type { font-variant-numeric: tabular-nums; } .mov .logo { grid-row: 1 / span 2; align-self: start; } .mov small { grid-column: 2 / -1; font-size: 14px; color: #f3d9de; }
+  .mov button, .mov a { grid-column: 2 / -1; } .mov button { justify-self: start; min-height: 44px; margin-top: 6px; padding: 6px 14px; border: 1px solid #fff; border-radius: 10px; background: none; color: #fff; font-weight: 600; }
   .dia { margin: 14px 0 6px; font-weight: 700; } .dia.tarde::before { content: '⚠️ '; }
   .mov.anulado b, .mov.anulado span { text-decoration: line-through; opacity: .7; }
 </style>
@@ -92,7 +92,7 @@
     $('pend').replaceChildren.apply($('pend'), d.pendientes.map(function (p) {
       var x = crear('div', '', 'mov'), b = crear('button', 'Pagar el resto');
       b.type = 'button';
-      x.append(crear('b', p.proveedor), crear('span', plata(p.saldo)), crear('small', ['Entrega del ' + E.corto(p.fecha), p.boleta && 'boleta del ' + E.corto(p.boleta), p.detalle].filter(Boolean).join(' · ')), b);
+      x.append(E.logo(p.proveedor), crear('b', p.proveedor), crear('span', plata(p.saldo)), crear('small', ['Entrega del ' + E.corto(p.fecha), p.boleta && 'boleta del ' + E.corto(p.boleta), p.detalle].filter(Boolean).join(' · ')), b);
       b.addEventListener('click', function () { pagarResto(p); });
       return x;
     }));
@@ -106,7 +106,7 @@
     lista.forEach(function (g) {
       if (g.pagar !== dia) { dia = g.pagar; caja.append(crear('p', !dia ? 'Sin día de pago' : dia === E.hoy() ? 'Hoy' : (dia < E.hoy() ? 'Atrasado: ' : '') + E.largo(dia), 'dia' + (dia && dia < E.hoy() ? ' tarde' : ''))); }
       var x = crear('div', '', 'mov'), b = crear(g.falta ? 'a' : 'button', g.falta ? 'Falta el monto: ponerlo en la agenda' : 'Pagar');
-      x.append(crear('b', g.proveedor), crear('span', g.falta && !g.total ? 'sin monto' : plata(g.total)));
+      x.append(E.logo(g.proveedor), crear('b', g.proveedor), crear('span', g.falta && !g.total ? 'sin monto' : plata(g.total)));
       x.append(crear('small', (FORMAS[g.forma] ? 'Se paga ' + FORMAS[g.forma] : 'Forma de pago sin elegir') + ' · ' + g.detalle.map(function (i) { return E.corto(i.dia).slice(0, 5) + ' ' + (i.boleta || 'pedido') + (g.detalle.length > 1 ? ' ' + plata(i.monto) : ''); }).join(', ')), b);
       if (g.falta) { b.href = '/palote-centro/agenda/'; b.className = 'lineal'; }
       else { b.type = 'button'; b.addEventListener('click', function () { pagarResto({ proveedor: g.proveedor, saldo: g.total, ids: g.ids, forma: g.forma }); }); }
@@ -121,7 +121,7 @@
     if (m.saldo) partes.push('quedaron ' + plata(m.saldo));
     if (m.detalle) partes.push(m.detalle);
     if (m.anulado) partes.push('ANULADO');
-    x.append(crear('b', m.retiro ? 'Retiro del jefe (caja central)' : m.proveedor), crear('span', plata(m.efectivo + m.mp + m.cheque)), crear('small', partes.join(' · ')));
+    x.append(E.logo(m.retiro ? 'Palote' : m.proveedor), crear('b', m.retiro ? 'Retiro del jefe (caja central)' : m.proveedor), crear('span', plata(m.efectivo + m.mp + m.cheque)), crear('small', partes.join(' · ')));
     if (!m.anulado) {
       var b = crear('button', 'Anular'), seguro = false;
       b.type = 'button';
