@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Horarios</title>
+<meta name="theme-color" content="#5c0a2e">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<script src="/palote-centro/volver.js" defer></script>
+<script src="/palote-centro/horarios.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #5c0a2e; color: #fff; font: 16px/1.35 Roboto, "Segoe UI", Arial, sans-serif; }
+  main { max-width: 520px; margin: 0 auto; padding: 18px 12px 40px; }
+  h1 { margin: 0 0 4px; font-size: 26px; text-align: center; }
+  h2 { margin: 22px 0 8px; font-size: 18px; text-align: center; }
+  .nota { margin: 0 0 6px; text-align: center; font-size: 14px; color: #f0dbe4; }
+  .alerta { margin: 12px 0; padding: 12px 14px; border-radius: 12px; background: #ffd23f; color: #3d2a00; font-weight: 600; }
+  table { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed; }
+  th { padding: 6px 2px; border-radius: 8px; font-size: 14px; } th small { display: block; font-weight: 400; }
+  th:first-child { width: 23%; }
+  td { padding: 6px 4px; border-radius: 8px; font-size: 13px; vertical-align: middle; overflow-wrap: anywhere; }
+  td p { margin: 0; } td .cubre { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .dia { background: rgba(255,255,255,.12); } .dia small { display: block; font-size: 12px; color: #b9f3c0; }
+  .manana { background: #ffe08a; color: #3d2a00; } .tarde { background: #ff9d66; color: #3a1200; } .noche { background: #26357a; color: #fff; }
+  .ya { outline: 3px solid #fff; }
+  form { display: grid; gap: 14px; margin-top: 26px; padding: 16px; border-radius: 16px; background: #fff; color: #2b0616; }
+  form h2 { margin: 0; }
+  label { display: grid; gap: 4px; font-weight: 600; } .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  input, select, button { width: 100%; min-width: 0; min-height: 48px; border-radius: 12px; font: inherit; }
+  input, select { padding: 8px 10px; border: 1px solid #a98795; background: #fff; color: #2b0616; }
+  button { border: 0; background: #5c0a2e; color: #fff; font-weight: 700; } button:disabled { opacity: .6; }
+  fieldset { margin: 0; padding: 12px; border: 0; border-radius: 12px; display: grid; gap: 8px; min-width: 0; } legend { float: left; font-weight: 700; }
+  .dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .dias label { position: relative; display: block; } .dias input { position: absolute; inset: 0; opacity: 0; }
+  .dias span { display: grid; place-items: center; min-height: 44px; border-radius: 10px; background: #fff; color: #2b0616; }
+  .dias input:checked + span { background: #1d8a4a; color: #fff; } .dias input:focus-visible + span { outline: 3px solid #5c0a2e; }
+  .ref { background: #d5efe9; } .ref > div { display: grid; grid-template-columns: 1fr 1.3fr; align-items: center; }
+  #aviso { margin: 0; font-weight: 600; } #aviso:empty { display: none; } .bien { color: #11653a; } .mal { color: #b3140f; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Horarios</h1>
+  <p class="nota">💵 Caja · 🧀 Fiambrería<br>Subrayado: cubre un franco</p>
+  <div id="planillas"><p class="nota">Cargando...</p></div>
+  <form id="form" autocomplete="off" hidden>
+    <h2>Cambiar los horarios</h2>
+    <label>Planilla<select id="cual"></select></label>
+    <div class="dos"><label>Desde<input id="desde" type="date" required></label><label>Hasta<input id="hasta" type="date" required></label></div>
+    <p style="margin:0">Escribí quién hace cada puesto y tocá sus días de franco. El refuerzo se acomoda solo para cubrirlos y lo podés cambiar.</p>
+    <div id="puestos" style="display:grid;gap:12px"></div>
+    <label>Clave del panel de Tareas<input id="clave" type="password" autocomplete="off" required></label>
+    <button id="guardar">Guardar horarios</button>
+    <p id="aviso" role="status"></p>
+  </form>
+</main>
+<script>
+(function () {
+  var H = window.Horarios, DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'], CLAVES = ['MAÑANA', 'TARDE', 'NOCHE'];
+  var FILAS = [['MAÑANA', 'CAJERO'], ['MAÑANA', 'FIAMBRERÍA'], ['TARDE', 'CAJERO'], ['TARDE', 'FIAMBRERÍA'], ['NOCHE', 'CAJERO'], ['NOCHE', 'FIAMBRERÍA']];
+  var encargado = new URLSearchParams(location.search).has('encargado'), form = document.getElementById('form');
+  function id(x) { return document.getElementById(x); }
+  function nodo(etiqueta, texto, clase) { var x = document.createElement(etiqueta); if (texto) x.textContent = texto; if (clase) x.className = clase; return x; }
+  function corta(d) { return d.slice(8) + '/' + d.slice(5, 7); }
+
+  function tabla(p) {
+    var t = nodo('table'), cab = nodo('tr'), ahora = H.turnoEn(Date.now()), hoy = H.diaDe(Date.now()), vigente = p === H.planillaDe(ahora.dia);
+    cab.append(nodo('th'));
+    CLAVES.forEach(function (c) { var x = H.TURNOS[c], th = nodo('th', x.emoji + ' ' + x.nombre.slice(6), x.clase); th.append(nodo('small', x.horas)); cab.append(th); });
+    t.append(cab);
+    // Cualquier semana sirve: la planilla se repite. Se usa la del lunes de referencia.
+    DIAS.forEach(function (nombre, n) {
+      var dia = H.sumar('2026-12-14', n), tr = nodo('tr'), td = nodo('td', '', 'dia'), libres = H.francos(p, dia);
+      td.append(nodo('b', nombre + (p === H.planillaDe(hoy) && H.semana(hoy) === n ? ' (hoy)' : '')));
+      if (libres.length) td.append(nodo('small', 'Franco: ' + libres.join(', ')));
+      tr.append(td);
+      CLAVES.forEach(function (c) {
+        var celda = nodo('td', '', H.TURNOS[c].clase + (vigente && ahora.clave === c && H.semana(ahora.dia) === n ? ' ya' : ''));
+        H.gente(p, dia, c).forEach(function (g) {
+          var r = nodo('p', { Caja: '💵 ', 'Fiambrería': '🧀 ', Refuerzo: '➕ ' }[g.puesto]);
+          r.append(nodo('span', g.nombre || 'Sin cubrir', g.cubre ? 'cubre' : ''));
+          celda.append(r);
+        });
+        tr.append(celda);
+      });
+      t.append(tr);
+    });
+    return t;
+  }
+
+  function mostrar() {
+    var caja = id('planillas'), hoy = H.turnoEn(Date.now()).dia, lista = H.todas() || [];
+    var ver = lista.filter(function (p) { return p.hasta >= hoy; });
+    caja.textContent = '';
+    if (!H.planillaDe(hoy)) {
+      var ultima = lista.filter(function (p) { return p.hasta < hoy; }).pop();
+      caja.append(nodo('p', '⚠️ ' + (ultima ? 'La planilla venció el ' + corta(ultima.hasta) + '. ' : '') + 'Falta que el encargado cargue los horarios de ahora.', 'alerta'));
+    }
+    ver.forEach(function (p) { caja.append(nodo('h2', 'Del ' + corta(p.desde) + ' al ' + corta(p.hasta)), tabla(p)); });
+  }
+
+  // ---- Cambiar los horarios (solo con ?encargado; la clave la controla la planilla) ----
+  function armarForm() {
+    FILAS.forEach(function (f) {
+      var c = nodo('fieldset', '', H.TURNOS[f[0]].clase + ' puesto'), nombre = nodo('input'), dias = nodo('div', '', 'dias'), que = (f[1] === 'CAJERO' ? 'Caja' : 'Fiambrería') + ' ' + f[0].toLowerCase();
+      c.append(nodo('legend', H.TURNOS[f[0]].emoji + ' ' + que));
+      nombre.required = true; nombre.maxLength = 30; nombre.placeholder = 'Nombre'; nombre.setAttribute('aria-label', 'Nombre de ' + que);
+      DIAS.forEach(function (d, n) {
+        var l = nodo('label'), x = nodo('input');
+        x.type = 'checkbox'; x.setAttribute('aria-label', 'Franco ' + d);
+        x.addEventListener('change', function () { acomodar(n); });
+        l.append(x, nodo('span', d.slice(0, 2))); dias.append(l);
+      });
+      c.append(nombre, nodo('span', 'Franco:'), dias);
+      id('puestos').append(c);
+    });
+    var r = nodo('fieldset', '', 'ref'), quien = nodo('input');
+    quien.id = 'refuerzo'; quien.required = true; quien.maxLength = 30; quien.placeholder = 'Nombre'; quien.setAttribute('aria-label', 'Nombre del refuerzo');
+    r.append(nodo('legend', '➕ Refuerzo'), quien);
+    DIAS.forEach(function (d) {
+      var l = nodo('div'), s = nodo('select');
+      s.setAttribute('aria-label', 'Refuerzo ' + d);
+      CLAVES.forEach(function (c) { s.add(new Option(H.TURNOS[c].emoji + ' ' + H.TURNOS[c].horas, c)); });
+      s.add(new Option('Franco', 'FRANCO'));
+      l.append(nodo('span', d), s); r.append(l);
+    });
+    id('puestos').append(r);
+  }
+  function puestos() { return [].slice.call(document.querySelectorAll('.puesto')); }
+  function libre(c, n) { return c.querySelectorAll('[type=checkbox]')[n].checked; }
+  function acomodar(n) {
+    var turnos = FILAS.filter(function (f, i) { return libre(puestos()[i], n); }).map(function (f) { return f[0]; });
+    document.querySelectorAll('.ref select')[n].value = turnos[0] || 'FRANCO';
+  }
+  function llenar(p, desde, hasta) {
+    id('desde').value = desde; id('hasta').value = hasta;
+    puestos().forEach(function (c, i) {
+      var f = p && p.filas[i];
+      c.querySelector('input').value = f ? H.lindo(H.titular(f)) : '';
+      c.querySelectorAll('[type=checkbox]').forEach(function (x, n) { x.checked = !!f && f[n + 2] === 'FRANCO'; });
+    });
+    var ref = p && p.filas[6];
+    id('refuerzo').value = ref ? H.lindo(ref[1]) : '';
+    document.querySelectorAll('.ref select').forEach(function (s, n) { s.value = ref ? ref[n + 2] : 'FRANCO'; });
+  }
+  function opciones(elegida) {
+    var lista = H.todas() || [], u = lista[lista.length - 1], cual = id('cual'), hoy = H.diaDe(Date.now());
+    var desde = u && u.hasta >= hoy ? H.sumar(u.hasta, 1) : hoy;
+    cual.textContent = '';
+    cual.add(new Option('Nueva, desde el ' + corta(desde), ''));
+    lista.forEach(function (p) { if (p.hasta >= H.sumar(hoy, -1)) cual.add(new Option('Corregir la del ' + corta(p.desde) + ' al ' + corta(p.hasta), p.desde)); });
+    cual.value = elegida || '';
+    cual.onchange = function () {
+      var p = lista.filter(function (x) { return x.desde === cual.value; })[0];
+      if (p) llenar(p, p.desde, p.hasta); else llenar(u, desde, H.sumar(desde, 13));
+      id('desde').readOnly = !!p;   // si cambiara el comienzo sería otra planilla
+    };
+    cual.onchange();
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var aviso = id('aviso'), boton = id('guardar'), clave = id('clave').value, desde = id('desde').value;
+    function decir(t, c) { aviso.textContent = t; aviso.className = c; }
+    var plan = { desde: desde, hasta: id('hasta').value, filas: puestos().map(function (c, i) {
+      var nombre = c.querySelector('input').value.trim().toUpperCase();
+      return FILAS[i].concat(DIAS.map(function (d, n) { return libre(c, n) ? 'FRANCO' : nombre; }));
+    }) };
+    plan.filas.push(['REFUERZO', id('refuerzo').value.trim().toUpperCase()].concat([].map.call(document.querySelectorAll('.ref select'), function (s) { return s.value; })));
+    if (plan.hasta < plan.desde) return decir('La fecha "Hasta" tiene que ser posterior a "Desde".', 'mal');
+    var pisa = (H.todas() || []).filter(function (p) { return p.desde !== desde && p.desde <= plan.hasta && desde <= p.hasta; })[0];
+    if (pisa) return decir('Esas fechas se pisan con la planilla del ' + corta(pisa.desde) + ' al ' + corta(pisa.hasta) + '.', 'mal');
+    boton.disabled = true;
+    decir('Guardando...', '');
+    H.guardar(plan, clave).then(function () {
+      try { localStorage.setItem('palote_panel_tareas', clave); } catch (x) {}
+      mostrar(); opciones(desde);
+      decir('✅ Listo, quedaron guardados. Los ves arriba.', 'bien');
+    }, function (x) { decir('❌ ' + x.message, 'mal'); }).then(function () { boton.disabled = false; });
+  });
+
+  if (encargado) { armarForm(); try { id('clave').value = localStorage.getItem('palote_panel_tareas') || ''; } catch (e) {} }
+  if (H.todas()) mostrar();
+  H.traer().then(function () {
+    mostrar();
+    if (encargado) { opciones(); form.hidden = false; }
+  }, function (e) { id('planillas').prepend(nodo('p', e.message + (H.todas() ? ' Lo que ves es lo último que se bajó.' : ''), 'alerta')); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/palote-centro/sw.js');
+})();
+</script>
+</body>
+</html>
