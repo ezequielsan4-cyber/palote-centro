@@ -10,6 +10,10 @@
   function leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function guardar(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
 
+  // El PIN de encargado es uno solo para todas las apps: si este celular ya lo tiene, los paneles entran solos
+  function pinUnico() { return leer('pinVenc') || ''; }
+  if (panel && APP.clave === 'produccion' && !leer('palote_panel_pin') && pinUnico()) guardar('palote_panel_pin', pinUnico());
+
   function pedir(funcion, datos) {
     return fetch(APP.url, { method: 'POST', credentials: 'omit', body: JSON.stringify({ f: funcion, a: datos }) })
       .catch(function () { throw new Error('No hay conexión. Probá de nuevo.'); })
@@ -19,7 +23,10 @@
         try { r = JSON.parse(t); } catch (e) { throw new Error('Google no respondió bien. Probá de nuevo en un minuto.'); }
         if (!r.ok) throw new Error(r.error || 'Error de la planilla');
         // Clave del panel de Tareas: se recuerda solo si fue correcta (Vencimientos ya la recuerda por su cuenta)
-        if (funcion === 'panelLogin') guardar(CLAVE, r.r && r.r.ok ? datos[0] : null);
+        if (funcion === 'panelLogin') {
+          guardar(CLAVE, r.r && r.r.ok ? datos[0] : null);
+          if (r.r && r.r.ok && !pinUnico() && /^\d{4}$/.test(datos[0])) guardar('pinVenc', datos[0]);   // sirve también en los demás paneles
+        }
         quienEntro(funcion, datos, r.r);
         return r.r;
       });
@@ -49,7 +56,7 @@
 
   // Entra sola al panel de Tareas si este celular ya tiene la clave
   window.paloteEntrar = function () {
-    var c = leer(CLAVE), campo = document.getElementById('clave'), boton = document.getElementById('ok');
+    var c = leer(CLAVE) || pinUnico(), campo = document.getElementById('clave'), boton = document.getElementById('ok');
     if (c && campo && boton) { campo.value = c; boton.click(); }
   };
 
