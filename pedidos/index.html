@@ -9,23 +9,6 @@
 <link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
 <link rel="stylesheet" href="/palote-centro/encargado.css">
 <script src="/palote-centro/volver.js" defer></script>
-<style>
-  #avance { margin: 0 0 12px; font-size: 18px; font-weight: 700; }
-  .cobro { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; } .cobro label { font-size: 14px; color: #f3d9de; } .cobro small, .cobro .ancho { grid-column: 1 / -1; }
-  .cobro input:not([type=file]), .cobro select { display: block; width: 100%; min-height: 46px; margin-top: 2px; padding: 6px 10px; border: 0; border-radius: 10px; background: #fff; color: #2b0616; font-size: 16px; }
-  .ped .agendar { min-height: 46px; border-color: #fff; background: #fff; color: #6d1a2b; font-size: 16px; font-weight: 700; }
-  .cobro .foto { min-height: 46px; margin: 0 !important; border-color: #fff; color: #fff; font-size: 14px; text-align: center; }
-  .ped { display: grid; grid-template-columns: auto 1fr 48px 48px; gap: 8px; align-items: center; margin-bottom: 8px; padding: 8px; border-radius: 12px; background: #561423; }
-  .ped b { overflow-wrap: anywhere; } .ped small { display: block; font-size: 14px; color: #f3d9de; }
-  .ped button { min-height: 48px; border: 1.5px solid rgba(255,255,255,.6); border-radius: 12px; background: none; color: #fff; font-size: 20px; } .ped button:disabled { opacity: .5; }
-  .ped .si[aria-pressed=true] { background: #1fa855; border-color: #1fa855; color: #06240f; } .ped .no[aria-pressed=true] { background: #fff; border-color: #fff; color: #b3140f; }
-  #abrir { width: 100%; min-height: 52px; margin-bottom: 14px; border: 0; border-radius: 14px; background: #fff; color: #6d1a2b; font-weight: 700; font-size: 17px; }
-  #pedido { margin-bottom: 18px; }
-  .foto { position: relative; display: grid !important; place-items: center; min-height: 50px; margin: 8px 0 0 !important; border: 1.5px dashed #6d1a2b; border-radius: 12px; color: #6d1a2b; cursor: pointer; } .foto[hidden] { display: none !important; } .foto:focus-within { outline: 3px solid #ffd1e1; outline-offset: 2px; }
-  .foto input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-  #parecido { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: #fdf0d5; } #parecido p { margin: 0; font-weight: 600; }
-  .lineal { display: block; margin: 0 0 14px; }
-</style>
 </head>
 <body>
 <main>
@@ -37,160 +20,102 @@
   </form>
   <div id="app" hidden>
     <div id="fechas"><button id="diaAnt" type="button" aria-label="Día anterior">‹</button><label><span id="diaTitulo"></span><input id="dia" type="date" aria-label="Elegir día"></label><button id="diaSig" type="button" aria-label="Día siguiente">›</button></div>
+    <div class="cuentas" id="cuentas"></div>
     <p id="estado" role="status"></p>
-    <button id="abrir" type="button">➕ Agregar un pedido que no está en la lista</button>
-    <form id="pedido" class="hoja" autocomplete="off" hidden>
-      <div><label for="prov">Proveedor</label><input id="prov" type="text" autocapitalize="characters" placeholder="Escribí 3 letras" maxlength="80"><div id="provLista" class="sugeridos"></div></div>
-      <div><label for="monto">Monto del pedido</label><input id="monto" type="text" inputmode="decimal" placeholder="$">
-        <div id="cajaFoto"></div>
-        <p id="fotoAviso" class="nota" role="status">Si no lo sabés, dejalo vacío: se completa solo cuando llega por Recepción.</p></div>
-      <div><label for="forma">¿Cómo se paga?</label><select id="forma"><option value="">Lo elijo al pagar</option><option value="EFECTIVO">Efectivo</option><option value="MERCADO PAGO">Mercado Pago</option><option value="CHEQUE">Cheque</option></select></div>
-      <div><label for="pagar">¿Qué día se paga?</label><input id="pagar" type="date"><p id="pagarNota" class="nota"></p></div>
-      <div id="parecido" hidden><p></p><button type="button" class="claro" id="mismo">Es la misma compra, no agregar</button><button type="button" class="claro" id="otro">Es otra, agregar igual</button></div>
-      <div><button class="principal" id="agregar">Agendar el pago</button><p id="aviso" class="aviso" role="status"></p></div>
-    </form>
-    <a class="lineal" href="/palote-centro/agenda/">🗓️ Ver la agenda de pagos</a>
-    <p id="avance"></p>
+    <button id="abrir" type="button" class="abrir">➕ Agregar un pedido extra</button>
+    <div id="extra" class="tarjeta" hidden></div>
     <div id="lista"></div>
   </div>
 </main>
 <script src="/palote-centro/encargado.js"></script>
 <script>
 (function () {
-  var E = window.Encargado, crear = E.crear, lista = document.getElementById('lista'), estado = document.getElementById('estado'), avance = document.getElementById('avance'), fecha, vuelta = 0, datos = { proveedores: [], sugeridas: {}, formas: {}, nombres: {} };
+  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); }, fecha, vuelta = 0, datos = { proveedores: [], cajas: [], pedidos: [] };
+  var NOMBRE_CAJA = { 'CENTRO (MATIAS)': 'Efectivo Centro', MERCADOPAGO: 'Mercado Pago', BBVA: 'BBVA (banco o cheque)', 'CAJA CENTRAL': 'Caja Central', 'LLAMA (ALEXIS)': 'Llama (Alexis)' };
 
   function mostrar(d) {
-    if (d.proveedores) { datos = d; sugerirDia(); }
-    lista.replaceChildren.apply(lista, d.pedidos.length ? d.pedidos.map(function (p) { return fila(d.fecha, p); }) : [crear('p', 'Este día no hay pedidos en la agenda.', 'vacio')]);
-    contar();
-  }
-  function contar() {
-    var n = lista.querySelectorAll('.ped').length;
-    avance.textContent = n ? lista.querySelectorAll('.si[aria-pressed=true]').length + ' de ' + n + ' hechos' : '';
+    var con = d.pedidos.filter(function (p) { return p.final; }), total = Math.round(con.reduce(function (s, p) { return s + p.final; }, 0) * 100) / 100;
+    datos = d;
+    $('cuentas').replaceChildren.apply($('cuentas'), [['Pedidos cargados', con.length + ' de ' + d.pedidos.length], ['Total del día', E.plata(total)]].map(function (f, i) { var x = crear('div', '', i ? 'fuerte' : ''); x.append(crear('span', f[0]), crear('span', f[1])); return x; }));
+    $('lista').replaceChildren.apply($('lista'), d.pedidos.length ? d.pedidos.map(tarjeta) : [crear('p', 'Este día no tiene pedidos.', 'vacio')]);
   }
 
-  function fila(dia, p) {
-    var x = crear('div', '', 'ped'), info = crear('div'), texto = p.estado === 'HECHO' ? 'Hecho' + (p.hora ? ' a las ' + p.hora : '') : p.estado ? 'No se hizo' : 'Pendiente';
-    info.append(crear('b', p.proveedor), crear('small', texto));
-    x.append(E.logo(p.proveedor), info);
-    if (!p.extra) x.append(boton('✔', 'si', 'HECHO', 'Pedido hecho'), boton('✖', 'no', 'NO SE HIZO', 'No se hizo'));
-    var plata = p.estado !== 'NO SE HIZO' || p.agendado ? cobro(dia, p, x) : null;
-    if (plata) x.append(plata);
-    function boton(signo, clase, valor, nombre) {
-      var b = crear('button', signo, clase), puesto = p.estado === valor;
-      b.type = 'button'; b.setAttribute('aria-pressed', puesto); b.setAttribute('aria-label', nombre + ': ' + p.proveedor);
-      b.addEventListener('click', function () {   // tocar de nuevo el que ya está lo vuelve a pendiente
-        var botones = x.querySelectorAll('button');
-        if (valor === 'HECHO' && !puesto && plata && plata.agendar) return plata.agendar();   // escribió el monto y tocó ✔: se agenda y queda hecho
-        botones.forEach(function (y) { y.disabled = true; });
-        info.lastChild.textContent = 'Guardando...'; estado.textContent = '';
-        E.pedir('guardarPedido', [dia, p.proveedor, puesto ? '' : valor]).then(function (d) {
-          soloFila(d, p, x);
-        }, function (e) {
-          estado.textContent = '❌ ' + p.proveedor + ': ' + e.message; info.lastChild.textContent = texto;
-          botones.forEach(function (y) { y.disabled = false; });
-        });
-      });
-      return b;
-    }
+  function tarjeta(p) {
+    var x = crear('div', '', 'tarjeta'), cab = crear('button', '', 'cabeza'), info = crear('span'), s = crear('small'), tot = crear('span', '', 'total'), cuerpo;
+    cab.type = 'button'; cab.setAttribute('aria-expanded', 'false');
+    if (p.pagado) s.append(crear('span', p.saldo ? 'PAGADO EN PARTE' : 'PAGADO', 'chip ' + (p.saldo ? 'HOY' : 'PAGADO')), ' ');
+    s.append(p.final ? 'Se paga el ' + E.corto(p.pagar).slice(0, 5) : 'Aproximado ' + E.plata(p.aprox));
+    info.append(crear('b', p.proveedor), s); tot.append(p.final ? E.plata(p.final) : 'Cargar');
+    cab.append(E.logo(p.proveedor), info, tot); x.append(cab);
+    cab.addEventListener('click', function () {
+      if (cuerpo) { cuerpo.remove(); cuerpo = null; } else x.append(cuerpo = formulario(p));
+      cab.setAttribute('aria-expanded', String(!!cuerpo));
+    });
     return x;
   }
 
-  // Cambia solo esta fila: lo que se esté escribiendo en las otras no se pierde
-  function soloFila(d, p, x) {
-    var nuevo = d.pedidos.filter(function (y) { return p.extra ? y.agendado && y.agendado.id === p.agendado.id : !y.extra && y.proveedor === p.proveedor; })[0];
-    if (nuevo && x.isConnected) { x.replaceWith(fila(d.fecha, nuevo)); contar(); } else if (d.fecha === fecha()) recargar();
-  }
+  function campo(rotulo, tipo, valor) { var l = crear('label', rotulo), i = crear('input'); i.type = tipo; i.value = valor || ''; l.append(i); l.campo = i; return l; }
 
-  // Monto, forma y día de pago en la misma fila del pedido
-  function cobro(dia, p, x) {
-    var c = crear('div', '', 'cobro'), a = p.agendado, nombre = datos.nombres[p.proveedor] || p.proveedor, nota = crear('small');
-    if (a && a.pagado) { c.append(crear('small', '✅ Pagado: ' + E.plata(a.monto))); return c; }
-    var monto = crear('input'), forma = document.getElementById('forma').cloneNode(true), cuando = crear('input'), rm = crear('label', 'Monto'), rf = crear('label', 'Cómo se paga'), rc = crear('label', 'Se paga el'), foto = E.fotoMonto(monto, decirNota), guardar = crear('button', a ? 'Guardar' : 'Agendar', 'agendar');
-    var sugerido = a ? a.pagar : datos.sugeridas[nombre] || '', nuevoId = E.identificador();
-    monto.type = 'text'; monto.inputMode = 'decimal'; monto.placeholder = '$'; E.campoPlata(monto); monto.value = a && a.monto ? E.plata(a.monto) : '';
-    forma.removeAttribute('id'); forma.value = a ? a.forma : datos.formas[nombre] || ''; cuando.type = 'date'; cuando.value = sugerido;
-    guardar.type = 'button'; rm.append(monto); rf.append(forma); rc.append(cuando);
-    c.append(rm, rf, rc, guardar, foto, nota);
-    foto.classList.add('ancho');
-    var resumen = a ? '✅ Agendado' + (a.monto ? '' : ' sin monto') + (a.pagar ? ': se paga el ' + E.largo(a.pagar).toLowerCase() : '') : '';
-    function abrir(si) { rc.hidden = guardar.hidden = !si; foto.hidden = !si && !!a; }
-    function decirNota(t) { nota.textContent = t; }
-    decirNota(resumen); abrir(false);
-    [monto, forma].forEach(function (y) { y.addEventListener('focus', function () { abrir(true); }); });
-    guardar.addEventListener('click', function () { mandarFila(false); });
-    monto.addEventListener('input', function () { abrir(true); c.agendar = !a && monto.value.trim() ? function () { mandarFila(false); } : null; });
-    function mandarFila(otro) {
-      var n = E.numero(monto.value);
-      if (isNaN(n)) return decirNota('❌ No entiendo el monto. Escribilo así: 31500 o 31.500,50');
-      if (!n && !(a && a.monto)) return decirNota('❌ Poné el monto');
-      if (cuando.value && cuando.value < dia) return decirNota('❌ El día de pago es anterior al pedido');
-      var d = { monto: n, forma: forma.value }, campos = x.querySelectorAll('button, input, select'), envio;
-      if (cuando.value !== sugerido) d.pagar = cuando.value;
-      if (a) { d.dia = dia; envio = E.pedir('cambiarAgenda', [a.id, d]); }
-      else { d.fecha = dia; d.proveedor = nombre; d.enLista = p.proveedor; d.id = nuevoId(d); d.otro = otro; envio = E.pedir('agregarPedido', [d]); }
-      campos.forEach(function (y) { y.disabled = true; }); decirNota('Guardando...');
-      envio.then(function (r) {
-        if (!r.parecido) return soloFila(r.dia && r.dia.pedidos ? r.dia : r, p, x);
-        campos.forEach(function (y) { y.disabled = false; });
-        var si = crear('button', 'Es otra, agendar igual', 'agendar ancho');
-        si.type = 'button'; si.addEventListener('click', function () { si.remove(); mandarFila(true); });
-        decirNota(parecido(r.parecido) + ' Si es la misma, no hace falta agendarla.'); c.append(si);
-      }).catch(function (e) { campos.forEach(function (y) { y.disabled = false; }); decirNota('❌ ' + e.message); });
+  // El mismo formulario para uno de la lista (p) o para un extra (sin p)
+  function formulario(p) {
+    var c = crear('div', '', 'cuerpo'), elegido = p ? p.proveedor : '', aMano = !!(p && p.pagar && p.pagar !== p.sugerido), clave = E.identificador();
+    var monto = campo('Monto final', 'text', p && p.final ? E.plata(p.final) : ''), pagar = campo('Se paga el', 'date', p ? p.pagar || p.sugerido : ''), desde = crear('label', 'Paga desde'), sel = crear('select'), comp = campo('Comprobante', 'text', p && p.comprobante), obs = campo('Observaciones', 'text', p && p.obs), aviso = crear('p', '', 'aviso'), nota = crear('p', '', 'nota'), dos = crear('div', '', 'dos'), guardar = crear('button', p && p.final ? 'Guardar cambios' : 'Guardar pedido', 'principal');
+    monto.campo.inputMode = 'decimal'; monto.campo.placeholder = p ? 'Aproximado ' + E.plata(p.aprox) : '$'; E.campoPlata(monto.campo);
+    sel.append(crear('option', 'Lo elijo al pagar')); sel.firstChild.value = '';
+    datos.cajas.forEach(function (k) { var o = crear('option', NOMBRE_CAJA[k] || k); o.value = k; sel.append(o); });
+    sel.value = p ? p.desde || p.suele : ''; desde.append(sel); dos.append(pagar, desde); guardar.type = 'button';
+    pagar.campo.addEventListener('change', function () { aMano = !!pagar.campo.value; });
+    if (!p) {
+      var caja = crear('div'), rot = crear('label', 'Proveedor'), prov = crear('input'), lista = crear('div', '', 'sugeridos');
+      prov.type = 'text'; prov.placeholder = 'Escribí 3 letras'; prov.maxLength = 80; prov.setAttribute('autocapitalize', 'characters'); rot.append(prov); caja.append(rot, lista); c.append(caja);
+      E.buscador(prov, lista, function () { return datos.proveedores.map(function (x) { return x.nombre; }); }, function (n) {
+        elegido = n;
+        var f = datos.proveedores.filter(function (x) { return x.nombre === n; })[0];
+        if (!aMano) pagar.campo.value = n ? f ? f.pagar : datos.sinRegla : '';
+        if (f) { sel.value = f.desde; monto.campo.placeholder = 'Aproximado ' + E.plata(f.aprox); }
+      });
+    }
+    c.append(monto, E.fotoMonto(monto.campo, function (t, clase) { nota.textContent = t; nota.className = 'nota ' + (clase || ''); }), nota, dos, comp, obs, guardar);
+    if (p && p.final && !p.pagado) {
+      var no = crear('button', 'No se pidió, sacar el monto', 'claro'); no.type = 'button';
+      no.addEventListener('click', function () { mandar(0); }); c.append(no);
+    }
+    c.append(aviso);
+    if (p && p.pagado) nota.textContent = 'Ya figura pagado: para cambiar el monto o el día, primero deshacé el pago en Pagos.';
+    guardar.addEventListener('click', function () {
+      var n = E.numero(monto.campo.value);
+      if (!elegido) return mal('Elegí el proveedor de la lista');
+      if (!(n > 0)) return mal('Falta el monto. Escribilo así: 31500 o 31.500,50');
+      if (pagar.campo.value && pagar.campo.value < fecha()) return mal('El día de pago es anterior al pedido');
+      mandar(n);
+    });
+    function mal(t) { aviso.className = 'aviso mal'; aviso.textContent = '❌ ' + t; }
+    function mandar(n) {
+      var d = { fecha: fecha(), fila: p ? p.fila : 0, proveedor: elegido, final: n, pagar: aMano ? pagar.campo.value : '', desde: sel.value, comprobante: comp.campo.value, obs: obs.campo.value }, campos = c.querySelectorAll('button, input, select');
+      if (p && p.pagado) d.pagar = p.pagar;
+      d.clave = clave(d); vuelta++;
+      campos.forEach(function (y) { y.disabled = true; }); aviso.className = 'aviso'; aviso.textContent = 'Guardando...';
+      E.pedir('guardarPedidoCentro', [d]).then(function (r) {
+        var g = r.pedidos.filter(function (y) { return y.final === n && y.proveedor === elegido.toUpperCase(); }).pop();
+        mostrar(r); if (!p) $('extra').hidden || $('abrir').click();
+        $('estado').textContent = n ? '✅ ' + elegido + ', ' + E.plata(n) + (g && g.pagar ? '. Se paga el ' + E.largo(g.pagar).toLowerCase() : '') + '.' : 'Se sacó el monto de ' + elegido + '.';
+        $('estado').scrollIntoView({ block: 'center' });
+      }, function (e) { mal(e.message); campos.forEach(function (y) { y.disabled = false; }); });
     }
     return c;
   }
-  function parecido(p) { return 'Ya hay ' + (p.pedido ? 'un pedido' : 'una boleta') + ' de ' + p.proveedor + ' del ' + E.corto(p.dia) + (p.monto ? ' por ' + E.plata(p.monto) : '') + (p.pago ? ', ya pago' : ' en la agenda') + '. ¿Es la misma compra?'; }
 
-  function recargar() { cargar().catch(function (e) { estado.textContent = '❌ ' + e.message; lista.textContent = avance.textContent = ''; }); }
+  $('abrir').addEventListener('click', function () {
+    var x = $('extra'); x.hidden = !x.hidden; this.textContent = x.hidden ? '➕ Agregar un pedido extra' : 'Cerrar';
+    if (x.hidden) x.textContent = ''; else { x.replaceChildren(formulario(null)); x.querySelector('input').focus(); }
+  });
+
+  function recargar() { if (!$('extra').hidden) $('abrir').click(); cargar().catch(function (e) { $('estado').textContent = '❌ ' + e.message; $('lista').textContent = $('cuentas').textContent = ''; }); }
   function cargar() {
     var v = ++vuelta;
-    estado.textContent = 'Actualizando...';
-    return E.pedir('verPedidos', [fecha()]).then(function (d) { if (v !== vuelta) return; estado.textContent = ''; mostrar(d); });
+    $('estado').textContent = 'Actualizando...';
+    return E.pedir('verPedidosCentro', [fecha()]).then(function (d) { if (v !== vuelta) return; $('estado').textContent = ''; mostrar(d); }, function (e) { if (v === vuelta) throw e; });
   }
-
-  // ---- Agregar un pedido ----
-  var $ = function (i) { return document.getElementById(i); }, form = $('pedido'), elegido = '', diaAMano = false, nuevoId = E.identificador();
-  function decir(t, clase) { $('aviso').textContent = t; $('aviso').className = 'aviso ' + (clase || ''); }
-  function notaFoto(t, clase) { $('fotoAviso').textContent = t; $('fotoAviso').className = 'nota ' + (clase || ''); }
-
-  $('abrir').addEventListener('click', function () { form.hidden = !form.hidden; $('abrir').textContent = form.hidden ? '➕ Agregar un pedido que no está en la lista' : 'Cerrar'; if (!form.hidden) $('prov').focus(); });
-  E.campoPlata($('monto'));
-  E.buscador($('prov'), $('provLista'), function () { return datos.proveedores; }, function (n) { elegido = n; $('parecido').hidden = true; sugerirDia(); });
-
-  function sugerirDia() {
-    if (diaAMano) return;
-    var d = elegido && datos.sugeridas[elegido] || '';
-    $('pagar').value = d; $('forma').value = datos.formas[elegido] || '';
-    $('pagarNota').textContent = d ? E.largo(d) + '. Lo podés cambiar.' : '';
-  }
-  $('pagar').addEventListener('change', function () { diaAMano = !!$('pagar').value; if (diaAMano) $('pagarNota').textContent = E.largo($('pagar').value); else sugerirDia(); });
-
-  $('cajaFoto').append(E.fotoMonto($('monto'), notaFoto));
-
-  function mandar(otro) {
-    var n = E.numero($('monto').value), igual = datos.proveedores.filter(function (p) { return E.sinTildes(p) === E.sinTildes($('prov').value); })[0];
-    if (!elegido && igual) elegido = igual;
-    if (!elegido) return decir('❌ Elegí el proveedor de la lista', 'mal');
-    if (isNaN(n)) return decir('❌ No entiendo el monto. Escribilo así: 31500 o 31.500,50', 'mal');
-    var d = { fecha: fecha(), proveedor: elegido, monto: n, pagar: diaAMano ? $('pagar').value : '', forma: $('forma').value };
-    d.id = nuevoId(d); d.otro = otro;
-    $('parecido').hidden = true; trabar(true); decir('Guardando...');
-    E.pedir('agregarPedido', [d]).then(function (r) {
-      if (r.parecido) {
-        $('parecido').firstElementChild.textContent = parecido(r.parecido);
-        $('parecido').hidden = false; return decir('');
-      }
-      decir('✅ Agendado: ' + elegido + (n ? ', ' + E.plata(n) : '') + (r.pagar ? '. Se paga el ' + E.largo(r.pagar).toLowerCase() : '. Falta ponerle día de pago') + '.', 'bien');
-      limpiar(); vuelta++; estado.textContent = ''; mostrar(r.dia);
-    }).catch(function (e) { decir('❌ ' + e.message, 'mal'); }).then(function () { trabar(false); });
-  }
-  function limpiar() { form.reset(); nuevoId(); elegido = ''; diaAMano = false; $('provLista').textContent = ''; $('parecido').hidden = true; notaFoto(''); sugerirDia(); }
-  function trabar(si) { form.querySelectorAll('button, input').forEach(function (x) { x.disabled = si; }); document.querySelectorAll('#fechas button, #fechas input').forEach(function (x) { x.disabled = si; }); }
-  form.addEventListener('submit', function (e) { e.preventDefault(); mandar(false); });
-  $('otro').addEventListener('click', function () { mandar(true); });
-  $('mismo').addEventListener('click', function () { limpiar(); decir('No se agregó nada.'); });
-
   fecha = E.dias(recargar);
   E.empezar(cargar);
 })();
