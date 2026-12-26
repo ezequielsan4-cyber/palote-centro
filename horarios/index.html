@@ -9,6 +9,7 @@
 <link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
 <script src="/palote-centro/volver.js" defer></script>
 <script src="/palote-centro/horarios.js"></script>
+<script src="imagen.js"></script>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #5c0a2e; color: #fff; font: 16px/1.35 Roboto, "Segoe UI", Arial, sans-serif; }
@@ -32,7 +33,24 @@
   .semana li { display: grid; grid-template-columns: 116px 1fr; white-space: nowrap; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: #eee6ea; } .semana small { display: block; }
   .semana .manana { background: #ffe08a; } .semana .tarde { background: #ff9d66; } .semana .noche { background: #26357a; } .semana .franco { background: #2fae5a; color: #04220e; font-weight: 700; }
   .semana .paso { opacity: .55; } .semana .hoy { outline: 3px solid #5c0a2e; outline-offset: 1px; }
-  .hoja { margin: 0 -12px 16px; padding: 14px 0; background: #fff; color: #1b2440; }
+  .hoja { padding: 14px 0; background: #fff; color: #1b2440; }
+  /* Escenario: un foco en cada esquina que barre la planilla */
+  .escena { position: relative; overflow: hidden; margin: 0 -12px 16px; padding: 30px 8px; background: #26020f; } .escena .hoja { margin: 0; border-radius: 6px; }
+  .foco { position: absolute; z-index: 2; width: 0; height: 0; pointer-events: none; }
+  .foco::before { content: ""; position: absolute; left: -70px; top: 0; width: 140px; height: 440px; clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); background: linear-gradient(rgba(255,210,63,.7), rgba(255,210,63,.18) 30%, rgba(255,210,63,0)); transform-origin: 50% 0; animation: barrer 5s ease-in-out infinite alternate; will-change: transform; }
+  .foco::after { content: ""; position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle, #fff 25%, #ffd23f 60%, #b87a00); box-shadow: 0 0 16px 5px rgba(255,210,63,.75); }
+  .f0 { left: 16px; top: 14px; } .f1 { right: 16px; top: 14px; } .f2 { left: 16px; bottom: 14px; } .f3 { right: 16px; bottom: 14px; }
+  .f0::before { --a: -68deg; --b: -8deg; } .f1::before { --a: 8deg; --b: 68deg; animation-duration: 6s; } .f2::before { --a: -172deg; --b: -112deg; animation-duration: 6.5s; } .f3::before { --a: 112deg; --b: 172deg; animation-duration: 5.5s; }
+  @keyframes barrer { from { transform: rotate(var(--a)); } to { transform: rotate(var(--b)); } }
+  @media (prefers-reduced-motion: reduce) { .foco::before { animation: none; transform: rotate(var(--a)); } }
+  .botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 24px; } .botones button { background: #fff; color: #5c0a2e; }
+  .botones .wa { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px; background: #075e54; color: #fff; } .wa svg { width: 34px; height: 34px; padding: 3px; border-radius: 50%; background: #fff; }
+  #foto { position: fixed; inset: 0; z-index: 50; background: #26020f; } #foto .giro { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr; }
+  #foto .barra { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; } #foto button { background: #fff; color: #5c0a2e; }
+  #foto .marco { min-height: 0; overflow: auto; text-align: center; } #foto img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  #foto.ancha img { height: auto; } #foto.girada .giro { inset: 0 auto auto 0; width: 100vh; width: 100dvh; height: 100vw; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); }
+  #form { grid-template-columns: minmax(0, 1fr); } #previa { margin: 8px -4px 0; border: 1px solid #c9ced8; border-radius: 8px; overflow: hidden; }
+  #rapido { display: grid; gap: 8px; background: #fff; color: #2b0616; } #rapido h2 { margin: 0; text-align: left; } #rapido small { display: block; font-weight: 400; }
   .hoja .logo { width: 110px; height: 110px; margin: 0 auto; background: #5c0a2e; -webkit-mask: url(/palote-centro/logo.png) center / contain no-repeat; mask: url(/palote-centro/logo.png) center / contain no-repeat; }
   .hoja p { margin: 4px 0; text-align: center; font-weight: 700; } .hoja .fechas { width: fit-content; margin: 8px auto 6px; padding: 6px 14px; border-radius: 8px; background: #16315a; color: #fff; }
   .hoja .guia { font-size: 13px; font-weight: 400; color: #4a5268; }
@@ -65,22 +83,34 @@
 </head>
 <body>
 <main>
-  <h1>Horarios</h1>
+  <h1 id="titulo">Horarios</h1>
+  <p id="saludo" class="nota" hidden>Debajo podés ver tus horarios.</p>
   <div id="avisos"></div>
-  <section id="turno" class="noche"></section>
   <section id="yo" hidden></section>
-  <div id="planillas"><p class="nota">Cargando...</p></div>
+  <section id="turno" class="noche"></section>
+  <section id="rapido" hidden>
+    <h2>Armar los próximos horarios</h2>
+    <button type="button" data-semanas="1">Los mismos, 1 semana más</button>
+    <button type="button" data-semanas="2">Los mismos, 2 semanas más</button>
+    <button type="button" data-semanas="2" data-rotar>🔄 Rotar los turnos<small>Mañana pasa a noche, tarde a mañana y noche a tarde</small></button>
+    <button type="button" data-refuerzo>➕ Cambiar el refuerzo</button>
+    <button type="button" data-corregir>✏️ Corregir a mano</button>
+  </section>
   <form id="form" autocomplete="off" hidden>
-    <h2>Cambiar los horarios</h2>
+    <h2 id="cualEs">Cambiar los horarios</h2>
     <label>Planilla<select id="cual"></select></label>
     <div class="dos"><label>Desde<input id="desde" type="date" required></label><label>Hasta<input id="hasta" type="date" required></label></div>
     <p style="margin:0">Escribí quién hace cada puesto y tocá sus días de franco. El refuerzo se acomoda solo para cubrirlos y lo podés cambiar.</p>
     <div id="puestos" style="display:grid;gap:12px"></div>
+    <p id="ojo" class="alerta" hidden></p>
+    <div><b>Así queda:</b><div id="previa"></div></div>
     <label>Clave del panel de Tareas<input id="clave" type="password" autocomplete="off" required></label>
     <button id="guardar">Guardar horarios</button>
     <p id="aviso" role="status"></p>
   </form>
+  <div id="planillas"><p class="nota">Cargando...</p></div>
 </main>
+<div id="foto" role="dialog" aria-modal="true" aria-label="Planilla de horarios" hidden><div class="giro"><div class="barra"><button id="cerrarFoto" type="button">✕ Cerrar</button><button id="girar" type="button">🔄 Girar pantalla</button></div><div class="marco"><img alt=""></div></div></div>
 <script>
 (function () {
   var H = window.Horarios, DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'], CLAVES = ['MAÑANA', 'TARDE', 'NOCHE'];
@@ -96,6 +126,7 @@
   // Quién se eligió en este celular. No es un ingreso con clave: solo marca su nombre.
   var yo = '';
   try { yo = localStorage.getItem('palote_soy') || ''; } catch (e) {}
+  function simple(t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
   function soy(nombre) {
     yo = nombre;
     try { if (nombre) localStorage.setItem('palote_soy', nombre); else localStorage.removeItem('palote_soy'); } catch (e) {}
@@ -122,12 +153,16 @@
   // ---- La semana de la persona elegida ----
   function miSemana(ms) {
     var caja = id('yo'), nombres = H.nombres(), hoy = H.diaDe(ms), t = H.turnoEn(ms);
-    caja.hidden = !nombres.length;
+    if (yo && nombres.indexOf(yo) < 0) yo = nombres.filter(function (n) { return simple(n) === simple(yo).split(' ')[0]; })[0] || yo;   // Tareas guarda nombre y apellido
+    var figura = nombres.indexOf(yo) >= 0;
+    caja.hidden = !nombres.length || encargado;
+    id('titulo').textContent = encargado ? 'Cambiar horarios' : figura ? '👋 ¡Hola ' + yo + '!' : 'Horarios';
+    id('saludo').hidden = encargado || !figura;
     caja.textContent = '';
-    if (nombres.indexOf(yo) < 0) {
+    if (!figura) {
       var lista = nodo('div', '', 'nombres');
       nombres.forEach(function (n) { var b = nodo('button', n); b.type = 'button'; b.addEventListener('click', function () { soy(n); }); lista.append(b); });
-      caja.append(nodo('h2', '👋 ¿Quién sos?'), nodo('p', 'Tocá tu nombre para ver cuándo trabajás y cuándo tenés franco.', 'elegir'), lista);
+      caja.append(nodo('h2', '👋 ¿Quién sos?'), nodo('p', 'Tocá tu nombre una sola vez. Este celular lo recuerda y te muestra cuándo trabajás y cuándo tenés franco.', 'elegir'), lista);
       return;
     }
     var estado = nodo('p', '', 'estado'), ya = H.leToca(yo, t.dia), proximo = null, franco = '', dia, n;
@@ -141,7 +176,7 @@
     else if (proximo) { var c2 = nodo('b'); estado.append(H.TURNOS[proximo.clave].emoji + ' Tu próximo turno: ' + larga(proximo.dia) + ', ' + H.TURNOS[proximo.clave].horas + '. Entrás en ', c2); cuentas.push([c2, proximo.cuando]); }
     else estado.append('Todavía no están cargados tus próximos turnos.');
     if (franco) estado.append(nodo('br'), '🌴 ' + (franco === hoy ? 'Hoy tenés franco' : 'Tu próximo franco: ' + larga(franco)));
-    caja.append(nodo('h2', '👤 ' + yo), estado);
+    caja.append(estado);
     var lunes = H.sumar(hoy, -H.semana(hoy));
     [lunes, H.sumar(lunes, 7)].forEach(function (l, i) {
       if (i && ![0, 1, 2, 3, 4, 5, 6].some(function (k) { return H.planillaDe(H.sumar(l, k)); })) return;
@@ -162,8 +197,80 @@
   }
 
   // ---- La planilla, con el mismo formato de la que se imprime ----
+  function escena(p) {
+    var e = nodo('div', '', 'escena'), caja = nodo('div'), botones = nodo('div', '', 'botones'), mio = encargado ? '' : yo.toUpperCase();
+    e.append(hoja(p));
+    [0, 1, 2, 3].forEach(function (n) { e.append(nodo('i', '', 'foco f' + n)); });
+    [['🖼️ Foto completa', false], ['🔄 Girar pantalla', true]].forEach(function (x) {
+      var b = nodo('button', x[0]);
+      b.type = 'button'; b.addEventListener('click', function () { abrirFoto(p, mio, x[1]); });
+      botones.append(b);
+    });
+    if (encargado) botones.append(botonWhatsApp(p));
+    caja.append(e, botones);
+    return caja;
+  }
+
+  // ---- Foto completa y giro de la pantalla ----
+  var foto = id('foto'), direccion = '';
+  function abrirFoto(p, mio, girada) {
+    var img = foto.querySelector('img');
+    img.removeAttribute('src');
+    img.alt = 'Planilla de horarios del ' + corta(p.desde) + ' al ' + corta(p.hasta);
+    foto.hidden = false; document.body.style.overflow = 'hidden';
+    history.pushState({ foto: 1 }, '');   // así el botón Atrás del celular cierra la foto
+    id('cerrarFoto').focus();
+    if (girada) girar();
+    imagenPlanilla(p, mio).then(function (b) {
+      if (direccion) URL.revokeObjectURL(direccion);
+      img.onload = alinear;
+      img.src = direccion = URL.createObjectURL(b);
+    });
+  }
+  function alinear() { if (foto.classList.contains('ancha')) { var m = foto.querySelector('.marco'); m.scrollTop = m.scrollHeight * .28; } }   // acostada arranca en los turnos, no en el logo
+  function girar() {
+    if (foto.classList.toggle('ancha')) {
+      setTimeout(alinear, 300);
+      if (innerWidth > innerHeight) return;   // el celular ya está acostado
+      foto.classList.add('girada');
+      // Si el celular deja girar de verdad, se usa eso; si no, queda girada la imagen
+      Promise.resolve().then(function () { return foto.requestFullscreen(); }).then(function () { return screen.orientation.lock('landscape'); })
+        .then(function () { if (foto.classList.contains('ancha')) foto.classList.remove('girada'); }).catch(function () {});
+    } else enderezar();
+  }
+  function enderezar() {
+    foto.classList.remove('ancha', 'girada');
+    try { screen.orientation.unlock(); } catch (e) {}
+    if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+  }
+  id('girar').addEventListener('click', girar);
+  id('cerrarFoto').addEventListener('click', function () { history.back(); });
+  addEventListener('keydown', function (e) { if (e.key === 'Escape' && !foto.hidden) history.back(); });
+  addEventListener('popstate', function () { if (!foto.hidden) { enderezar(); foto.hidden = true; document.body.style.overflow = ''; } });
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && foto.classList.contains('ancha')) enderezar(); });
+
+  // ---- Compartir (solo encargado): la foto con el mensaje; el grupo se elige en WhatsApp ----
+  function mensaje(p) {
+    var dias = Math.round((Date.parse(p.hasta) - Date.parse(p.desde)) / 86400000) + 1, s = dias / 7;
+    return 'Buenas ! Paso el horario ' + (s === 1 ? 'correspondiente a la siguiente semana.' : s % 1 ? 'del ' + corta(p.desde) + ' al ' + corta(p.hasta) + '.' : 'correspondientes a las siguientes ' + s + ' semanas.');
+  }
+  function botonWhatsApp(p) {
+    var b = nodo('button', '', 'wa'), lista = null;
+    b.type = 'button'; b.disabled = true;
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#25d366" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg><span>Compartir por WhatsApp</span>';
+    // La foto se arma antes de tocar: el celular solo deja compartir en el momento del toque
+    imagenPlanilla(p, '').then(function (x) { lista = new File([x], 'horarios-' + p.desde + '.jpg', { type: 'image/jpeg' }); b.disabled = false; });
+    b.addEventListener('click', function () {
+      var datos = { files: [lista], text: mensaje(p) };
+      if (!navigator.canShare || !navigator.canShare(datos)) return alerta('Este navegador no deja compartir fotos. Abrí la app en Chrome desde el celular.');
+      navigator.share(datos).catch(function (e) { if (e.name !== 'AbortError') alerta('No se pudo abrir WhatsApp. Probá de nuevo.'); });
+    });
+    function alerta(t) { var v = b.parentNode.querySelector('.alerta'); if (v) v.remove(); v = nodo('p', t, 'alerta'); v.style.cssText = 'grid-column:1/-1;margin:0'; b.after(v); }
+    return b;
+  }
+
   function hoja(p) {
-    var h = nodo('div', '', 'hoja'), corre = nodo('div', '', 'corre'), hoy = H.diaDe(Date.now()), vigente = p === H.planillaDe(hoy), mio = yo.toUpperCase();
+    var h = nodo('div', '', 'hoja'), corre = nodo('div', '', 'corre'), hoy = H.diaDe(Date.now()), vigente = p === H.planillaDe(hoy), mio = encargado ? '' : yo.toUpperCase();
     h.append(nodo('div', '', 'logo'), nodo('p', 'SUCURSAL CENTRO'), nodo('p', 'PLANILLA DE HORARIOS DEL PERSONAL'), nodo('p', 'HORARIO DEL ' + corta(p.desde) + ' AL ' + corta(p.hasta), 'fechas'), nodo('p', 'Deslizá para el costado para ver todos los días 👉', 'guia'));
     CLAVES.concat('REFUERZO').forEach(function (c, n) {
       var t = nodo('table', '', 't' + n), titulo = nodo('caption'), dias = nodo('tr', '', 'cabeza'), T = H.TURNOS[c];
@@ -197,7 +304,7 @@
       avisos.append(nodo('p', '⚠️ ' + (ultima ? 'La planilla venció el ' + corta(ultima.hasta) + '. ' : '') + 'Falta que el encargado cargue los horarios de ahora.', 'alerta'));
     }
     lista.filter(function (p) { return p.hasta >= hoy; }).forEach(function (p) {
-      var h = hoja(p), corre = h.querySelector('.corre'), col = h.querySelector('th.hoy');
+      var h = escena(p), corre = h.querySelector('.corre'), col = h.querySelector('th.hoy');
       hojas.append(h);
       if (col) corre.scrollLeft = col.offsetLeft - 100;   // arranca en el día de hoy
     });
@@ -226,9 +333,18 @@
     });
     var r = nodo('fieldset', '', 'ref'), quien = nodo('input');
     quien.id = 'refuerzo'; quien.required = true; quien.maxLength = 30; quien.placeholder = 'Nombre'; quien.setAttribute('aria-label', 'Nombre del refuerzo');
-    r.append(nodo('legend', '➕ Refuerzo'), quien);
+    // Pasar a otro de refuerzo: los dos cambian de lugar
+    var cambio = nodo('div'), con = nodo('select');
+    con.id = 'cambiarRef'; con.setAttribute('aria-label', 'Quién pasa a ser refuerzo');
+    con.addEventListener('change', function () {
+      var campo = puestos()[con.value].querySelector('input'), antes = quien.value;
+      quien.value = campo.value; campo.value = antes;
+      previa();
+    });
+    cambio.append(nodo('span', 'Cambiar lugar con'), con);
+    r.append(nodo('legend', '➕ Refuerzo'), quien, cambio);
     DIAS.forEach(function (d) {
-      var l = nodo('div'), s = nodo('select');
+      var l = nodo('div', '', 'dia'), s = nodo('select');
       s.setAttribute('aria-label', 'Refuerzo ' + d);
       CLAVES.forEach(function (c) { s.add(new Option(H.TURNOS[c].emoji + ' ' + H.TURNOS[c].horas, c)); });
       s.add(new Option('Franco', 'FRANCO'));
@@ -240,7 +356,7 @@
   function libre(c, n) { return c.querySelectorAll('[type=checkbox]')[n].checked; }
   function acomodar(n) {
     var turnos = FILAS.filter(function (f, i) { return libre(puestos()[i], n); }).map(function (f) { return f[0]; });
-    document.querySelectorAll('.ref select')[n].value = turnos[0] || 'FRANCO';
+    document.querySelectorAll('.ref .dia select')[n].value = turnos[0] || 'FRANCO';
   }
   function llenar(p, desde, hasta) {
     id('desde').value = desde; id('hasta').value = hasta;
@@ -251,11 +367,71 @@
     });
     var ref = p && p.filas[6];
     id('refuerzo').value = ref ? H.lindo(ref[1]) : '';
-    document.querySelectorAll('.ref select').forEach(function (s, n) { s.value = ref ? ref[n + 2] : 'FRANCO'; });
+    document.querySelectorAll('.ref .dia select').forEach(function (s, n) { s.value = ref ? ref[n + 2] : 'FRANCO'; });
+    previa();
   }
+  function leerPlan() {
+    var filas = puestos().map(function (c, i) {
+      var nombre = c.querySelector('input').value.trim().toUpperCase();
+      return FILAS[i].concat(DIAS.map(function (d, n) { return libre(c, n) ? 'FRANCO' : nombre; }));
+    });
+    filas.push(['REFUERZO', id('refuerzo').value.trim().toUpperCase()].concat([].map.call(document.querySelectorAll('.ref .dia select'), function (s) { return s.value; })));
+    return { desde: id('desde').value, hasta: id('hasta').value, filas: filas };
+  }
+  // Cada uno sigue en su puesto y con su franco; solo cambia de turno. El refuerzo acompaña al que cubre.
+  function rotar(p) {
+    var viene = { 'MAÑANA': 'TARDE', 'TARDE': 'NOCHE', 'NOCHE': 'MAÑANA' }, va = { 'MAÑANA': 'NOCHE', 'TARDE': 'MAÑANA', 'NOCHE': 'TARDE', 'FRANCO': 'FRANCO' };
+    return { filas: FILAS.map(function (f) {
+      return f.concat(p.filas.filter(function (x) { return x[0] === viene[f[0]] && x[1] === f[1]; })[0].slice(2));
+    }).concat([p.filas[6].slice(0, 2).concat(p.filas[6].slice(2).map(function (v) { return va[v]; }))]) };
+  }
+  // Muestra cómo queda lo que está en el formulario, todavía sin guardar
+  function previa() {
+    var p = leerPlan(), con = id('cambiarRef'), ojo = id('ojo'), avisos = [];
+    if (!p.desde || !p.hasta) return;
+    id('previa').textContent = ''; id('previa').append(hoja(p));
+    con.textContent = '';
+    con.add(new Option('Elegir', ''));
+    puestos().forEach(function (c, i) { con.add(new Option(c.querySelector('input').value || '(vacío)', i)); });
+    // Alguien que sale a las 7 de la noche y entra a las 7 de la mañana
+    var dia, n;
+    function nombres(d, clave) {
+      var x = d < p.desde ? H.planillaDe(d) : p;
+      return x ? H.gente(x, d, clave).map(function (g) { return g.nombre; }).filter(Boolean) : [];
+    }
+    for (n = 0, dia = p.desde; n < 8 && dia <= p.hasta; n++, dia = H.sumar(dia, 1)) {
+      var noche = nombres(H.sumar(dia, -1), 'NOCHE');
+      nombres(dia, 'MAÑANA').forEach(function (g) { if (noche.indexOf(g) >= 0) avisos.push(g + ' sale de la noche el ' + larga(dia) + ' a las 7 y entra a la mañana a la misma hora.'); });
+    }
+    ojo.hidden = !avisos.length; ojo.textContent = '⚠️ ' + avisos.join(' ');
+  }
+  function siguiente() {
+    var lista = H.todas() || [], u = lista[lista.length - 1], hoy = H.diaDe(Date.now());
+    return { ultima: u, desde: u && u.hasta >= hoy ? H.sumar(u.hasta, 1) : hoy };
+  }
+  function abrirForm(donde) {
+    form.hidden = false;
+    id('aviso').textContent = '';
+    (donde || form).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  id('rapido').addEventListener('click', function (e) {
+    var b = e.target.closest('button'), s = siguiente();
+    if (!b) return;
+    if (b.dataset.semanas) {
+      opciones('');
+      if (s.ultima) llenar('rotar' in b.dataset ? rotar(s.ultima) : s.ultima, s.desde, H.sumar(s.desde, 7 * b.dataset.semanas - 1));
+      id('cualEs').textContent = 'rotar' in b.dataset ? 'Turnos rotados' : 'Los mismos horarios';
+      abrirForm();
+    } else {
+      if (form.hidden) opciones('');
+      id('cualEs').textContent = 'Cambiar los horarios';
+      abrirForm('refuerzo' in b.dataset ? document.querySelector('.ref') : form);
+    }
+  });
+  form.addEventListener('input', function (e) { if (e.target.id !== 'clave' && e.target.id !== 'cual' && e.target.id !== 'cambiarRef') previa(); });
+
   function opciones(elegida) {
-    var lista = H.todas() || [], u = lista[lista.length - 1], cual = id('cual'), hoy = H.diaDe(Date.now());
-    var desde = u && u.hasta >= hoy ? H.sumar(u.hasta, 1) : hoy;
+    var lista = H.todas() || [], cual = id('cual'), hoy = H.diaDe(Date.now()), s = siguiente(), u = s.ultima, desde = s.desde;
     cual.textContent = '';
     cual.add(new Option('Nueva, desde el ' + corta(desde), ''));
     lista.forEach(function (p) { if (p.hasta >= H.sumar(hoy, -1)) cual.add(new Option('Corregir la del ' + corta(p.desde) + ' al ' + corta(p.hasta), p.desde)); });
@@ -272,11 +448,7 @@
     e.preventDefault();
     var aviso = id('aviso'), boton = id('guardar'), clave = id('clave').value, desde = id('desde').value;
     function decir(t, c) { aviso.textContent = t; aviso.className = c; }
-    var plan = { desde: desde, hasta: id('hasta').value, filas: puestos().map(function (c, i) {
-      var nombre = c.querySelector('input').value.trim().toUpperCase();
-      return FILAS[i].concat(DIAS.map(function (d, n) { return libre(c, n) ? 'FRANCO' : nombre; }));
-    }) };
-    plan.filas.push(['REFUERZO', id('refuerzo').value.trim().toUpperCase()].concat([].map.call(document.querySelectorAll('.ref select'), function (s) { return s.value; })));
+    var plan = leerPlan();
     if (plan.hasta < plan.desde) return decir('La fecha "Hasta" tiene que ser posterior a "Desde".', 'mal');
     var pisa = (H.todas() || []).filter(function (p) { return p.desde !== desde && p.desde <= plan.hasta && desde <= p.hasta; })[0];
     if (pisa) return decir('Esas fechas se pisan con la planilla del ' + corta(pisa.desde) + ' al ' + corta(pisa.hasta) + '.', 'mal');
@@ -285,7 +457,7 @@
     H.guardar(plan, clave).then(function () {
       try { localStorage.setItem('palote_panel_tareas', clave); } catch (x) {}
       mostrar(); opciones(desde);
-      decir('✅ Listo, quedaron guardados. Los ves arriba.', 'bien');
+      decir('✅ Listo, quedaron guardados. Abajo los podés compartir por WhatsApp.', 'bien');
     }, function (x) { decir('❌ ' + x.message, 'mal'); }).then(function () { boton.disabled = false; });
   });
 
@@ -293,7 +465,7 @@
   if (H.todas()) mostrar();
   H.traer().then(function () {
     mostrar();
-    if (encargado) { opciones(); form.hidden = false; }
+    if (encargado) { if (form.hidden) opciones(''); id('rapido').hidden = false; }
   }, function (e) { if (!H.todas()) id('planillas').textContent = ''; id('planillas').prepend(nodo('p', e.message + (H.todas() ? ' Lo que ves es lo último que se bajó.' : ''), 'alerta')); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/palote-centro/sw.js');
 })();
