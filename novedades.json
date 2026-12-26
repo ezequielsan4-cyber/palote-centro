@@ -1,4 +1,7 @@
 [
+  { "v": 31,
+    "cambios": ["Recepción: botón con el logo de WhatsApp para mandar al grupo el texto y todas las fotos juntas"],
+    "encargado": [] },
   { "v": 30,
     "cambios": ["Recepción: el remito que dice Lata se reconoce solo como El Chacho, con 36 un de facturas"],
     "encargado": [] },
