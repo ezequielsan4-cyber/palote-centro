@@ -92,6 +92,38 @@
     return caja;
   }
 
+  // Logo del proveedor, de la carpeta de Drive "Logo proveedores Palote". Sin logo quedan las iniciales.
+  // Se guardan en el celular y se vuelven a pedir cada hora: al llegar, se completan los que ya están en pantalla.
+  var LOGO_DE = { SALTA: 'COCA COLA', VERDURA: 'VERDURAS', 'STOCK DISTRIBUIDORA': 'STOCK DISTRIBUCIONES' }, logos = null, pedidos = false;
+  function limpio(t) { return sinTildes(t).replace(/\.(PNG|JPE?G|WEBP|GIF)$/, '').replace(/[^A-Z0-9]+/g, ' ').trim(); }
+  function buscarLogo(nombre) {
+    var claves = Object.keys(logos), n = limpio(nombre), parte = function (a, b) { return Math.min(a.length, b.length) >= 4 && ((' ' + a + ' ').indexOf(' ' + b + ' ') >= 0 || (' ' + b + ' ').indexOf(' ' + a + ' ') >= 0); };
+    var k = claves.filter(function (c) { return limpio(c) === n; })[0] || claves.filter(function (c) { return parte(limpio(c), n); })[0];
+    if (!k) Object.keys(LOGO_DE).some(function (a) { return (n === a || parte(n, a)) && (k = claves.filter(function (c) { return parte(limpio(c), LOGO_DE[a]); })[0]); });
+    return k && logos[k];
+  }
+  function ponerLogo(x) {
+    var u = buscarLogo(x.dataset.nombre), i;
+    if (!u) return;
+    i = crear('img'); i.alt = ''; i.src = u; x.replaceChildren(i); x.classList.add('con');
+  }
+  function logo(nombre) {
+    var x = crear('span', nombre.replace(/^(EL|LA|LOS|LAS) /i, '').split(/\s+/).slice(0, 2).map(function (p) { return p.charAt(0); }).join(''), 'logo');
+    x.dataset.nombre = nombre; x.setAttribute('aria-hidden', 'true');
+    if (!logos) try { logos = JSON.parse(localStorage.getItem('logosProveedores')) || {}; } catch (e) { logos = {}; }
+    ponerLogo(x);
+    if (!pedidos) { pedidos = true; pedirLogos(); }
+    return x;
+  }
+  function pedirLogos() {
+    try { if (Object.keys(logos).length && Date.now() - localStorage.getItem('logosHora') < 36e5) return; } catch (e) {}
+    pedir('logosProveedores', []).then(function (l) {
+      logos = l;
+      document.querySelectorAll('.logo').forEach(ponerLogo);
+      try { localStorage.setItem('logosProveedores', JSON.stringify(l)); localStorage.setItem('logosHora', Date.now()); } catch (e) {}   // sin lugar: se piden la próxima vez
+    }, function () {});   // sin conexión quedan los guardados o las iniciales
+  }
+
   // Pide el PIN si hace falta. abrir(fecha) devuelve una promesa que falla si el PIN está mal.
   function empezar(abrir) {
     var puerta = document.getElementById('puerta'), app = document.getElementById('app'), aviso = document.getElementById('puertaAviso'), campo = document.getElementById('pinEnc'), boton = puerta.querySelector('button');
@@ -119,6 +151,6 @@
     return function () { return f; };
   }
 
-  window.Encargado = { pedir: pedir, crear: crear, hoy: hoy, corto: corto, largo: largo, plata: plata, numero: numero, campoPlata: campoPlata, sinTildes: sinTildes, identificador: identificador, buscador: buscador, fotoMonto: fotoMonto, empezar: empezar, dias: dias };
+  window.Encargado = { pedir: pedir, crear: crear, hoy: hoy, corto: corto, largo: largo, plata: plata, numero: numero, campoPlata: campoPlata, sinTildes: sinTildes, identificador: identificador, buscador: buscador, fotoMonto: fotoMonto, logo: logo, empezar: empezar, dias: dias };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/palote-centro/sw.js');
 })();
