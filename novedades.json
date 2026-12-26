@@ -1,4 +1,7 @@
 [
+  { "v": 45,
+    "cambios": ["Stock y Horarios quedan cerrados por ahora"],
+    "encargado": ["Vos los podés abrir igual con tu PIN guardado", "Abajo de tus paneles podés sacar o cambiar el empleado guardado en este celular"] },
   { "v": 44,
     "cambios": ["Producción: en los videos de miga se arma el cuadrado entero con el doble de fetas y al final se corta al medio: salen 2 sanguches. Las fetas a cortar no cambian"],
     "encargado": [] },

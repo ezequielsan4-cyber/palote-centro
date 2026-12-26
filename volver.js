@@ -53,9 +53,11 @@
       '#pcAviso button.si{background:#5c0a2e;color:#fff}' +
       'body[data-p="pantallaPin"] main{min-height:calc(100dvh - 45px)!important}';
     document.head.appendChild(estilo);
-    var franco = document.createElement('script');
-    franco.src = '/palote-centro/franco.js';
-    document.head.appendChild(franco);
+    ['franco', 'bloqueo'].forEach(function (n) {
+      var s = document.createElement('script');
+      s.src = '/palote-centro/' + n + '.js';
+      document.head.appendChild(s);
+    });
 
     var barra = document.createElement('button');
     barra.id = 'pcBarra';

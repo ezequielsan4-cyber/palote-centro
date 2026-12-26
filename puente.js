@@ -36,6 +36,7 @@
   var empleados = [];
   function quienEntro(funcion, datos, r) {
     if (APP.clave !== 'tareas' || panel) return;
+    if (leer('palote_encargado') === '1' && (leer('palote_panel_tareas') || pinUnico())) return;   // el encargado entra a probar: no le cambia el nombre
     if (funcion === 'getConfig') { empleados = ((r && r.empleados) || []).map(function (e) { return e.nombre || e; }); return; }
     if (['verificarPin', 'saveProgress', 'enviarInforme', 'misInformes'].indexOf(funcion) < 0 || !r || r.ok === false) return;
     var valores = [];
