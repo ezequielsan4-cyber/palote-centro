@@ -23,11 +23,11 @@
   h1 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 700; }
   #fecha { margin: 6px 0 0; font-size: 16px; color: #ecd3de; min-height: 1.3em; }
   nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: auto 0; padding: 22px 0 14px; }
-  nav a { display: flex; flex-direction: column; min-height: 148px; padding: 16px 14px; border-radius: 18px; background: #fff; color: #2b0616; text-decoration: none; transition: transform .12s; }
+  nav a { display: flex; flex-direction: column; padding: 16px 14px; border-radius: 18px; background: #fff; color: #2b0616; text-decoration: none; transition: transform .12s; }
   nav a:active { transform: scale(.98); background: #f7edf1; }
   nav a:focus-visible, button:focus-visible { outline: 3px solid #ffd1e1; outline-offset: 3px; }
-  nav b { font-size: clamp(17px, 5.1vw, 21px); line-height: 1.2; margin-top: auto; padding-top: 12px; }
-  .sub { font-size: 14px; line-height: 1.3; color: #6b4a58; margin-top: 3px; min-height: 2.6em; }
+  nav b { font-size: clamp(17px, 5.1vw, 21px); line-height: 1.2; padding-top: 12px; }
+  .sub { font-size: 14px; line-height: 1.3; color: #6b4a58; margin-top: 3px; }
   .ico { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: #5c0a2e; }
   .stock .ico { background: #0a2f5c; } .tareas .ico { background: #1d6b45; } .venc .ico { background: #a34a06; } .prod .ico { background: #4b2e83; }
   nav .prod { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 14px; min-height: 0; }
@@ -42,6 +42,7 @@
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) { nav a { transition: none; } }
 </style>
+<link rel="stylesheet" href="iconos.css">
 </head>
 <body>
 <main>
@@ -53,23 +54,47 @@
   <!-- Para sumar otra app: copiar un <a> completo y cambiarle el link, el dibujo y los textos -->
   <nav aria-label="Apps">
     <a class="stock" href="/stock-palote/">
-      <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M8.5 13.5l2.4 2.4 4.6-5"/></svg></span>
-      <b>Stock</b><span class="sub">Contar y ver pedidos</span>
+      <span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true">
+        <g class="cae" style="--n:0"><rect x="10" y="36" width="21" height="18" rx="2.5" fill="#f6bd6a"/><path d="M18 36h5v7h-5z" fill="#c67a22"/></g>
+        <g class="cae" style="--n:1"><rect x="33" y="36" width="21" height="18" rx="2.500" fill="#eaa649"/><path d="M41 36h5v7h-5z" fill="#b56b18"/></g>
+        <g class="cae" style="--n:2"><rect x="21.500" y="16" width="21" height="18" rx="2.500" fill="#ffd08a"/><path d="M29.500 16h5v7h-5z" fill="#d0862c"/></g>
+        <g class="salta" style="--n:3.500"><circle cx="48" cy="17" r="9.500" fill="#2fc46f"/><path class="l" d="M43.500 17.300l3.200 3.200 5.800-6.300"/></g>
+      </svg></span>
+      <b>Stock</b><span class="sub">Contar</span>
     </a>
     <a class="recepcion" href="/recepcion-palote/">
-      <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8z"/><circle cx="7" cy="18" r="2" fill="#5c0a2e"/><circle cx="18" cy="18" r="2" fill="#5c0a2e"/></svg></span>
-      <b>Recepción</b><span class="sub">Boletas y faltantes</span>
+      <span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="piso" d="M-6 53.500h80" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.500" stroke-dasharray="8 6"/>
+        <g class="caja"><rect x="19" y="7" width="14" height="12" rx="2" fill="#ffd08a"/><path d="M24 7h4v5h-4z" fill="#d0862c"/></g>
+        <g class="camion"><rect x="7" y="22" width="32" height="25" rx="3" fill="#fff"/><path d="M13 30h20M13 36h13" stroke="#c42a66" stroke-width="3" stroke-linecap="round"/><path d="M41 29h8.500a3 3 0 0 1 2.500 1.300l5 7.200a3 3 0 0 1 .5 1.700V44a3 3 0 0 1-3 3H41z" fill="#ffc94d"/><path d="M45 33h4l3.800 5.500H45z" fill="#5c0a2e"/>
+          <g class="rueda"><circle cx="18" cy="48" r="6" fill="#2b0616"/><path d="M18 44v8M14 48h8" stroke="#fff" stroke-width="1.800"/></g><g class="rueda"><circle cx="47" cy="48" r="6" fill="#2b0616"/><path d="M47 44v8M43 48h8" stroke="#fff" stroke-width="1.800"/></g></g>
+      </svg></span>
+      <b>Recepción de Mercadería</b><span class="sub">Boletas</span>
     </a>
     <a class="tareas" href="/palote-centro/tareas/">
-      <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l1.5 1.5L7.5 4.5M3 13l1.5 1.5 3-3M3 20l1.5 1.5 3-3M11 6h10M11 13h10M11 20h10"/></svg></span>
+      <span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="11" y="10" width="42" height="46" rx="6" fill="#fff"/><rect x="23" y="6" width="18" height="9" rx="4" fill="#ffc94d"/>
+        <circle class="salta" style="--n:0" cx="21" cy="24" r="5" fill="#2fae6d"/><path class="l traza" pathLength="1" style="--n:0.6;stroke-width:2.400" d="M18.500 24.2l1.900 1.900 3.300-3.700"/><path class="l traza" pathLength="1" style="--n:1;stroke:#a9cdb8" d="M31 24h14"/>
+        <circle class="salta" style="--n:2" cx="21" cy="36" r="5" fill="#2fae6d"/><path class="l traza" pathLength="1" style="--n:2.6;stroke-width:2.400" d="M18.500 36.2l1.900 1.900 3.300-3.700"/><path class="l traza" pathLength="1" style="--n:3;stroke:#a9cdb8" d="M31 36h14"/>
+        <circle class="salta" style="--n:4" cx="21" cy="48" r="5" fill="#2fae6d"/><path class="l traza" pathLength="1" style="--n:4.6;stroke-width:2.400" d="M18.500 48.2l1.900 1.900 3.300-3.700"/><path class="l traza" pathLength="1" style="--n:5;stroke:#a9cdb8" d="M31 48h14"/>
+      </svg></span>
       <b>Tareas</b><span class="sub">Las del turno, con foto</span>
     </a>
     <a class="venc" href="/palote-centro/vencimientos/">
-      <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 2.5v4M16 2.5v4M12 13v3.2l2 1.3"/></svg></span>
+      <span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true">
+        <g class="suena"><rect x="9" y="12" width="40" height="40" rx="6" fill="#fff"/><path d="M9 24v-6a6 6 0 0 1 6-6h28a6 6 0 0 1 6 6v6z" fill="#d62828"/><path d="M19 8v8M39 8v8" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M17 31h5M27 31h5M37 31h5M17 39h5M27 39h3" stroke="#e0b49a" stroke-width="4" stroke-linecap="round"/></g>
+        <g class="late"><circle cx="47" cy="46" r="12" fill="#ffd23f" stroke="#7a2c04" stroke-width="2.500"/></g><path d="M47 46h5" stroke="#7a2c04" stroke-width="3" stroke-linecap="round"/><path class="aguja" d="M47 46v-7.500" stroke="#7a2c04" stroke-width="3" stroke-linecap="round"/>
+      </svg></span>
       <b>Vencimientos</b><span class="sub">Cargar lo que vence</span>
     </a>
     <a class="prod" href="/palote-centro/produccion/">
-      <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10a8.5 5.500 0 0 1 17 0zM3 13.500c1.500 1.500 3 1.500 4.500 0s3-1.500 4.500 0 3 1.500 4.500 0 3-1.500 4.500 0M4 17h16v1a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 18z"/></svg></span>
+      <span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="cae" style="--n:0" d="M11 46h42v2a7 7 0 0 1-7 7H18a7 7 0 0 1-7-7z" fill="#e79a3c"/>
+        <rect class="cae" style="--n:1" x="10" y="40" width="44" height="6" rx="3" fill="#f0788c"/>
+        <path class="cae" style="--n:2" d="M10 35h44l-9 6-7-4-8 5-8-5-6 3z" fill="#ffd23f"/>
+        <path class="cae" style="--n:3" d="M8 33c4-4 6 3 10 0s6 3 10 0 6 3 10 0 6 3 10 0 5 1 8 0v3H8z" fill="#4cc76a"/>
+        <g class="cae" style="--n:4"><path d="M11 30C11 17 20 11 32 11s21 6 21 19z" fill="#f4ae55"/><path d="M23 20l3-1M33 17h3M42 22l2 1.500M29 25h3" stroke="#fff3da" stroke-width="2.200" stroke-linecap="round"/></g>
+      </svg></span>
       <div><b>Producción</b><span class="sub">Sanguches: stock y balanza</span></div>
     </a>
   </nav>
