@@ -1,4 +1,7 @@
 [
+  { "v": 68,
+    "cambios": ["Stock: se abre solo a quien le toca contar ese día y muestra solo lo suyo. En cada turno cuenta una persona, un día el fiambrero y al otro el cajero"],
+    "encargado": ["Conteo de stock obligatorio desde el lunes 28 a las 7:00: quien tiene que contar no puede enviar su informe de Tareas hasta terminar. Lo podés habilitar vos con tu clave en ese mismo aviso"] },
   { "v": 67,
     "cambios": [],
     "encargado": ["Heladeras: se suma la de sánguches, que el fiambrero de la noche controla con foto junto con lácteos y fiambres"] },
