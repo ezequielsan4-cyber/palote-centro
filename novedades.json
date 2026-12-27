@@ -1,4 +1,7 @@
 [
+  { "v": 59,
+    "cambios": [],
+    "encargado": ["Ranking del equipo: quién cumple con las tareas y la producción, por semana o por mes, según el puesto y los turnos de cada uno", "Resumen del día: muestra qué tarea y qué foto faltó, de qué sector y de quién"] },
   { "v": 58,
     "cambios": ["Producción se abre solo para fiambrería y el refuerzo, según la planilla de Horarios"],
     "encargado": ["Tus paneles entran directo, sin el cuadro del PIN: sale lo último que viste y se actualiza solo", "Quien está en caja ve Producción con candado"] },
