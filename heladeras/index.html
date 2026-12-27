@@ -41,7 +41,7 @@
 (function () {
   var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); }, abierta = '', vuelta = 0;
   var LEER = 'https://script.google.com/macros/s/AKfycbykNsgRUDYXt5M4Bw-X0j9CjLofR3PIsxN_coDiJec_tK4oBUV7SzKaqi2DMw0sWm_WqA/exec';
-  var NOMBRE = { GASEOSAS: '🥤 Gaseosas', CERVEZA: '🍺 Cerveza', JUGOS: '🧃 Jugos', HELADOS: '🍦 Helados', LACTEOS: '🥛 Lácteos', FIAMBRES: '🧀 Fiambres' }, MOMENTO = { ANTES: 'al empezar', DURANTE: 'a mitad de turno', 'DESPUÉS': 'al terminar' };
+  var NOMBRE = { GASEOSAS: '🥤 Gaseosas', CERVEZA: '🍺 Cerveza', JUGOS: '🧃 Jugos', HELADOS: '🍦 Helados', LACTEOS: '🥛 Lácteos', SANGUCHES: '🥪 Sánguches', FIAMBRES: '🧀 Fiambres' }, MOMENTO = { ANTES: 'al empezar', DURANTE: 'a mitad de turno', 'DESPUÉS': 'al terminar' };
 
   function grados(n) { return n === null ? '?' : String(n.toFixed(1)).replace('.', ',').replace('-', '−') + '°'; }
   function dia(f, hoy) { return f === hoy ? 'hoy' : f === E.mover(hoy, -1) ? 'ayer' : 'el ' + E.corto(f).slice(0, 5); }
