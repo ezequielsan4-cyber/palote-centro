@@ -25,7 +25,7 @@
   .item { padding: 12px 14px; border-radius: 14px; background: var(--oscuro); margin-bottom: 8px; overflow-wrap: anywhere; }
   .item .arriba { display: flex; justify-content: space-between; align-items: start; gap: 10px; } .item .chip { flex: none; }
   .item small { display: block; margin-top: 2px; font-size: 14px; color: var(--suave); white-space: pre-line; }
-  .cuerpo ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; } .cuerpo li small { display: block; font-size: 13px; color: #6b4a58; } .cuerpo p { margin: 0; overflow-wrap: anywhere; } .cuerpo b { display: block; }
+  .cuerpo ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; } .cuerpo li { font-weight: 600; } .cuerpo li small { display: block; font-weight: 400; font-size: 14px; color: #4d2f3c; } .cuerpo p { margin: 0; overflow-wrap: anywhere; } .cuerpo b { display: block; }
   .ok { margin: 0; color: var(--suave); }
   #hora { margin: 18px 0 0; text-align: center; font-size: 14px; color: var(--suave); }
 </style>
@@ -46,6 +46,7 @@
   </div>
 </main>
 <script src="/palote-centro/encargado.js"></script>
+<script src="/palote-centro/resumen/faltantes.js"></script>
 <script>
 (function () {
   var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); }, fecha, vuelta = 0;
@@ -78,15 +79,15 @@
   function quien(p, l) { return p.quien && p.quien !== l.quien ? ' (la cargó ' + nombre(p.quien) + ')' : ''; }
 
   function persona(l, d) {
-    var x = crear('div', '', 'tarjeta'), hay = l.sinHacer.length || l.notas.length, cab = crear(hay ? 'button' : 'div', '', 'persona'), arriba = crear('span', '', 'arriba'), cuerpo;
+    var x = crear('div', '', 'tarjeta'), hay = l.sinHacer.length || l.fotosFaltan.length || l.notas.length, cab = crear(hay ? 'button' : 'div', '', 'persona'), arriba = crear('span', '', 'arriba'), cuerpo;
     arriba.append(crear('span', nombre(l.quien)), crear('small', PUESTO[l.puesto])); cab.append(arriba);
     function linea(r) { if (!r) return; var y = crear('span', '', 'linea'); y.append(crear('span', r[0]), crear('span', r[1])); cab.append(y); }
     linea(informe(l));
     if (l.nota) linea(['↪️', l.nota]);
     if (l.planeado && l.quien !== l.planeado) linea(['↪️', 'En la planilla de horarios figura ' + nombre(l.planeado)]);
     if (l.informe === 'ENVIADO') linea(l.sinHacer.length ? ['⚠️', l.sinHacer.length + ' de ' + cuantos(l.total, 'tarea', 'tareas') + ' sin hacer o a medias'] : ['✅', 'Marcó hechas las ' + l.total + ' tareas']);
-    else if (l.informe === 'BORRADOR') linea(['📝', (l.total - l.sinHacer.length) + ' de ' + l.total + ' tareas marcadas']);
-    if (l.fotos) linea(['📷', cuantos(l.fotos, 'foto faltante', 'fotos faltantes')]);
+    else if (l.empezado) linea(['📝', (l.total - l.sinHacer.length) + ' de ' + l.total + ' tareas marcadas']);
+    if (l.fotosFaltan.length) linea([l.momento === 'paso' || l.informe === 'ENVIADO' ? '📷' : '⏳', cuantos(l.fotosFaltan.length, 'foto', 'fotos') + ' de ' + l.totalFotos + ' sin sacar']);
     if (l.puesto === 'FIAMBRERIA') linea(produccion(l, d.equipo.avisoProduccion));
     x.append(cab);
     if (!hay) return x;
@@ -97,16 +98,9 @@
     });
     return x;
   }
-  function detalle(l) {
-    var c = crear('div', '', 'cuerpo'), ul = crear('ul');
-    if (l.sinHacer.length) {
-      c.append(crear('b', l.informe === 'BORRADOR' ? 'Falta marcar' : 'Sin hacer o a medias'));
-      l.sinHacer.forEach(function (t) { var li = crear('li', t.tarea); li.append(crear('small', t.sector + ' · ' + { 'A MEDIAS': 'a medias', 'NO HECHA': 'marcó que no la hizo', 'SIN MARCAR': 'sin marcar' }[t.estado])); ul.append(li); });
-      c.append(ul);
-    }
-    l.notas.forEach(function (n) { c.append(crear('p', '💬 ' + n.sector + ': ' + n.texto)); });
-    return c;
-  }
+  function detalle(l) { var c = crear('div', '', 'cuerpo'); window.faltantes(c, l, l.informe !== 'ENVIADO'); return c; }
+  // "Ana 3, Beto 1": de quién son, para poder hablarlo con cada uno
+  function deQuien(L, cosa) { var n = {}; L.forEach(function (l) { if (l[cosa].length) n[nombre(l.quien)] = (n[nombre(l.quien)] || 0) + l[cosa].length; }); return Object.keys(n).map(function (q) { return q + ' ' + n[q]; }).join(', '); }
 
   function vence(v) { return v.dias < -1 ? 'Venció hace ' + -v.dias + ' días' : v.dias === -1 ? 'Venció ayer' : v.dias === 0 ? 'Vence hoy' : v.dias === 1 ? 'Vence mañana' : 'Vence en ' + v.dias + ' días'; }
   function item(titulo, chip, clase, abajo) {
@@ -123,10 +117,12 @@
     s = seccion('equipo', 'Quién cargó y quién no'); partes.push(s);
     if (!falla(s, d.equipo)) {
       var L = d.equipo.lugares, no = L.filter(function (l) { return informe(l)[2]; }), prod = L.filter(function (l) { return l.puesto === 'FIAMBRERIA' && (produccion(l, d.equipo.avisoProduccion) || [])[2]; });
-      var tareas = L.filter(function (l) { return l.informe === 'ENVIADO'; }).reduce(function (n, l) { return n + l.sinHacer.length; }, 0), turno = '';
+      L.forEach(function (l) { l.fotosFaltan = l.fotosFaltan || []; });   // lo que el celular guardó antes de la v59 no trae las fotos
+      var listos = L.filter(function (l) { return l.empezado && (l.informe === 'ENVIADO' || l.momento === 'paso'); }), tareas = deQuien(listos, 'sinHacer'), fotos = deQuien(listos, 'fotosFaltan'), turno = '';
       if (no.length) aviso('❌', (no.length === 1 ? 'Falta 1 informe de tareas: ' : 'Faltan ' + no.length + ' informes de tareas: ') + no.map(function (l) { return nombre(l.quien); }).join(', '), 'equipo');
       if (prod.length) aviso('🥪', 'Producción sin cargar o sin terminar: ' + prod.map(function (l) { return SOL[l.turno].slice(SOL[l.turno].indexOf(' ') + 1).toLowerCase(); }).join(', '), 'equipo');
-      if (tareas) aviso('🧹', cuantos(tareas, 'tarea', 'tareas') + ' sin hacer o a medias', 'equipo');
+      if (tareas) aviso('🧹', 'Tareas sin hacer o a medias: ' + tareas, 'equipo');
+      if (fotos) aviso('📷', 'Fotos sin sacar: ' + fotos, 'equipo');
       if (L.every(function (l) { return !l.planeado; })) s.append(crear('p', 'No hay planilla de horarios para este día, así que no se sabe quién tenía que estar.', 'item'));
       if (d.equipo.avisoProduccion) s.append(crear('p', '❌ ' + d.equipo.avisoProduccion, 'item'));
       L.forEach(function (l) { var t = turnoDe(l, d); if (t !== turno) { turno = t; s.append(crear('div', t, 'turno')); } s.append(persona(l, d)); });
@@ -172,10 +168,9 @@
     $('hora').textContent = 'Datos de las ' + d.hora + '. Solo se mira: acá no se cambia nada.';
   }
 
-  function recargar() { cargar().catch(function (e) { $('estado').textContent = '❌ ' + e.message; $('todo').textContent = $('hora').textContent = ''; }); }
+  function recargar() { $('estado').textContent = 'Juntando los datos...'; cargar().catch(function (e) { $('estado').textContent = '❌ ' + e.message; $('todo').textContent = $('hora').textContent = ''; }); }
   function cargar() {
     var v = ++vuelta;
-    $('estado').textContent = 'Juntando los datos...';
     return E.pedir('verResumen', [fecha()]).then(function (d) { if (v !== vuelta) return; $('estado').textContent = ''; mostrar(d); }, function (e) { if (v === vuelta) throw e; });
   }
   fecha = E.dias(recargar, true);
