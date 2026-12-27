@@ -88,7 +88,7 @@
     if (l.planeado && l.quien !== l.planeado) linea(['↪️', 'En la planilla de horarios figura ' + nombre(l.planeado)]);
     if (l.informe === 'ENVIADO') linea(l.sinHacer.length ? ['⚠️', l.sinHacer.length + ' de ' + cuantos(l.total, 'tarea', 'tareas') + ' sin hacer o a medias'] : ['✅', 'Marcó hechas las ' + l.total + ' tareas']);
     else if (l.empezado) linea(['📝', (l.total - l.sinHacer.length) + ' de ' + l.total + ' tareas marcadas']);
-    if (l.fotosFaltan.length) linea([l.momento === 'paso' || l.informe === 'ENVIADO' ? '📷' : '⏳', cuantos(l.fotosFaltan.length, 'foto', 'fotos') + ' de ' + l.totalFotos + ' sin sacar']);
+    if (l.fotosFaltan.length) linea([l.momento === 'paso' || l.informe === 'ENVIADO' ? '📷' : '⏳', l.tresFotos ? 'Faltan fotos en ' + l.fotosFaltan.length + ' de ' + cuantos(l.totalFotos, 'punto', 'puntos') : cuantos(l.fotosFaltan.length, 'foto', 'fotos') + ' de ' + l.totalFotos + ' sin sacar']);
     if (l.puesto === 'FIAMBRERIA') linea(produccion(l, d.equipo.avisoProduccion));
     x.append(cab);
     if (!hay) return x;
@@ -123,7 +123,7 @@
       if (no.length) aviso('❌', (no.length === 1 ? 'Falta 1 informe de tareas: ' : 'Faltan ' + no.length + ' informes de tareas: ') + no.map(function (l) { return nombre(l.quien); }).join(', '), 'equipo');
       if (prod.length) aviso('🥪', 'Producción sin cargar o sin terminar: ' + prod.map(function (l) { return SOL[l.turno].slice(SOL[l.turno].indexOf(' ') + 1).toLowerCase(); }).join(', '), 'equipo');
       if (tareas) aviso('🧹', 'Tareas sin hacer o a medias: ' + tareas, 'equipo');
-      if (fotos) aviso('📷', 'Fotos sin sacar: ' + fotos, 'equipo');
+      if (fotos) aviso('📷', 'Puntos con fotos sin sacar: ' + fotos, 'equipo');
       if (L.every(function (l) { return !l.planeado; })) s.append(crear('p', 'No hay planilla de horarios para este día, así que no se sabe quién tenía que estar.', 'item'));
       if (d.equipo.avisoProduccion) s.append(crear('p', '❌ ' + d.equipo.avisoProduccion, 'item'));
       L.forEach(function (l) { var t = turnoDe(l, d); if (t !== turno) { turno = t; s.append(crear('div', t, 'turno')); } s.append(persona(l, d)); });

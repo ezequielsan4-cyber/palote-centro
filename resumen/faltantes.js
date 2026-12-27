@@ -12,7 +12,7 @@
   // l: { sinHacer, fotosFaltan, notas }
   window.faltantes = function (caja, l, borrador) {
     if (l.sinHacer.length) caja.append(lista(borrador ? '🧹 Tareas sin marcar' : '🧹 Tareas sin hacer o a medias', l.sinHacer, function (t) { return t.tarea + ' · ' + COMO[t.estado]; }));
-    if (l.fotosFaltan.length) caja.append(lista('📷 Fotos que faltaron', l.fotosFaltan, function (f) { return f.foto; }));
+    if (l.fotosFaltan.length) caja.append(lista('📷 Fotos que faltaron', l.fotosFaltan, function (f) { return f.foto + (!f.faltan || !f.faltan.length ? '' : f.faltan.length === 3 ? ': no sacó ninguna de las tres' : ': faltó ' + f.faltan.join(' y ')); }));
     l.notas.forEach(function (n) { caja.append(crear('p', '💬 Dejó escrito en ' + n.sector + ': ' + n.texto)); });
   };
 })();
