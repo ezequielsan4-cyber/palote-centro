@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sin venta</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  .saldo b { font-size: 36px; } .saldo p { margin: 4px 0 0; }
+  .alerta { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: #ffc94d; color: #2b0616; font-weight: 600; }
+  #grupos { display: grid; gap: 6px; margin: 0 0 14px; }
+  #grupos button { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; min-height: 52px; padding: 8px 14px; border: 2px solid transparent; border-radius: 14px; background: var(--oscuro); color: #fff; text-align: left; }
+  #grupos button[aria-pressed=true] { background: #fff; color: #2b0616; }
+  #grupos b { line-height: 1.25; } #grupos span { font-weight: 700; white-space: nowrap; } #grupos small { grid-column: 1 / -1; font-size: 14px; color: var(--suave); } #grupos [aria-pressed=true] small { color: #4d2f3c; }
+  #explica { margin: 0 0 12px; } #explica:empty { display: none; }
+  .solapas { margin-bottom: 12px; }
+  .renglon { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: start; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid #eadbe0; background: none; color: #2b0616; text-align: left; }
+  .renglon b { overflow-wrap: anywhere; line-height: 1.25; } .renglon .plata { font-weight: 700; white-space: nowrap; text-align: right; } .renglon small { grid-column: 1 / -1; font-size: 14px; color: #4d2f3c; }
+  .mas { padding: 4px 0 14px; border-bottom: 1px solid #eadbe0; } .mas p { margin: 0 0 10px; font-size: 15px; }
+  #lista > .hoja { padding: 2px 16px 12px; } .hoja .claro { width: 100%; margin-top: 12px; }
+  #reglas { margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--oscuro); } #reglas summary { min-height: 28px; font-weight: 700; cursor: pointer; } #reglas ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; }
+  #hora { margin: 18px 0 0; text-align: center; font-size: 14px; color: var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <h1>🐌 Sin venta</h1>
+  <form id="puerta" class="hoja" autocomplete="off">
+    <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
+    <button class="principal">Entrar</button>
+    <p id="puertaAviso" class="aviso" role="status"></p>
+  </form>
+  <div id="app" hidden>
+    <div id="avisos"></div>
+    <section class="saldo"><small>Plata parada, a costo sin IVA</small><b id="total"></b><p id="cuantos"></p><p><small id="aprox"></small></p></section>
+    <div id="grupos" role="group" aria-label="Qué ver"></div>
+    <p id="explica"></p>
+    <div class="solapas" role="group" aria-label="Cómo ordenar"><button id="porPlata" type="button" aria-pressed="true">Por plata</button><button id="porProveedor" type="button" aria-pressed="false">Por proveedor</button></div>
+    <p id="estado" role="status"></p>
+    <div id="lista"></div>
+    <details id="reglas"><summary>Cómo se calcula</summary><ul>
+      <li>Compara el stock de XRP con lo vendido, cada vez que guardás TODOS.xls y VENTAS.xls en Drive.</li>
+      <li>XRP no dice qué día fue la última venta. "Desde el 16/12" es el último día en que se vio que se vendía. "Por lo menos desde" quiere decir que nunca se lo vio venderse: puede hacer más.</li>
+      <li>Si el stock subió en los últimos 14 días, va a "Entró hace poco". Puede ser una entrega o un ajuste de stock.</li>
+      <li>La plata es el stock por el último costo de XRP, sin IVA. Con ≈ es aproximada: XRP no trae ese costo en estos listados y se calcula con el precio de venta y el margen de ese proveedor.</li>
+      <li>Si en el estante no está esa cantidad, el que está mal es el stock.</li>
+    </ul></details>
+    <p id="hora"></p>
+  </div>
+</main>
+<script src="/palote-centro/encargado.js"></script>
+<script>
+(function () {
+  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); }, datos = null, grupo = 'PARADO', proveedor = false, todos = false, abierto = 0, cajas = {};
+  var GRUPOS = [
+    ['PARADO', 'Parado: 3 semanas o más', 'Para liquidar o no volver a pedir'],
+    ['FRENADO', 'De 1 a 3 semanas sin venta', 'Para mirar antes del próximo pedido'],
+    ['NUEVO', 'Entró hace poco', 'Todavía no se vendió, pero el stock subió en los últimos 14 días'],
+    ['CAJA', 'Cargado por caja, para revisar', 'No suma: puede estar vendiéndose suelto'],
+    ['USO', 'No es para vender', 'No suma: bandejas, bolsas y otros insumos']
+  ];
+  var EXPLICA = {
+    CAJA: 'XRP los tiene por caja o pack. Muchos se venden sueltos con otro código y por eso acá figuran sin ventas, con cajas que ya se abrieron. Conviene corregir ese stock en XRP.',
+    USO: 'Se separan por el nombre. Si alguno es para vender, tocalo y pasalo a la lista.'
+  };
+
+  function plata(n) { return E.plata(Math.round(n)); }
+  function cuantos(n) { return n + (n === 1 ? ' producto' : ' productos'); }
+  function dia(f) { return E.corto(f).slice(0, 5); }
+  function son(q) { return datos.items.filter(function (i) { return i.que === q; }); }
+  function suma(l) { return l.reduce(function (t, i) { return t + i.plata; }, 0); }
+  function cantidad(i) { return i.stock % 1 ? i.stock.toLocaleString('es-AR', { maximumFractionDigits: 3 }) + ' kg' : i.stock.toLocaleString('es-AR') + (i.que === 'CAJA' ? i.stock === 1 ? ' caja' : ' cajas' : i.stock === 1 ? ' unidad' : ' unidades'); }
+
+  function mostrar(d) {
+    datos = d;
+    var parado = son('PARADO');
+    var aprox = suma(parado.filter(function (i) { return i.aprox; }));
+    $('total').textContent = (aprox ? '≈ ' : '') + plata(suma(parado));
+    $('cuantos').textContent = cuantos(parado.length) + ' con stock que no ' + (parado.length === 1 ? 'sale' : 'salen') + ' hace 3 semanas o más.';
+    $('aprox').textContent = aprox ? plata(aprox) + ' es aproximado: son productos sin costo en los listados de XRP, calculados con el precio de venta y el margen de su proveedor.' : '';
+    $('avisos').replaceChildren.apply($('avisos'), [
+      d.error && '⚠️ No pude usar los últimos archivos de XRP: ' + d.error,
+      d.atraso > 3 && '⏳ Las ventas llegan hasta el ' + dia(d.ventas) + '. Guardá TODOS.xls y VENTAS.xls para verlo al día.',
+      d.hueco && '⚠️ ' + d.hueco
+    ].filter(Boolean).map(function (t) { return crear('p', t, 'alerta'); }));
+    $('grupos').replaceChildren.apply($('grupos'), GRUPOS.map(function (g) {
+      var l = son(g[0]), b = crear('button'), suman = g[0] !== 'CAJA' && g[0] !== 'USO';
+      b.type = 'button'; b.setAttribute('aria-pressed', String(g[0] === grupo));
+      b.append(crear('b', g[1]), crear('span', suman ? plata(suma(l)) : String(l.length)), crear('small', (suman ? cuantos(l.length) + '. ' : '') + g[2]));
+      b.addEventListener('click', function () { grupo = g[0]; todos = false; abierto = 0; cajas = {}; mostrar(datos); });
+      return b;
+    }));
+    $('explica').textContent = EXPLICA[grupo] || '';
+    listar();
+    $('hora').textContent = 'Ventas hasta el ' + dia(d.ventas) + ' y stock del ' + dia(d.stock) + '. Esto lo ves solo vos.';
+  }
+
+  function listar() {
+    var l = son(grupo), x, corte = todos ? l.length : 30;
+    $('porPlata').setAttribute('aria-pressed', String(!proveedor)); $('porProveedor').setAttribute('aria-pressed', String(proveedor));
+    if (!l.length) { $('lista').replaceChildren(crear('p', 'No hay ninguno.', 'vacio')); return; }
+    if (proveedor) { $('lista').replaceChildren.apply($('lista'), porProveedor(l)); return; }
+    x = crear('div', '', 'hoja');
+    l.slice(0, corte).forEach(function (i) { renglon(x, i, true); });
+    if (l.length > corte) x.append(boton('Ver los ' + l.length, function () { todos = true; listar(); }));
+    $('lista').replaceChildren(x);
+  }
+
+  function porProveedor(l) {
+    var de = {};
+    l.forEach(function (i) { var n = i.proveedor || 'Sin proveedor cargado'; (de[n] = de[n] || []).push(i); });
+    return Object.keys(de).sort(function (a, b) { return suma(de[b]) - suma(de[a]); }).map(function (n) {
+      var x = crear('div', '', 'tarjeta'), cab = crear('button', '', 'cabeza'), info = crear('span'), cuerpo;
+      cab.type = 'button'; info.append(crear('b', n), crear('small', cuantos(de[n].length)));
+      cab.append(E.logo(n), info, crear('span', plata(suma(de[n])), 'total')); x.append(cab);
+      function abrir(si) {
+        if (cuerpo) { cuerpo.remove(); cuerpo = null; }
+        if (si) { cuerpo = crear('div', '', 'cuerpo'); cuerpo.style.display = 'block'; de[n].forEach(function (i) { renglon(cuerpo, i, false); }); x.append(cuerpo); }
+        cajas[n] = si; cab.setAttribute('aria-expanded', String(si));
+      }
+      cab.addEventListener('click', function () { abrir(!cuerpo); });
+      abrir(!!cajas[n]);
+      return x;
+    });
+  }
+
+  function renglon(donde, i, conProveedor) {
+    var b = crear('button', '', 'renglon'), mas;
+    b.type = 'button';
+    b.append(crear('b', i.producto), crear('span', i.costo ? (i.aprox ? '≈ ' : '') + plata(i.plata) : 'Sin costo', 'plata'),
+      crear('small', cantidad(i) + (conProveedor && i.proveedor ? ' · ' + i.proveedor : '')),
+      crear('small', (i.vendio ? 'Sin ventas desde el ' : 'Sin ventas, por lo menos desde el ') + dia(i.desde) + (i.entro ? '. El stock subió el ' + dia(i.entro) + ' o unos días antes' : '')));
+    function abrir(si) {
+      if (mas) { mas.remove(); mas = null; }
+      if (si) { mas = detalle(i); b.after(mas); }
+      b.setAttribute('aria-expanded', String(si));
+    }
+    b.addEventListener('click', function () { var si = !mas; abierto = si ? i.cod : 0; abrir(si); });
+    donde.append(b);
+    abrir(abierto === i.cod);
+  }
+
+  function detalle(i) {
+    var x = crear('div', '', 'mas'), interno = i.que === 'USO', aviso = crear('p', '', 'aviso'), g;
+    x.append(crear('p', 'Código ' + i.cod + (i.costo ? '. Cuesta ' + (i.aprox ? 'cerca de ' : '') + E.plata(i.aprox ? Math.round(i.costo) : i.costo) + (i.stock % 1 ? ' el kilo' : ' cada uno') + ', sin IVA.' : '. XRP no tiene el costo.')));
+    g = boton(interno ? 'Es para vender: pasarlo a la lista' : 'No es para vender: sacarlo de la cuenta', function () {
+      g.disabled = true; aviso.className = 'aviso'; aviso.textContent = 'Guardando...';
+      E.pedir('usoSinVenta', [i.cod, !interno]).then(function (d) { abierto = 0; mostrar(d); }, function (e) { g.disabled = false; aviso.className = 'aviso mal'; aviso.textContent = '❌ ' + e.message; });
+    });
+    x.append(g, aviso);
+    return x;
+  }
+  function boton(t, hacer) { var b = crear('button', t, 'claro'); b.type = 'button'; b.addEventListener('click', hacer); return b; }
+
+  $('porPlata').addEventListener('click', function () { proveedor = false; listar(); });
+  $('porProveedor').addEventListener('click', function () { proveedor = true; listar(); });
+  function cargar() {
+    $('estado').textContent = 'Buscando los datos...';
+    return E.pedir('verSinVenta', []).then(function (d) { $('estado').textContent = ''; mostrar(d); });
+  }
+  E.empezar(cargar);
+})();
+</script>
+</body>
+</html>
