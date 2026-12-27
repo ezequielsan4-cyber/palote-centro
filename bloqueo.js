@@ -2,7 +2,7 @@
 // Para habilitar una, sacarla de CERRADAS (vacía = {} abre todas) y publicar. El encargado con su clave guardada entra igual.
 // Lo cargan el inicio y volver.js. No borra nada: los conteos sin subir quedan en el celular.
 (function () {
-  var CERRADAS = { '/stock-palote/': 'Stock', '/palote-centro/horarios/': 'Horarios' };
+  var CERRADAS = { '/stock-palote/': 'Stock' };
 
   function leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function esEncargado() { return leer('palote_encargado') === '1' && !!(leer('palote_panel_tareas') || leer('pinVenc')); }
