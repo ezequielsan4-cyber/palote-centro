@@ -24,6 +24,7 @@
   .nota2 { margin: 8px 0 0; font-size: 14px; color: var(--suave); }
   .cabeza { grid-template-columns: 1fr auto; padding-left: 14px; }
   .cuerpo form { display: grid; gap: 8px; } .cuerpo form + form { padding-top: 12px; border-top: 1px solid #eadbe0; }
+  .lleg { padding: 10px 14px; border-radius: 14px; background: var(--oscuro); } .lleg div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.18); } .lleg div:first-child { border: 0; } .lleg small { display: block; font-size: 14px; color: var(--suave); } .lleg b { text-align: right; white-space: nowrap; } .ojo { margin: 0 0 8px; padding: 12px 14px; border-radius: 14px; background: #ffc94d; color: #3b2600; }
   .cuerpo .dos { grid-template-columns: 1fr 1fr; }
 </style>
 </head>
@@ -43,7 +44,9 @@
     <div id="uso"></div>
     <h2>Cuánto queda</h2>
     <div id="lista"></div>
-    <p class="nota2">Lo que queda se descuenta solo con lo que cargan los fiambreros en Producción.</p>
+    <h2>Lo que llegó</h2>
+    <div id="llego"></div>
+    <p class="nota2">Lo que queda se descuenta solo con lo que cargan los fiambreros en Producción, y se suma solo con las boletas de Recepción.</p>
   </div>
 </main>
 <script src="/palote-centro/encargado.js"></script>
@@ -54,19 +57,20 @@
   function lunesDe(f) { return E.mover(f, -((new Date(f + 'T12:00:00Z').getUTCDay() + 6) % 7)); }
   var lunes = lunesDe(E.hoy());
 
-  function num(n) { return n.toLocaleString('es-AR', { maximumFractionDigits: 1 }); }
+  function num(n) { return n.toLocaleString('es-AR', { maximumFractionDigits: 2 }); }
   function cuantos(n, uno, varios) { return num(n) + ' ' + (n === 1 ? uno : varios); }
-  function unidad(i) { return /miga/.test(i.nombre) ? 'fetas' : 'unidades'; }
+  function unidad(i) { return i.kg ? 'kg' : /miga/.test(i.nombre) ? 'fetas' : 'unidades'; }
   function pedido(i) { return !i.sugerido ? 'Pedir' : i.paquete > 1 ? cuantos(i.sugerido / i.paquete, 'paquete', 'paquetes') + ' de ' + num(i.paquete) : cuantos(i.sugerido, unidad(i).replace(/es$|s$/, ''), unidad(i)); }
+  function cuando(r) { return E.corto(r.slice(0, 10)).slice(0, 5); }
   function alcanza(i) { return i.queda <= 0 ? 'No queda' : i.alcanza === null ? '' : i.alcanza === 0 ? 'No alcanza para un día' : 'Alcanza para ' + cuantos(i.alcanza, 'día', 'días'); }
 
-  function mostrar(d) { datos = d; pintarPedir(); pintarUso(); pintarLista(); }
+  function mostrar(d) { datos = d; pintarPedir(); pintarUso(); pintarLista(); pintarLlego(); }
 
   function pintarPedir() {
     var l = datos.insumos.filter(function (i) { return i.pedir; }), sin = datos.insumos.filter(function (i) { return i.queda === null; }).length, caja = $('pedir'), ul = crear('ul');
     caja.replaceChildren(crear('h2', l.length ? 'Hay que pedir' : sin === datos.insumos.length ? 'Falta cargar cuánto hay' : 'Nada para pedir'));
     if (!l.length) { caja.append(crear('p', sin === datos.insumos.length ? 'Contá una vez las bandejas y los panes, y cargalos abajo en "Cuánto queda". Desde ahí se descuenta solo y te avisa cuando quede poco.' : '✅ Lo que está contado alcanza.' + (sin ? ' Falta contar ' + cuantos(sin, 'insumo', 'insumos') + '.' : ''))); return; }
-    l.forEach(function (i) { var li = crear('li'), s = crear('span', i.nombre); s.append(crear('small', (i.queda > 0 ? 'Quedan ' + num(i.queda) + '. ' : '') + alcanza(i))); li.append(s, crear('b', pedido(i))); ul.append(li); });
+    l.forEach(function (i) { var li = crear('li'), s = crear('span', i.nombre); s.append(crear('small', (i.queda > 0 ? 'Quedan ' + num(i.queda) + (i.kg ? ' kg' : '') + '. ' : '') + alcanza(i))); li.append(s, crear('b', pedido(i))); ul.append(li); });
     var b = crear('button', 'Copiar la lista', 'principal'); b.type = 'button';
     b.addEventListener('click', function () {
       navigator.clipboard.writeText('Pedido de insumos:\n' + l.map(function (i) { return '• ' + i.nombre + (i.sugerido ? ': ' + pedido(i) : ''); }).join('\n')).then(function () { b.textContent = '✅ Copiada'; }, function () { b.textContent = 'No se pudo copiar'; })
@@ -98,8 +102,8 @@
   function pintarLista() {
     $('lista').replaceChildren.apply($('lista'), datos.insumos.map(function (i) {
       var x = crear('div', '', 'tarjeta'), cab = crear('button', '', 'cabeza'), izq = crear('span'), der = crear('span', '', 'total');
-      izq.append(crear('b', i.nombre), crear('small', 'Se usan ' + num(i.promedio) + ' por día' + (i.queda === null || !alcanza(i) ? '' : '. ' + alcanza(i))));
-      if (i.queda === null) der.append(crear('span', 'SIN CONTAR', 'chip')); else { der.append(crear('span', num(Math.max(0, i.queda)))); if (i.pedir) { der.append(crear('br'), crear('span', 'PEDIR', 'chip HOY')); } }
+      izq.append(crear('b', i.nombre), crear('small', 'Se usan ' + num(i.promedio) + (i.kg ? ' kg' : '') + ' por día' + (i.queda === null || !alcanza(i) ? '' : '. ' + alcanza(i))));
+      if (i.queda === null) der.append(crear('span', 'SIN CONTAR', 'chip')); else { der.append(crear('span', num(Math.max(0, i.queda)) + (i.kg ? ' kg' : ''))); if (i.pedir) { der.append(crear('br'), crear('span', 'PEDIR', 'chip HOY')); } }
       cab.type = 'button'; cab.append(izq, der); cab.setAttribute('aria-expanded', String(abierto === i.nombre));
       cab.addEventListener('click', function () { abierto = abierto === i.nombre ? '' : i.nombre; pintarLista(); });
       x.append(cab); if (abierto === i.nombre) x.append(detalle(i));
@@ -107,26 +111,39 @@
     }));
   }
 
-  function campo(texto, valor) { var l = crear('label', texto), c = crear('input'); c.type = 'text'; c.inputMode = 'numeric'; c.maxLength = 7; c.autocomplete = 'off'; c.required = true; c.value = valor; l.append(c); return { caja: l, valor: function () { var t = c.value.replace(/[.\s]/g, ''); return /^\d+$/.test(t) ? Number(t) : NaN; } }; }
+  function pintarLlego() {
+    var c = $('llego'), caja = crear('div', '', 'lleg');
+    c.replaceChildren();
+    if (datos.avisoRecepcion) c.append(crear('p', '⚠️ No pude leer las boletas de Recepción, así que falta sumar lo que llegó: ' + datos.avisoRecepcion, 'ojo'));
+    datos.sinLeer.forEach(function (b) { c.append(crear('p', '⚠️ En la boleta de ' + b.prov + ' del ' + cuando(b.real) + ' no encontré ' + (/GIL/.test(b.prov) ? 'el pan sanguchero' : 'pebetes ni miga') + '. Si llegó, sumalo a mano arriba.', 'ojo')); });
+    datos.llegadas.forEach(function (l) {
+      var i = datos.insumos.filter(function (x) { return x.nombre === l.insumo; })[0], f = crear('div'), s = crear('span', l.insumo);
+      s.append(crear('small', cuando(l.real) + ' · ' + l.prov + ' · la boleta dice ' + num(l.bultos) + ' ' + l.dice)); f.append(s, crear('b', '+' + num(l.cantidad) + (i.kg ? ' kg' : ''))); caja.append(f);
+    });
+    if (!datos.llegadas.length) caja.append(crear('div', 'Todavía no llegó nada con boleta.'));
+    c.append(caja);
+  }
+
+  function campo(texto, valor, kg) { var l = crear('label', texto), c = crear('input'); c.type = 'text'; c.inputMode = kg ? 'decimal' : 'numeric'; c.maxLength = 7; c.autocomplete = 'off'; c.required = true; c.value = valor; l.append(c); return { caja: l, valor: function () { var t = c.value.trim(); if (kg) return /^\d+([.,]\d{1,3})?$/.test(t) ? Number(t.replace(',', '.')) : NaN; t = t.replace(/[.\s]/g, ''); return /^\d+$/.test(t) ? Number(t) : NaN; } }; }
   function detalle(i) {
     var c = crear('div', '', 'cuerpo'), u = unidad(i);
     // Un formulario de cantidad: en unidades sueltas o en paquetes
     function cantidad(tipo, texto, boton) {
-      var f = crear('form'), n = campo(texto, ''), s = null, b = crear('button', boton, tipo === 'CONTEO' && i.queda !== null ? 'claro' : 'principal'), a = crear('p', '', 'aviso');
+      var f = crear('form'), n = campo(texto, '', i.kg), s = null, b = crear('button', boton, tipo === 'CONTEO' && i.queda !== null ? 'claro' : 'principal'), a = crear('p', '', 'aviso');
       a.setAttribute('role', 'status');
       if (i.paquete > 1) { var d = crear('div', '', 'dos'), l = crear('label', 'En'); s = crear('select'); s.append(new Option('paq. de ' + num(i.paquete), i.paquete), new Option(u, 1)); l.append(s); d.append(n.caja, l); f.append(d); } else f.append(n.caja);
       f.append(b, a);
       f.addEventListener('submit', function (e) {
         e.preventDefault();
         var v = n.valor() * (s ? Number(s.value) : 1), o = { tipo: tipo, insumo: i.nombre, cantidad: v };
-        if (!(v >= 0)) { a.textContent = '❌ Escribí un número entero.'; a.classList.add('mal'); return; }
+        if (!(v >= 0)) { a.textContent = '❌ ' + (i.kg ? 'Escribí los kilos, por ejemplo 2,5.' : 'Escribí un número entero.'); a.classList.add('mal'); return; }
         o.id = id({ t: tipo, i: i.nombre, c: v }); mandar(o, b, a);
       });
       return f;
     }
-    if (i.conteo) c.append(crear('p', 'Último conteo: ' + E.corto(i.conteo.slice(0, 10)).slice(0, 5) + ' a las ' + i.conteo.slice(11) + '.' + (i.queda < 0 ? ' La cuenta da ' + num(i.queda) + ': falta cargar algo que llegó o volver a contar.' : ''), 'nota'));
-    if (i.queda !== null) c.append(cantidad('LLEGO', 'Llegaron', 'Sumar lo que llegó'));
-    c.append(cantidad('CONTEO', 'Conté y hay' + (u === 'fetas' ? ' (en fetas)' : ''), i.queda === null ? 'Guardar' : 'Corregir con este conteo'));
+    if (i.conteo) c.append(crear('p', 'Último conteo: ' + E.corto(i.conteo.slice(0, 10)).slice(0, 5) + ' a las ' + i.conteo.slice(11) + '.' + (i.porBoleta ? ' Desde ahí llegaron ' + num(i.porBoleta) + (i.kg ? ' kg' : '') + ' con boleta.' : '') + (i.queda < 0 ? ' La cuenta da ' + num(i.queda) + ': falta cargar algo que llegó o volver a contar.' : ''), 'nota'));
+    if (i.queda !== null) c.append(cantidad('LLEGO', i.conBoleta ? 'Llegó sin boleta en Recepción' : 'Llegaron' + (i.kg ? ' (kg)' : ''), 'Sumar lo que llegó'));
+    c.append(cantidad('CONTEO', 'Conté y hay' + (u === 'unidades' ? '' : ' (en ' + u + ')'), i.queda === null ? 'Guardar' : 'Corregir con este conteo'));
     var f = crear('form'), d = crear('div', '', 'dos'), p = campo('Vienen de a', i.paquete), q = campo('Avisar con (días)', i.dias), b = crear('button', 'Guardar estos datos', 'claro'), a = crear('p', '', 'aviso');
     a.setAttribute('role', 'status'); d.append(p.caja, q.caja); f.append(d, b, a);
     f.addEventListener('submit', function (e) { e.preventDefault(); mandar({ tipo: 'AJUSTE', insumo: i.nombre, paquete: p.valor(), dias: q.valor() }, b, a); });
