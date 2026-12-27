@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Insumos por pedir</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  .pedir { padding: 14px 16px; border-radius: 16px; background: #fff; color: #2b0616; }
+  .pedir h2 { margin: 0 0 6px; } .pedir p { margin: 0; }
+  .pedir ul { margin: 0 0 12px; padding: 0; list-style: none; }
+  .pedir li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; border-top: 1px solid #eadbe0; }
+  .pedir li small { display: block; font-size: 14px; color: #6b4a58; } .pedir li > b { text-align: right; } 
+  #semana { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; align-items: center; margin-bottom: 8px; text-align: center; font-weight: 700; }
+  #semana button { min-height: 48px; border: 0; border-radius: 12px; background: var(--oscuro); color: #fff; font-size: 24px; } #semana button:disabled { opacity: .35; }
+  table { width: 100%; border-collapse: collapse; border-radius: 14px; overflow: hidden; background: #fff; color: #2b0616; font-variant-numeric: tabular-nums; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid #eadbe0; text-align: right; } th:first-child, td:first-child { text-align: left; font-weight: 600; }
+  thead th { background: #f3d9de; font-size: 14px; line-height: 1.2; } thead small { display: block; font-weight: 400; }
+  tbody tr.hoy { background: #fdf3f5; } tfoot td { border: 0; background: #f3d9de; font-weight: 700; } td.no { color: #6b4a58; font-weight: 400; }
+  .nota2 { margin: 8px 0 0; font-size: 14px; color: var(--suave); }
+  .cabeza { grid-template-columns: 1fr auto; padding-left: 14px; }
+  .cuerpo form { display: grid; gap: 8px; } .cuerpo form + form { padding-top: 12px; border-top: 1px solid #eadbe0; }
+  .cuerpo .dos { grid-template-columns: 1fr 1fr; }
+</style>
+</head>
+<body>
+<main>
+  <h1>📦 Insumos por pedir</h1>
+  <form id="puerta" class="hoja" autocomplete="off">
+    <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
+    <button class="principal">Entrar</button>
+    <p id="puertaAviso" class="aviso" role="status"></p>
+  </form>
+  <div id="app" hidden>
+    <p id="estado" role="status"></p>
+    <div id="pedir" class="pedir"></div>
+    <h2>Bandejas usadas</h2>
+    <div id="semana"><button id="antes" type="button" aria-label="Semana anterior">‹</button><span id="titulo"></span><button id="despues" type="button" aria-label="Semana siguiente">›</button></div>
+    <div id="uso"></div>
+    <h2>Cuánto queda</h2>
+    <div id="lista"></div>
+    <p class="nota2">Lo que queda se descuenta solo con lo que cargan los fiambreros en Producción.</p>
+  </div>
+</main>
+<script src="/palote-centro/encargado.js"></script>
+<script>
+(function () {
+  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); }, datos, abierto = '', vuelta = 0, id = E.identificador();
+  var DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'], LARGA = 'Bandeja 615 (larga)', CORTA = 'Bandeja 618 (corta)';
+  function lunesDe(f) { return E.mover(f, -((new Date(f + 'T12:00:00Z').getUTCDay() + 6) % 7)); }
+  var lunes = lunesDe(E.hoy());
+
+  function num(n) { return n.toLocaleString('es-AR', { maximumFractionDigits: 1 }); }
+  function cuantos(n, uno, varios) { return num(n) + ' ' + (n === 1 ? uno : varios); }
+  function unidad(i) { return /miga/.test(i.nombre) ? 'fetas' : 'unidades'; }
+  function pedido(i) { return !i.sugerido ? 'Pedir' : i.paquete > 1 ? cuantos(i.sugerido / i.paquete, 'paquete', 'paquetes') + ' de ' + num(i.paquete) : cuantos(i.sugerido, unidad(i).replace(/es$|s$/, ''), unidad(i)); }
+  function alcanza(i) { return i.queda <= 0 ? 'No queda' : i.alcanza === null ? '' : i.alcanza === 0 ? 'No alcanza para un día' : 'Alcanza para ' + cuantos(i.alcanza, 'día', 'días'); }
+
+  function mostrar(d) { datos = d; pintarPedir(); pintarUso(); pintarLista(); }
+
+  function pintarPedir() {
+    var l = datos.insumos.filter(function (i) { return i.pedir; }), sin = datos.insumos.filter(function (i) { return i.queda === null; }).length, caja = $('pedir'), ul = crear('ul');
+    caja.replaceChildren(crear('h2', l.length ? 'Hay que pedir' : sin === datos.insumos.length ? 'Falta cargar cuánto hay' : 'Nada para pedir'));
+    if (!l.length) { caja.append(crear('p', sin === datos.insumos.length ? 'Contá una vez las bandejas y los panes, y cargalos abajo en "Cuánto queda". Desde ahí se descuenta solo y te avisa cuando quede poco.' : '✅ Lo que está contado alcanza.' + (sin ? ' Falta contar ' + cuantos(sin, 'insumo', 'insumos') + '.' : ''))); return; }
+    l.forEach(function (i) { var li = crear('li'), s = crear('span', i.nombre); s.append(crear('small', (i.queda > 0 ? 'Quedan ' + num(i.queda) + '. ' : '') + alcanza(i))); li.append(s, crear('b', pedido(i))); ul.append(li); });
+    var b = crear('button', 'Copiar la lista', 'principal'); b.type = 'button';
+    b.addEventListener('click', function () {
+      navigator.clipboard.writeText('Pedido de insumos:\n' + l.map(function (i) { return '• ' + i.nombre + (i.sugerido ? ': ' + pedido(i) : ''); }).join('\n')).then(function () { b.textContent = '✅ Copiada'; }, function () { b.textContent = 'No se pudo copiar'; })
+        .then(function () { setTimeout(function () { b.textContent = 'Copiar la lista'; }, 2500); });
+    });
+    caja.append(ul, b);
+    if (sin) { var p = crear('p', 'Falta contar ' + cuantos(sin, 'insumo', 'insumos') + '.', 'nota'); caja.append(p); }
+  }
+
+  function pintarUso() {
+    var S = datos.semana, t = crear('table'), cab = crear('thead'), cuerpo = crear('tbody'), pie = crear('tfoot'), fin = E.mover(lunes, 6), a = 0, b = 0, dias = 0, tr;
+    $('titulo').textContent = (lunes === lunesDe(datos.hoy) ? 'Esta semana, ' : '') + E.corto(lunes).slice(0, 5) + ' al ' + E.corto(fin).slice(0, 5);
+    $('despues').disabled = lunes >= lunesDe(datos.hoy); $('antes').disabled = lunes <= lunesDe(datos.desde);
+    function fila(donde, celdas, que) { var r = crear('tr'); celdas.forEach(function (x) { r.append(crear(que || 'td', String(x))); }); donde.append(r); return r; }
+    tr = fila(cab, ['Día', '615', '618', 'Total'], 'th'); tr.children[1].append(crear('small', 'larga')); tr.children[2].append(crear('small', 'corta'));
+    [].forEach.call(tr.children, function (x) { x.scope = 'col'; });
+    S.forEach(function (d, i) {
+      var nombre = DIAS[i] + ' ' + Number(d.fecha.slice(8)), x = d.usa[LARGA] || 0, y = d.usa[CORTA] || 0, r, c;
+      if (d.cargado) { a += x; b += y; dias++; r = fila(cuerpo, [nombre, x, y, x + y]); }
+      else { r = fila(cuerpo, [nombre]); c = crear('td', d.fecha > datos.hoy ? '' : d.fecha === datos.hoy ? 'Todavía sin cargar' : 'Nadie cargó', 'no'); c.colSpan = 3; r.append(c); }
+      if (d.fecha === datos.hoy) r.className = 'hoy';
+    });
+    fila(pie, ['Semana', a, b, a + b]);
+    t.append(cab, cuerpo, pie);
+    $('uso').replaceChildren(t);
+    if (dias) $('uso').append(crear('p', 'Son ' + num(Math.round((a + b) / dias * 10) / 10) + ' bandejas por día, contando los ' + dias + ' días cargados' + (S.some(function (d) { return d.fecha === datos.hoy && d.cargado; }) ? ' (hoy puede faltar algún turno).' : '.'), 'nota2'));
+  }
+
+  function pintarLista() {
+    $('lista').replaceChildren.apply($('lista'), datos.insumos.map(function (i) {
+      var x = crear('div', '', 'tarjeta'), cab = crear('button', '', 'cabeza'), izq = crear('span'), der = crear('span', '', 'total');
+      izq.append(crear('b', i.nombre), crear('small', 'Se usan ' + num(i.promedio) + ' por día' + (i.queda === null || !alcanza(i) ? '' : '. ' + alcanza(i))));
+      if (i.queda === null) der.append(crear('span', 'SIN CONTAR', 'chip')); else { der.append(crear('span', num(Math.max(0, i.queda)))); if (i.pedir) { der.append(crear('br'), crear('span', 'PEDIR', 'chip HOY')); } }
+      cab.type = 'button'; cab.append(izq, der); cab.setAttribute('aria-expanded', String(abierto === i.nombre));
+      cab.addEventListener('click', function () { abierto = abierto === i.nombre ? '' : i.nombre; pintarLista(); });
+      x.append(cab); if (abierto === i.nombre) x.append(detalle(i));
+      return x;
+    }));
+  }
+
+  function campo(texto, valor) { var l = crear('label', texto), c = crear('input'); c.type = 'text'; c.inputMode = 'numeric'; c.maxLength = 7; c.autocomplete = 'off'; c.required = true; c.value = valor; l.append(c); return { caja: l, valor: function () { var t = c.value.replace(/[.\s]/g, ''); return /^\d+$/.test(t) ? Number(t) : NaN; } }; }
+  function detalle(i) {
+    var c = crear('div', '', 'cuerpo'), u = unidad(i);
+    // Un formulario de cantidad: en unidades sueltas o en paquetes
+    function cantidad(tipo, texto, boton) {
+      var f = crear('form'), n = campo(texto, ''), s = null, b = crear('button', boton, tipo === 'CONTEO' && i.queda !== null ? 'claro' : 'principal'), a = crear('p', '', 'aviso');
+      a.setAttribute('role', 'status');
+      if (i.paquete > 1) { var d = crear('div', '', 'dos'), l = crear('label', 'En'); s = crear('select'); s.append(new Option('paq. de ' + num(i.paquete), i.paquete), new Option(u, 1)); l.append(s); d.append(n.caja, l); f.append(d); } else f.append(n.caja);
+      f.append(b, a);
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var v = n.valor() * (s ? Number(s.value) : 1), o = { tipo: tipo, insumo: i.nombre, cantidad: v };
+        if (!(v >= 0)) { a.textContent = '❌ Escribí un número entero.'; a.classList.add('mal'); return; }
+        o.id = id({ t: tipo, i: i.nombre, c: v }); mandar(o, b, a);
+      });
+      return f;
+    }
+    if (i.conteo) c.append(crear('p', 'Último conteo: ' + E.corto(i.conteo.slice(0, 10)).slice(0, 5) + ' a las ' + i.conteo.slice(11) + '.' + (i.queda < 0 ? ' La cuenta da ' + num(i.queda) + ': falta cargar algo que llegó o volver a contar.' : ''), 'nota'));
+    if (i.queda !== null) c.append(cantidad('LLEGO', 'Llegaron', 'Sumar lo que llegó'));
+    c.append(cantidad('CONTEO', 'Conté y hay' + (u === 'fetas' ? ' (en fetas)' : ''), i.queda === null ? 'Guardar' : 'Corregir con este conteo'));
+    var f = crear('form'), d = crear('div', '', 'dos'), p = campo('Vienen de a', i.paquete), q = campo('Avisar con (días)', i.dias), b = crear('button', 'Guardar estos datos', 'claro'), a = crear('p', '', 'aviso');
+    a.setAttribute('role', 'status'); d.append(p.caja, q.caja); f.append(d, b, a);
+    f.addEventListener('submit', function (e) { e.preventDefault(); mandar({ tipo: 'AJUSTE', insumo: i.nombre, paquete: p.valor(), dias: q.valor() }, b, a); });
+    c.append(f);
+    return c;
+  }
+  function mandar(o, boton, aviso) {
+    var de = lunes;
+    boton.disabled = true; aviso.classList.remove('mal'); aviso.textContent = 'Guardando...';
+    vuelta++;
+    E.pedirProduccion('guardarInsumo', [o, de]).then(function (d) {
+      id(); if (o.tipo !== 'AJUSTE') abierto = '';
+      $('estado').textContent = '✅ ' + o.insumo + ' guardado.';
+      if (de === lunes) mostrar(d); else recargar();
+    }, function (e) { aviso.classList.add('mal'); aviso.textContent = '❌ ' + e.message; boton.disabled = false; });
+  }
+
+  function cargar() {
+    var v = ++vuelta;
+    $('estado').textContent = 'Buscando los datos...';
+    return E.pedirProduccion('verInsumos', [lunes]).then(function (d) { if (v !== vuelta) return; $('estado').textContent = ''; mostrar(d); }, function (e) { if (v === vuelta) throw e; });
+  }
+  function recargar() { cargar().catch(function (e) { $('estado').textContent = '❌ ' + e.message; }); }
+  $('antes').addEventListener('click', function () { lunes = E.mover(lunes, -7); recargar(); });
+  $('despues').addEventListener('click', function () { lunes = E.mover(lunes, 7); recargar(); });
+  E.empezar(cargar);
+})();
+</script>
+</body>
+</html>
