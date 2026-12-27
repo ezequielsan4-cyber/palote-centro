@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ranking del equipo</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  #periodos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  #periodos button { min-height: 48px; border: 0; border-radius: 12px; background: var(--oscuro); color: #fff; font-weight: 600; }
+  #periodos button[aria-pressed=true] { background: #fff; color: var(--cab); }
+  #rango { margin: 0 0 12px; text-align: center; color: var(--suave); }
+  .persona { display: grid; gap: 10px; width: 100%; padding: 14px; border: 0; background: none; color: #fff; text-align: left; }
+  .arriba { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; }
+  .puesto { font-size: 22px; font-weight: 700; text-align: center; } .puesto.medalla { font-size: 30px; line-height: 1; }
+  .arriba b { display: block; font-size: 18px; line-height: 1.2; } .arriba small { display: block; font-size: 14px; color: var(--suave); }
+  .total { font-size: 26px; font-weight: 700; }
+  .medida { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 15px; }
+  .medida small { grid-column: 1 / -1; font-size: 14px; color: var(--suave); }
+  .barra { grid-column: 1 / -1; height: 10px; border-radius: 5px; background: #3b0c18; overflow: hidden; } .barra i { display: block; height: 100%; border-radius: 5px; background: #38c172; } .barra i.medio { background: #ffc94d; } .barra i.bajo { background: #ff7a6b; }
+  button.persona::after { content: "Ver qué le faltó ▾"; font-size: 14px; color: var(--suave); text-decoration: underline; text-underline-offset: 3px; } button.persona[aria-expanded=true]::after { content: "Cerrar ▴"; }
+  .cuerpo ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; } .cuerpo li { font-weight: 600; } .cuerpo li small { display: block; font-weight: 400; font-size: 14px; color: #4d2f3c; } .cuerpo p { margin: 0; overflow-wrap: anywhere; }
+  .falta { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid #eadbe0; } .falta:first-child { padding-top: 0; border: 0; } .falta h3 { margin: 0; font-size: 16px; color: #6d1a2b; }
+  details { margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--oscuro); } summary { min-height: 28px; font-weight: 700; cursor: pointer; } details ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; }
+  #hora { margin: 18px 0 0; text-align: center; font-size: 14px; color: var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <h1>🏆 Ranking del equipo</h1>
+  <form id="puerta" class="hoja" autocomplete="off">
+    <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
+    <button class="principal">Entrar</button>
+    <p id="puertaAviso" class="aviso" role="status"></p>
+  </form>
+  <div id="app" hidden>
+    <div id="periodos" role="group" aria-label="Período"></div>
+    <p id="rango"></p>
+    <p id="estado" role="status"></p>
+    <div id="lista"></div>
+    <details><summary>Cómo se cuenta</summary><ul id="reglas"></ul></details>
+    <p id="hora"></p>
+  </div>
+</main>
+<script src="/palote-centro/encargado.js"></script>
+<script src="/palote-centro/resumen/faltantes.js"></script>
+<script>
+(function () {
+  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); }, vuelta = 0, hoy = E.hoy();
+  var PUESTO = { CAJERO: 'Caja', FIAMBRERIA: 'Fiambrería' }, MEDALLA = { 1: '🥇', 2: '🥈', 3: '🥉' };
+  var lunes = E.mover(hoy, -((new Date(hoy + 'T12:00:00Z').getUTCDay() + 6) % 7)), mes = hoy.slice(0, 8) + '01', finMes = E.mover(mes, -1);
+  var PERIODOS = [['Esta semana', lunes, hoy], ['Semana pasada', E.mover(lunes, -7), E.mover(lunes, -1)], ['Este mes', mes, hoy], ['Mes pasado', finMes.slice(0, 8) + '01', finMes]], elegido = PERIODOS[0];
+
+  function nombre(t) { return t.charAt(0) + t.slice(1).toLowerCase(); }
+  function cuantos(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
+  function dia(f) { return E.largo(f).replace(/ de \S+$/, '') + '/' + Number(f.slice(5, 7)); }
+
+  function medida(titulo, cumple, abajo) {
+    var m = crear('span', '', 'medida'), barra = crear('span', '', 'barra'), i = crear('i', '', cumple >= 90 ? '' : cumple >= 60 ? 'medio' : 'bajo');
+    i.style.width = cumple + '%'; barra.append(i);
+    m.append(crear('span', titulo), crear('b', cumple + '%'), barra, crear('small', abajo));
+    return m;
+  }
+  function falta(f) {
+    var c = crear('div', '', 'falta');
+    c.append(crear('h3', dia(f.fecha) + ', ' + f.turno.toLowerCase() + ', ' + PUESTO[f.puesto].toLowerCase()));
+    if (f.que === 'PRODUCCION') c.append(crear('p', f.empezada ? '🥪 Empezó la producción y no la terminó' : '🥪 No cargó la producción'));
+    else if (!f.informe) c.append(crear('p', '❌ No cargó las tareas: ' + f.total + ' tareas y ' + f.totalFotos + ' fotos'));
+    else { if (f.informe !== 'ENVIADO') c.append(crear('p', '❌ Empezó las tareas y no envió el informe')); window.faltantes(c, f, f.informe !== 'ENVIADO'); }
+    return c;
+  }
+  function persona(g, lugar) {
+    var x = crear('div', '', 'tarjeta'), hay = g.faltas.length, cab = crear(hay ? 'button' : 'div', '', 'persona'), a = crear('span', '', 'arriba'), quien = crear('span'), t = g.tareas, p = g.produccion, cuerpo;
+    quien.append(crear('b', nombre(g.quien)), crear('small', g.puestos.map(function (y) { return PUESTO[y]; }).join(' y ')));
+    a.append(crear('span', MEDALLA[lugar] || lugar + '°', 'puesto' + (MEDALLA[lugar] ? ' medalla' : '')), quien, crear('span', g.cumple + '%', 'total'));
+    cab.append(a);
+    if (t.turnos) cab.append(medida('🧹 Tareas', t.cumple, 'Envió ' + t.enviados + ' de ' + cuantos(t.turnos, 'informe', 'informes') + '. Hizo ' + String(t.hechas).replace('.', ',') + ' de ' + t.total + ' tareas y ' + t.fotos + ' de ' + t.totalFotos + ' fotos.'));
+    if (p.turnos) cab.append(medida('🥪 Producción', p.cumple, 'Terminó ' + p.completas + ' de ' + cuantos(p.turnos, 'turno', 'turnos') + '.'));
+    x.append(cab);
+    if (!hay) return x;
+    cab.type = 'button'; cab.setAttribute('aria-expanded', 'false');
+    cab.addEventListener('click', function () {
+      if (cuerpo) { cuerpo.remove(); cuerpo = null; } else { cuerpo = crear('div', '', 'cuerpo'); g.faltas.forEach(function (f) { cuerpo.append(falta(f)); }); x.append(cuerpo); }
+      cab.setAttribute('aria-expanded', String(!!cuerpo));
+    });
+    return x;
+  }
+
+  function mostrar(d) {
+    var antes = null, lugar = 0, hay = d.lista.length;
+    $('rango').textContent = hay ? 'Del ' + E.corto(d.desde).slice(0, 5) + ' al ' + E.corto(d.hasta).slice(0, 5) : '';
+    $('lista').replaceChildren.apply($('lista'), hay ? d.lista.map(function (g, i) { if (g.cumple !== antes) { lugar = i + 1; antes = g.cumple; } return persona(g, lugar); }) : [crear('p', d.planilla && elegido[2] < d.planilla ? 'No hay datos de ese período: la planilla de horarios empieza el ' + E.corto(d.planilla) + '.' : 'Todavía no terminó ningún turno en este período.', 'tarjeta persona')]);
+    if (d.avisoProduccion) $('lista').prepend(crear('p', '❌ ' + d.avisoProduccion + '. El ranking muestra solo tareas.', 'tarjeta persona'));
+    $('reglas').replaceChildren.apply($('reglas'), [
+      'Cada uno se mide solo por los turnos que hizo y por lo que le toca a su puesto. En caja cuentan las tareas; en fiambrería, las tareas y la producción.',
+      'Tareas: las hechas y las fotos sacadas, sobre todas las del turno. Una tarea a medias vale la mitad. Si no envió el informe, lo que hizo vale la mitad.',
+      'Producción: terminada vale entero, empezada sin terminar vale la mitad y sin cargar vale cero. Cuenta desde el ' + E.corto(d.produccionDesde) + '.',
+      'Si cambiaron turno, cuenta para el que lo hizo. Si nadie cargó nada, vale el que figura en la planilla de horarios.',
+      'No cuentan los francos, los turnos en curso ni los turnos en que no hay nada cargado de nadie, como cuando el local cierra.',
+      'La planilla de horarios está cargada desde el ' + E.corto(d.planilla) + ': antes de esa fecha no se puede contar.'
+    ].map(function (t) { return crear('li', t); }));
+    $('hora').textContent = 'Datos de las ' + d.hora + '. Esto lo ves solo vos.';
+  }
+
+  function cargar() {
+    var v = ++vuelta;
+    document.querySelectorAll('#periodos button').forEach(function (b, i) { b.setAttribute('aria-pressed', String(PERIODOS[i] === elegido)); });
+    return E.pedir('verRanking', [elegido[1], elegido[2]]).then(function (d) { if (v !== vuelta) return; $('estado').textContent = ''; mostrar(d); }, function (e) { if (v === vuelta) throw e; });
+  }
+  PERIODOS.forEach(function (p) {
+    var b = crear('button', p[0]); b.type = 'button';
+    b.addEventListener('click', function () { elegido = p; $('lista').textContent = $('rango').textContent = ''; $('estado').textContent = 'Haciendo la cuenta...'; cargar().catch(function (e) { $('estado').textContent = '❌ ' + e.message; }); });
+    $('periodos').append(b);
+  });
+  E.empezar(cargar);
+})();
+</script>
+</body>
+</html>
