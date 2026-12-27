@@ -1,5 +1,5 @@
 // Opciones cerradas para el equipo: se ven en el inicio con un candado, pero no se abren, tampoco por el link directo.
-// Para habilitar una, sacarla de CERRADAS (vacía = {} abre todas) y publicar. El encargado con su clave guardada entra igual.
+// Stock se abre solo a quien le toca contar ese día (tocaContar). Sacarla de CERRADAS la abre a todos. El encargado con su clave guardada entra igual.
 // Lo cargan el inicio y volver.js. No borra nada: los conteos sin subir quedan en el celular.
 (function () {
   var CERRADAS = { '/stock-palote/': 'Stock' };
@@ -26,6 +26,25 @@
     s.src = '/palote-centro/horarios.js'; s.onload = seguir; document.head.appendChild(s);
   }
 
+  // Stock: entra quien cuenta ese día (pedido del 27-12). En cada turno cuenta uno solo, un día fiambrería y al otro caja, y fiambrería
+  // de la mañana cuenta siempre. Misma regla que conteo_dia.gs (Stock) y ConteoStock.gs (Tareas): ahí se controla de verdad qué le toca.
+  // Devuelve true, false o 'sin nombre'. Sin planilla de horarios deja pasar: la app de Stock muestra solo lo suyo.
+  function tocaContar() {
+    var H = window.Horarios, yo = simple(leer('palote_soy_tareas') || leer('palote_soy')), ahora = Date.now(), hora, hoy;
+    if (!yo) return 'sin nombre';
+    if (!H || !H.todas()) return true;
+    var nombre = H.nombres().filter(function (n) { n = simple(n); return n.length > 2 && yo.length > 2 && (n.indexOf(yo) === 0 || yo.indexOf(n) === 0); })[0];
+    if (!nombre) return true;
+    hora = new Date(ahora - 3 * 3600000).getUTCHours(); hoy = H.diaDe(ahora);
+    function toca(dia, soloNoche) {
+      if (dia < '2026-12-28') return false;
+      var r = H.leToca(nombre, dia), par = Math.floor(Date.parse(dia) / 86400000) % 2 === 0;
+      if (!r || r.franco || (soloNoche && r.clave !== 'NOCHE')) return false;
+      return (r.clave === 'MAÑANA' && r.puesto === 'Fiambrería') || r.puesto === (par ? 'Fiambrería' : 'Caja');
+    }
+    return (hora < 9 && toca(H.sumar(hoy, -1), true)) || (hora >= 6 && toca(hoy, false));
+  }
+
   function cartel(nombre, adentro) {
     if (document.getElementById('cerrada')) return;
     var d = document.createElement('dialog'), s = document.createElement('style');
@@ -41,6 +60,11 @@
       d.querySelector('h2').textContent = 'Producción es solo para fiambrería';
       d.querySelector('p').textContent = 'En la planilla de horarios estás en caja. Si este celular lo usa otra persona, que entre primero a Tareas con su PIN.';
     }
+    if (nombre === 'Stock' && leer('palote_encargado') !== '1') {
+      var sin = tocaContar() === 'sin nombre';
+      d.querySelector('h2').textContent = sin ? 'Primero entrá a Tareas' : 'Hoy no te toca contar';
+      d.querySelector('p').textContent = sin ? 'Entrá una vez a Tareas con tu nombre y tu PIN, así Stock sabe qué te toca contar.' : 'En cada turno cuenta una sola persona: un día el fiambrero y al otro el cajero.';
+    }
     d.querySelector('button').textContent = adentro ? 'Volver al menú' : 'Entendido';
     d.className = adentro ? 'toda' : '';
     d.prepend(s);
@@ -52,20 +76,21 @@
     d.showModal();
   }
 
-  // En el inicio: candado en la tarjeta y, si la tocan, el aviso
+  // En el inicio: candado en la tarjeta de Stock para quien no cuenta hoy
   function tarjetas() {
     document.querySelectorAll('nav a').forEach(function (a) {
       var nombre = CERRADAS[carpeta(new URL(a.href).pathname)];
       if (!nombre) return;
-      var sub = a.querySelector('.sub');
+      var sub = a.querySelector('.sub'), texto = sub.textContent;
+      function cerrada() { return !esEncargado() && tocaContar() !== true; }
       function pintar() {
-        a.classList.toggle('cerrada', !esEncargado());
-        sub.textContent = esEncargado() ? '🔒 Cerrado al equipo' : '🔒 Cerrado por ahora';
+        a.classList.toggle('cerrada', cerrada());
+        sub.textContent = !cerrada() ? texto : tocaContar() ? '🔒 Entrá a Tareas' : '🔒 Hoy no te toca';
       }
-      a.addEventListener('click', function (e) { if (!esEncargado()) { e.preventDefault(); cartel(nombre, false); } });
+      a.addEventListener('click', function (e) { if (cerrada()) { e.preventDefault(); cartel(nombre, false); } });
       document.addEventListener('palote-encargado', pintar);
       window.addEventListener('pageshow', pintar);
-      pintar();
+      conHorarios(pintar);
     });
   }
 
@@ -82,7 +107,7 @@
 
   function arrancar() {
     var aca = CERRADAS[carpeta(location.pathname)];
-    if (aca && !esEncargado()) cartel(aca, true);
+    if (aca) { if (!esEncargado()) conHorarios(function () { if (tocaContar() !== true) cartel(aca, true); else { var d = document.getElementById('cerrada'); if (d) location.reload(); } }); }
     else if (carpeta(location.pathname) === '/palote-centro/') { tarjetas(); tarjetaProduccion(); }
     else if (carpeta(location.pathname) === FIAMBRERIA && !/[?&]encargado/.test(location.search)) conHorarios(function () { if (enCaja()) cartel(FIAMBRERIA, true); });
   }
