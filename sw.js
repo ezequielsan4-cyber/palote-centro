@@ -1,5 +1,5 @@
 // Service worker mínimo: lo pide Chrome para ofrecer "Instalar app". Guarda la portada y los íconos.
-var CACHE = 'palote-centro-v50';
+var CACHE = 'palote-centro-v51';
 importScripts('sinred.js');
 var ARCHIVOS = ['./', 'index.html', 'iconos.css', 'puente.js', 'sinred.js', 'borrador.js', 'volver.js', 'logo-animado.js', 'mercado-pago.png', 'tareas/', 'vencimientos/', 'produccion/', 'pines/', 'cierre/', 'pagos/', 'pedidos/', 'recepcion/', 'planilla/', 'planilla/hoy/', 'agenda/', 'semanal/', 'actualizar.js', 'encargado.js', 'encargado.css', 'horarios.js', 'horarios/', 'horarios/imagen.js', 'horarios/fiestas.js', 'franco.js', 'bloqueo.js', 'manifest.webmanifest', 'logo.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
@@ -21,6 +21,7 @@ self.addEventListener('sync', function (e) {
 });
 
 // Abre al instante con lo guardado y se actualiza por detrás; si no hay nada guardado, va a la red
+// cacheName: solo lo guardado por esta app; Stock y Recepción tienen sus copias de los mismos archivos y pueden ser viejas
 self.addEventListener('fetch', function (e) {
   // El lector de códigos de barras de Vencimientos: siempre la misma versión, queda guardado
   if (e.request.url.indexOf('https://cdn.jsdelivr.net/npm/@zxing/') === 0) {
@@ -36,5 +37,5 @@ self.addEventListener('fetch', function (e) {
     return caches.open(CACHE).then(function (c) { return c.put(e.request, copia); }).then(function () { return r; });
   });
   e.waitUntil(red.catch(function () {}));
-  e.respondWith(caches.match(e.request).then(function (g) { return g || (e.request.mode === 'navigate' ? red.catch(function () { return caches.match(e.request, { ignoreSearch: true }); }) : red); }));
+  e.respondWith(caches.match(e.request, { cacheName: CACHE }).then(function (g) { return g || (e.request.mode === 'navigate' ? red.catch(function () { return caches.match(e.request, { cacheName: CACHE, ignoreSearch: true }); }) : red); }));
 });
