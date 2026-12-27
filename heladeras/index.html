@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heladeras</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  .hel { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; width: 100%; padding: 14px; border: 0; background: none; color: #fff; text-align: left; }
+  .hel b { font-size: 19px; } .hel .grados { grid-row: span 2; font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hel .grados.nada { font-size: 18px; } .hel small { font-size: 14px; color: var(--suave); } .hel .chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; } .hel .chips:empty { display: none; }
+  .chips span { padding: 3px 10px; border-radius: 20px; font-size: 14px; font-weight: 700; background: #ffc94d; color: #3b2600; } .chips .alta { background: #fff; color: #b3140f; } .chips .ok { background: #1fa855; color: #06240f; }
+  .tarjeta.alerta { box-shadow: inset 0 0 0 3px #ff7a6b; }
+  .hel::after { content: "Ver lecturas y fotos ▾"; grid-column: 1 / -1; font-size: 14px; color: var(--suave); text-decoration: underline; text-underline-offset: 3px; } .hel[aria-expanded=true]::after { content: "Cerrar ▴"; }
+  .lec { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-items: center; padding-top: 12px; border-top: 1px solid #eadbe0; } .lec:first-child { padding-top: 0; border: 0; }
+  .lec small { display: block; font-size: 14px; color: #6b4a58; } .lec .n { font-size: 20px; font-weight: 700; } .lec .n.mal { color: #b3140f; }
+  .lec .botones { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .lec img { grid-column: 1 / -1; width: 100%; border-radius: 12px; } .lec form { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; } .lec p { grid-column: 1 / -1; margin: 0; }
+  #hora { margin: 18px 0 0; text-align: center; font-size: 14px; color: var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <h1>🌡️ Heladeras</h1>
+  <form id="puerta" class="hoja" autocomplete="off">
+    <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
+    <button class="principal">Entrar</button>
+    <p id="puertaAviso" class="aviso" role="status"></p>
+  </form>
+  <div id="app" hidden>
+    <p id="estado" role="status"></p>
+    <div id="lista"></div>
+    <p id="hora"></p>
+  </div>
+</main>
+<script src="/palote-centro/encargado.js"></script>
+<script>
+(function () {
+  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); }, abierta = '', vuelta = 0;
+  var LEER = 'https://script.google.com/macros/s/AKfycbykNsgRUDYXt5M4Bw-X0j9CjLofR3PIsxN_coDiJec_tK4oBUV7SzKaqi2DMw0sWm_WqA/exec';
+  var NOMBRE = { GASEOSAS: '🥤 Gaseosas', CERVEZA: '🍺 Cerveza', JUGOS: '🧃 Jugos', HELADOS: '🍦 Helados', LACTEOS: '🥛 Lácteos', FIAMBRES: '🧀 Fiambres' }, MOMENTO = { ANTES: 'al empezar', DURANTE: 'a mitad de turno', 'DESPUÉS': 'al terminar' };
+
+  function grados(n) { return n === null ? '?' : String(n.toFixed(1)).replace('.', ',').replace('-', '−') + '°'; }
+  function dia(f, hoy) { return f === hoy ? 'hoy' : f === E.mover(hoy, -1) ? 'ayer' : 'el ' + E.corto(f).slice(0, 5); }
+  function nombre(t) { return t.charAt(0) + t.slice(1).toLowerCase(); }
+  // "3,5", "-18.2" o "−18" → número; NaN si no se entiende
+  function leerNumero(t) { t = t.trim().replace('−', '-').replace(',', '.'); return /^-?\d{1,2}(\.\d)?$/.test(t) ? parseFloat(t) : NaN; }
+
+  function lectura(l, hoy) {
+    var x = crear('div', '', 'lec'), a = crear('div', nombre(dia(l.fecha, hoy).toUpperCase()) + ' ' + l.hora), bs = crear('div', '', 'botones'), ver = crear('button', '📷 Ver foto', 'claro'), mal = crear('button', l.grados === null ? '✏️ Escribir' : '✏️ Corregir', 'claro'), aviso = crear('p', '', 'aviso'), foto, form;
+    ver.type = mal.type = 'button';
+    a.append(crear('small', [nombre(l.quien), l.turno.toLowerCase(), MOMENTO[l.momento]].filter(Boolean).join(', ') + (l.aMano ? ' · escrito a mano' : '') + (l.grados === null ? ' · la foto no se pudo leer' : '')));
+    bs.append(ver, mal); x.append(a, crear('span', grados(l.grados), 'n' + (l.mal ? ' mal' : '')), bs, aviso);
+    ver.addEventListener('click', function () {
+      if (foto) { foto.remove(); foto = null; ver.textContent = '📷 Ver foto'; return; }
+      ver.disabled = true; ver.textContent = '⏳ Abriendo...'; aviso.textContent = '';
+      E.pedir('fotoTemperatura', [l.id]).then(function (u) { foto = crear('img'); foto.alt = 'Foto del marcador'; foto.src = u; bs.after(foto); ver.textContent = 'Cerrar foto'; }, function (e) { aviso.textContent = '❌ ' + e.message; aviso.className = 'aviso mal'; ver.textContent = '📷 Ver foto'; })
+        .then(function () { ver.disabled = false; });
+    });
+    mal.addEventListener('click', function () {
+      if (form) { form.remove(); form = null; return; }
+      form = crear('form'); form.autocomplete = 'off';
+      var rot = crear('label', 'Temperatura que marca (freezer: con −)'), campo = crear('input'), ok = crear('button', 'Guardar', 'claro');
+      campo.type = 'text'; campo.required = true; campo.placeholder = 'Ej: 3,5 o -18,2'; if (l.grados !== null) campo.value = String(l.grados).replace('.', ',');
+      rot.append(campo); form.append(rot, ok); bs.after(form); campo.focus();
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var n = leerNumero(campo.value); aviso.className = 'aviso mal';
+        if (isNaN(n)) { aviso.textContent = 'Escribila así: 3,5 o -18,2'; return; }
+        ok.disabled = true; aviso.className = 'aviso'; aviso.textContent = 'Guardando...';
+        E.pedir('corregirTemperatura', [l.id, n]).then(mostrar, function (e) { ok.disabled = false; aviso.className = 'aviso mal'; aviso.textContent = '❌ ' + e.message; });
+      });
+    });
+    return x;
+  }
+
+  function heladera(h, hoy) {
+    var u = h.ultima, x = crear('div', '', 'tarjeta' + (u && u.mal ? ' alerta' : '')), cab = crear('button', '', 'hel'), chips = crear('span', '', 'chips'), cuerpo;
+    cab.type = 'button';
+    cab.append(crear('b', NOMBRE[h.nombre] || nombre(h.nombre)), crear('span', u ? grados(u.grados) : 'Sin datos', 'grados' + (u ? '' : ' nada')), crear('small', u ? nombre(dia(u.fecha, hoy).toUpperCase()) + ' a las ' + u.hora + ', ' + nombre(u.quien) : 'Sin fotos en 7 días'), chips);
+    if (u) chips.append(crear('span', u.mal ? (u.grados > h.max ? '⚠️ Alta: tendría que estar en ' + String(h.max).replace('-', '−') + '° o menos' : '⚠️ Muy baja: menos de ' + String(h.min).replace('-', '−') + '°') : '✅ Normal', u.mal ? 'alta' : 'ok'));
+    h.falta.forEach(function (f) { chips.append(crear('span', 'Falta la foto de ' + dia(f.fecha, hoy).replace(/^el /, 'l ') + ' a la ' + f.turno.toLowerCase())); });
+    if (h.sinLeer) chips.append(crear('span', h.sinLeer === 1 ? '1 foto sin leer: escribila' : h.sinLeer + ' fotos sin leer: escribilas'));
+    x.append(cab);
+    function abrir(si) {
+      if (cuerpo) { cuerpo.remove(); cuerpo = null; }
+      if (si) { cuerpo = crear('div', '', 'cuerpo'); h.lecturas.forEach(function (l) { cuerpo.append(lectura(l, hoy)); }); if (!h.lecturas.length) cuerpo.append(crear('p', 'No hay fotos de los últimos 7 días.')); x.append(cuerpo); abierta = h.nombre; } else if (abierta === h.nombre) abierta = '';
+      cab.setAttribute('aria-expanded', String(!!cuerpo));
+    }
+    cab.addEventListener('click', function () { abrir(!cuerpo); });
+    abrir(abierta === h.nombre);
+    return x;
+  }
+
+  function mostrar(d) {
+    $('lista').replaceChildren.apply($('lista'), d.heladeras.slice().sort(function (a, b) { return !!(b.ultima && b.ultima.mal) - !!(a.ultima && a.ultima.mal); }).map(function (h) { return heladera(h, d.hoy); }));
+    $('hora').textContent = 'Sale de las fotos que el equipo saca en Tareas. Datos de las ' + d.hora + '. Esto lo ves solo vos.';
+  }
+
+  // Lee las fotos nuevas de a tandas y vuelve a mostrar. Si algo falla, queda lo que ya estaba leído.
+  function leerNuevas(v, tanda) {
+    if (v !== vuelta) return;
+    $('estado').textContent = '⏳ Leyendo las fotos nuevas...';
+    fetch(LEER, { method: 'POST', credentials: 'omit', body: JSON.stringify({ f: 'leerTemperaturas', a: [] }) }).then(function (r) { return r.json(); }).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      if (v !== vuelta) return;
+      if (!r.r.leidas) { $('estado').textContent = r.r.trabado ? 'Google no pudo leer las fotos nuevas. Se prueba de nuevo la próxima vez.' : ''; return; }
+      return E.pedir('verTemperaturas', []).then(function (d) {
+        if (v !== vuelta) return;
+        if (!document.querySelector('.lec form')) mostrar(d);   // si está escribiendo un número, no se lo borra
+        $('estado').textContent = r.r.trabado ? 'Quedaron fotos sin leer. Se prueba de nuevo la próxima vez.' : '';
+        if (r.r.quedan && !r.r.trabado && tanda < 6) leerNuevas(v, tanda + 1);
+      });
+    }).catch(function () { if (v === vuelta) $('estado').textContent = 'No se pudieron leer las fotos nuevas. Lo que ves es lo último leído.'; });
+  }
+
+  var veces = 0;
+  // empezar llama dos veces: primero con lo guardado en el celular y después con la planilla. Las fotos se leen en la segunda.
+  function cargar() {
+    var v = ++vuelta, real = ++veces % 2 === 0;
+    return E.pedir('verTemperaturas', []).then(function (d) { mostrar(d); if (real && navigator.onLine) leerNuevas(v, 1); });
+  }
+  E.empezar(cargar);
+})();
+</script>
+</body>
+</html>
