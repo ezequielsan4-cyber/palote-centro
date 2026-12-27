@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mis tareas</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  #avance { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: baseline; margin-bottom: 18px; } #avance b { font-size: 20px; } #avance span { color: var(--suave); }
+  .barra { grid-column: 1 / -1; height: 10px; overflow: hidden; border-radius: 10px; background: var(--oscuro); } .barra i { display: block; width: 0; height: 100%; border-radius: 10px; background: #2fc46f; transition: width .35s; }
+  .lista { overflow: hidden; border-radius: 16px; background: #fff; color: #2b0616; }
+  .t { display: grid; grid-template-columns: 56px 1fr auto; align-items: stretch; min-height: 64px; border-bottom: 1px solid #eadbe0; } .t:last-of-type { border-bottom: 0; }
+  .t > button { border: 0; background: none; color: inherit; }
+  .tilde { display: grid; place-items: center; } .tilde::before { content: ""; display: grid; place-items: center; width: 30px; height: 30px; border: 2.5px solid #8c5f70; border-radius: 50%; background: #fff; color: #fff; font-size: 17px; font-weight: 700; line-height: 1; }
+  .tilde[aria-checked=true]::before { content: "✔"; border-color: #1a7f45; background: #1a7f45; } .tilde:disabled { cursor: default; opacity: 1; }
+  .dice { align-self: center; padding: 10px 6px 10px 0; } .dice b { display: block; line-height: 1.25; overflow-wrap: anywhere; } .dice small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.3; color: #6b4a58; } .dice small.tarde { color: #b3140f; font-weight: 700; }
+  .hecha .dice b { font-weight: 500; color: #6b4a58; text-decoration: line-through; }
+  .ir { display: grid; place-items: center; align-self: center; min-height: 44px; margin-right: 10px; padding: 0 14px; border-radius: 12px; background: var(--cab); color: #fff; font-weight: 700; font-size: 15px; text-decoration: none; } .hecha .ir { background: #f3e4e8; color: var(--cab); } .ir:focus-visible { outline: 3px solid #ffd1e1; outline-offset: 2px; }
+  .t .cambiar { min-width: 56px; padding-right: 8px; color: var(--cab); font-weight: 700; font-size: 15px; }
+  .nada { margin: 0; padding: 16px; }
+  #pie { display: grid; gap: 10px; margin-top: 22px; } #pie button { min-height: 52px; border: 1.5px solid rgba(255,255,255,.55); border-radius: 14px; background: none; color: #fff; font-weight: 700; } #pie .lleno { border: 0; background: #fff; color: var(--cab); }
+  #hora { margin: 16px 0 0; text-align: center; font-size: 14px; color: var(--suave); }
+  dialog { width: calc(100% - 24px); max-width: 480px; max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 18px; } dialog::backdrop { background: rgba(43,6,22,.7); }
+  dialog h2 { margin: 0; font-size: 21px; } dialog .hoja input[type=text] { min-width: 0; } .semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .semana .op { min-height: 44px; border-radius: 10px; font-size: 14px; }
+  .cierre { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .cierre .claro:only-child { grid-column: 1 / -1; } .quitar { min-height: 48px; border: 0; background: none; color: #b3140f; font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mis tareas</h1>
+  <form id="puerta" class="hoja" autocomplete="off">
+    <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
+    <button class="principal">Entrar</button>
+    <p id="puertaAviso" class="aviso" role="status"></p>
+  </form>
+  <div id="app" hidden>
+    <p id="estado" role="status"></p>
+    <div id="avance"><b></b><span></span><div class="barra"><i></i></div></div>
+    <div id="grupos"></div>
+    <div id="pie"><button id="agregar" class="lleno" type="button">Agregar una tarea</button><button id="editar" type="button" aria-pressed="false">Cambiar o sacar tareas</button></div>
+    <p id="hora"></p>
+  </div>
+</main>
+<dialog id="ficha" aria-labelledby="fichaTitulo">
+  <form class="hoja" autocomplete="off">
+    <h2 id="fichaTitulo"></h2>
+    <div><label for="fTarea">Tarea</label><input id="fTarea" type="text" maxlength="90" required></div>
+    <div><span class="rotulo">¿Cada cuánto?</span><div class="ops" id="fCada">
+      <label class="op"><input type="radio" name="cada" value="DIA">Por día</label><label class="op"><input type="radio" name="cada" value="SEMANA">Por semana</label><label class="op"><input type="radio" name="cada" value="MES">Por mes</label></div></div>
+    <div id="cDias"><span class="rotulo">¿Qué días?</span><div class="semana" id="fDias"></div></div>
+    <div id="cSemana"><label for="fSemana">Aparece el</label><select id="fSemana"></select><p class="nota">Queda a la vista hasta que la tildes.</p></div>
+    <div id="cMes"><label for="fMes">Aparece el día</label><select id="fMes"></select><p class="nota">Queda a la vista hasta que la tildes.</p></div>
+    <div><label for="fHora">Hora límite (opcional)</label><input id="fHora" type="time"></div>
+    <div><label for="fAbre">Botón para abrir</label><select id="fAbre"></select></div>
+    <p id="fAviso" class="aviso mal" role="status"></p>
+    <button class="principal">Guardar</button>
+    <button id="fCancelar" class="claro" type="button">Cancelar</button>
+    <button id="fSacar" class="quitar" type="button">Sacar esta tarea</button>
+  </form>
+</dialog>
+<script src="/palote-centro/encargado.js"></script>
+<script>
+(function () {
+  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); }, datos = null, editando = false, enFicha = null, idNuevo = E.identificador(), marcando = 0;
+  var DIAS = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'], LINDOS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+  // Las que no están acá (carpeta y planillas de Drive) traen su dirección desde la planilla: este archivo es público
+  var P = '/palote-centro/', PANTALLAS = { STOCK: ['Stock', '/stock-palote/'], RESUMEN: ['Resumen del día', P + 'resumen/'], TAREAS: ['Panel de Tareas', P + 'tareas/?encargado'], PAGOS: ['Pagos', P + 'pagos/'], PEDIDOS: ['Pedidos', P + 'pedidos/'], AGENDA: ['Agenda semanal', P + 'semanal/'], HELADERAS: ['Heladeras', P + 'heladeras/'], INSUMOS: ['Insumos por pedir', P + 'insumos/'], VENCIMIENTOS: ['Vencimientos', P + 'vencimientos/?encargado'], RANKING: ['Ranking', P + 'ranking/'], PRECIOS: ['Precios', P + 'precios/'], HORARIOS: ['Horarios', P + 'horarios/?encargado'], DESAFIO: ['Desafío', P + 'desafio/'], CIERRE: ['Cierre de caja', P + 'cierre/'], PLANILLA: ['Planilla de proveedores', P + 'planilla/'], RECEPCION: ['Recepción', P + 'recepcion/'], PRODUCCION: ['Producción', P + 'produccion/?encargado'],
+    'PLANILLA CIERRES': ['Planilla de cierres (Drive)', ''], 'CARPETA XRP': ['Carpeta de reportes XRP (Drive)', ''], 'PLAN DESAFIO': ['Planilla del desafío (Drive)', ''] };
+
+  function direccion(t) { return PANTALLAS[t.abre] ? PANTALLAS[t.abre][1] || datos.links[t.abre] : ''; }
+  function minuscula(d) { return LINDOS[DIAS.indexOf(d)] || ''; }
+  function corta(f) { return E.corto(f).slice(0, 5); }
+
+  // Pantallas que abrió desde el menú o desde acá (las anota visitas.js): con eso se tildan las de "ver" y "revisar"
+  function visitas() { try { var v = JSON.parse(localStorage.getItem('palote_visitas')); return v && v.dia === E.hoy() ? v.rutas : {}; } catch (e) { return {}; } }
+
+  function cuando(t) {   // "2026-12-28 09:10"
+    if (t.seTildo || !t.cuando) return '';
+    var f = t.cuando.slice(0, 10);
+    return 'Hecha ' + (f === datos.hoy ? 'a las ' : 'el ' + corta(f) + ' a las ') + t.cuando.slice(11);
+  }
+
+  function renglon(t) {
+    var x = crear('div', '', 't' + (t.hecha ? ' hecha' : '')), tilde = crear('button', '', 'tilde'), dice = crear('div', '', 'dice'), ir, url = direccion(t);
+    tilde.type = 'button'; tilde.setAttribute('role', 'checkbox'); tilde.setAttribute('aria-checked', t.hecha); tilde.setAttribute('aria-label', t.tarea);
+    tilde.disabled = t.seTildo;   // la tildó la planilla: si algo cambia, se destilda sola
+    tilde.addEventListener('click', function () { marcar(t, !t.hecha); });
+    dice.append(crear('b', t.tarea));
+    if (!t.hecha && t.hora) dice.append(crear('small', t.hora < datos.hora ? 'Era antes de las ' + t.hora : 'Antes de las ' + t.hora, t.hora < datos.hora ? 'tarde' : ''));
+    [cuando(t), t.detalle, t.falla].forEach(function (s, i) { if (s) dice.append(crear('small', s, i === 2 ? 'tarde' : '')); });
+    x.append(tilde, dice);
+    if (editando) { ir = crear('button', 'Cambiar', 'cambiar'); ir.type = 'button'; ir.setAttribute('aria-label', 'Cambiar: ' + t.tarea); ir.addEventListener('click', function () { abrirFicha(t); }); x.append(ir); }
+    else if (url) { ir = crear('a', 'Abrir', 'ir'); ir.href = url; ir.setAttribute('aria-label', 'Abrir ' + PANTALLAS[t.abre][0] + ': ' + t.tarea); if (/^https/.test(url)) { ir.target = '_blank'; ir.rel = 'noopener'; } x.append(ir); }
+    return x;
+  }
+
+  function resumenCada(t) {
+    if (t.cada === 'DIA') return t.dias.length ? 'Los ' + t.dias.map(minuscula).join(', ') : 'Todos los días';
+    if (t.cada === 'SEMANA') return 'Cada ' + minuscula(t.dia);
+    return Number(t.dia) === 31 ? 'El último día de cada mes' : 'El ' + t.dia + ' de cada mes';
+  }
+  // Las que hoy no tocan y, al cambiar la lista, las que sacó
+  function renglonQuieto(t) {
+    var x = crear('div', '', 't'), dice = crear('div', '', 'dice'), b;
+    dice.append(crear('b', t.tarea), crear('small', t.activa ? resumenCada(t) + (t.proxima ? '. Aparece el ' + corta(t.proxima) : '') : 'La sacaste'));
+    x.append(crear('span'), dice);
+    x.style.gridTemplateColumns = '16px 1fr auto';
+    if (editando) { b = crear('button', t.activa ? 'Cambiar' : 'Volver a poner', 'cambiar'); b.type = 'button'; b.addEventListener('click', function () { if (t.activa) return abrirFicha(t); b.disabled = true; guardar(Object.assign({}, t, { activa: true })).catch(function (e) { b.disabled = false; $('estado').textContent = '❌ ' + e.message; }); }); x.append(b); }
+    return x;
+  }
+
+  function mostrar() {
+    var hoy = datos.tareas.filter(function (t) { return t.toca && t.cada === 'DIA'; }), hechas = hoy.filter(function (t) { return t.hecha; }).length, faltan = hoy.length - hechas, g = $('grupos');
+    $('avance').hidden = !hoy.length;
+    $('avance').querySelector('b').textContent = faltan ? (faltan === 1 ? 'Te queda 1 para hoy' : 'Te quedan ' + faltan + ' para hoy') : 'Hoy está todo hecho';
+    $('avance').querySelector('span').textContent = hechas + ' de ' + hoy.length;
+    $('avance').querySelector('.barra i').style.width = (hoy.length ? 100 * hechas / hoy.length : 0) + '%';
+    g.textContent = '';
+    [['DIA', 'Hoy'], ['SEMANA', 'Esta semana'], ['MES', 'Este mes']].forEach(function (c) {
+      var l = datos.tareas.filter(function (t) { return t.toca && t.cada === c[0]; }).sort(function (a, b) { return a.hecha - b.hecha; });   // primero lo que falta, sin cambiar el orden
+      if (l.length) grupo(c[1], l.map(renglon));
+    });
+    var luego = datos.tareas.filter(function (t) { return t.activa && !t.toca; }).sort(function (a, b) { return a.proxima < b.proxima ? -1 : 1; }), fuera = datos.tareas.filter(function (t) { return !t.activa; });
+    if (luego.length) grupo('Más adelante', luego.map(renglonQuieto));
+    if (editando && fuera.length) grupo('Sacadas', fuera.map(renglonQuieto));
+    if (!g.children.length) g.append(crear('p', 'No hay tareas en la lista. Agregá la primera.', 'vacio'));
+    $('editar').textContent = editando ? 'Listo' : 'Cambiar o sacar tareas'; $('editar').setAttribute('aria-pressed', editando);
+    $('hora').textContent = 'Actualizado a las ' + datos.hora;
+    function grupo(titulo, hijos) { var d = crear('div', '', 'lista'); d.append.apply(d, hijos); g.append(crear('h2', titulo), d); }
+  }
+
+  // Se ve al instante; si la planilla no lo guarda, vuelve como estaba y lo dice
+  function marcar(t, si, hora) {
+    var antes = [t.hecha, t.cuando];
+    t.hecha = si; t.destildada = !si; t.falla = ''; t.cuando = si ? datos.hoy + ' ' + (hora || new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' })) : '';
+    marcando++;
+    mostrar();
+    return E.pedir('marcarMiTarea', [t.id, t.vuelta, si, hora || '']).catch(function (e) { t.hecha = antes[0]; t.cuando = antes[1]; t.falla = 'No se guardó: ' + e.message; }).then(function () { marcando--; mostrar(); });
+  }
+
+  function cargar() {
+    return E.pedir('verMisTareas', []).then(function (d) {
+      if (marcando) return;   // está tildando: no pisar lo que ve
+      datos = d;
+      $('estado').textContent = '';
+      mostrar();
+    });
+  }
+  // Después de traer lo nuevo, tilda las que se hacen con solo abrir la pantalla
+  function tildarVistas() {
+    var v = visitas();
+    if (!datos || datos.hoy !== E.hoy()) return;
+    datos.tareas.filter(function (t) { return t.toca && t.alAbrir && !t.hecha && !t.destildada && v[ruta(direccion(t))]; })
+      .reduce(function (p, t) { return p.then(function () { return marcar(t, true, v[ruta(direccion(t))]); }); }, Promise.resolve());
+  }
+  function ruta(u) { return u.split('?')[0]; }
+
+  // ---------- Agregar y cambiar ----------
+  DIAS.forEach(function (d, i) {
+    var l = crear('label', '', 'op'), c = crear('input'), n = LINDOS[i].slice(0, 2);
+    c.type = 'checkbox'; c.value = d; c.setAttribute('aria-label', LINDOS[i]); l.append(c, n.charAt(0).toUpperCase() + n.slice(1)); $('fDias').append(l);
+    $('fSemana').append(new Option(LINDOS[i], d));
+  });
+  for (var n = 1; n <= 28; n++) $('fMes').append(new Option(n, n));
+  $('fMes').append(new Option('último del mes', 31));
+  $('fAbre').append(new Option('Ninguno', ''));
+  Object.keys(PANTALLAS).forEach(function (k) { $('fAbre').append(new Option(PANTALLAS[k][0], k)); });
+
+  function cadaElegido() { return document.querySelector('#fCada input:checked').value; }
+  function campos() { var c = cadaElegido(); $('cDias').hidden = c !== 'DIA'; $('cSemana').hidden = c !== 'SEMANA'; $('cMes').hidden = c !== 'MES'; }
+  $('fCada').addEventListener('change', campos);
+
+  function abrirFicha(t) {
+    var hoyDia = DIAS[(new Date(E.hoy() + 'T12:00:00Z').getUTCDay() + 6) % 7];
+    enFicha = t; if (!t) idNuevo();
+    $('fichaTitulo').textContent = t ? 'Cambiar tarea' : 'Agregar una tarea';
+    $('fTarea').value = t ? t.tarea : '';
+    document.querySelector('#fCada input[value=' + (t ? t.cada : 'DIA') + ']').checked = true;
+    document.querySelectorAll('#fDias input').forEach(function (c) { c.checked = !t || !t.dias.length || t.dias.indexOf(c.value) >= 0; });
+    $('fSemana').value = t && t.cada === 'SEMANA' ? t.dia : hoyDia;
+    $('fMes').value = t && t.cada === 'MES' ? (Number(t.dia) > 28 ? 31 : t.dia) : Math.min(28, Number(E.hoy().slice(8)));
+    $('fHora').value = t ? t.hora : ''; $('fAbre').value = t ? t.abre : '';
+    $('fAviso').textContent = ''; $('fSacar').hidden = !t;
+    campos(); trabar(false); $('ficha').showModal();
+  }
+  function trabar(si) { $('ficha').querySelectorAll('button').forEach(function (b) { b.disabled = si; }); $('ficha').querySelector('.principal').textContent = si ? 'Guardando...' : 'Guardar'; }
+  function guardar(d) {
+    return E.pedir('guardarMiTarea', [{ id: d.id, clave: d.clave, tarea: d.tarea, cada: d.cada, dias: d.dias, dia: d.dia, hora: d.hora, abre: d.abre, activa: d.activa }]).then(function (r) { datos = r; $('estado').textContent = ''; mostrar(); });
+  }
+  function mandar(activa) {
+    var c = cadaElegido(), d = { tarea: $('fTarea').value.trim(), cada: c, dias: c === 'DIA' ? [].filter.call(document.querySelectorAll('#fDias input'), function (x) { return x.checked; }).map(function (x) { return x.value; }) : [], dia: c === 'SEMANA' ? $('fSemana').value : c === 'MES' ? $('fMes').value : '', hora: $('fHora').value, abre: $('fAbre').value, activa: activa };
+    if (!activa) d = Object.assign({}, enFicha, { activa: false });   // al sacarla no se guarda lo que haya escrito
+    else if (c === 'DIA' && !d.dias.length) { $('fAviso').textContent = 'Elegí al menos un día.'; return; }
+    if (enFicha) d.id = enFicha.id; else d.clave = idNuevo(d);
+    trabar(true); $('fAviso').textContent = '';
+    guardar(d).then(function () { $('ficha').close(); }, function (e) { trabar(false); $('fAviso').textContent = '❌ ' + e.message; });
+  }
+  $('ficha').querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); mandar(true); });
+  $('fSacar').addEventListener('click', function () { mandar(false); });
+  $('fCancelar').addEventListener('click', function () { $('ficha').close(); });
+  $('agregar').addEventListener('click', function () { abrirFicha(null); });
+  $('editar').addEventListener('click', function () { editando = !editando; mostrar(); });
+
+  // Al volver de otra pantalla se revisa todo de nuevo
+  var ultima = Date.now();
+  function volvio() { if (document.hidden || !datos || $('ficha').open || $('app').hidden || Date.now() - ultima < 15000) return; ultima = Date.now(); cargar().then(tildarVistas).catch(function () {}); }
+  document.addEventListener('visibilitychange', volvio);
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { ultima = 0; volvio(); } });
+
+  var veces = 0;
+  E.empezar(function () { var vez = ++veces; return cargar().then(function () { if (vez > 1) tildarVistas(); }); });   // la primera es lo guardado en el celular: ahí todavía no se tilda nada
+})();
+</script>
+<script src="/palote-centro/visitas.js"></script>
+</body>
+</html>
