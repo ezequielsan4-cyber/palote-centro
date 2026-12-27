@@ -1,4 +1,7 @@
 [
+  { "v": 52,
+    "cambios": [],
+    "encargado": ["Resumen del día: una sola pantalla con quién cargó y quién no, tareas sin hacer, vencimientos cercanos, boletas con faltantes y cierres de caja"] },
   { "v": 51,
     "cambios": ["Horarios ya se puede abrir: turnos y francos de cada uno"],
     "encargado": ["Horarios quedó habilitado para el equipo. Stock sigue cerrado"] },
