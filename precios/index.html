@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Precios</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  #leyendo { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: var(--oscuro); }
+  .renglon { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid #eadbe0; }
+  .renglon:first-child { padding-top: 0; } .renglon b { overflow-wrap: anywhere; line-height: 1.25; }
+  .renglon small { grid-column: 1; font-size: 14px; color: #4d2f3c; }
+  .cuanto { font-weight: 700; white-space: nowrap; text-align: right; } .sube { color: #b3140f; } .baja { color: #11653a; }
+  .renglon form, .renglon .claro { grid-column: 1 / -1; margin-top: 8px; } .renglon form { display: grid; gap: 8px; }
+  .cuerpo h3 { margin: 0; font-size: 16px; color: #6d1a2b; }
+  .cuerpo details summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .cuerpo a.claro { display: grid; place-items: center; text-align: center; text-decoration: none; }
+  .chip.SUBIO { background: #fff; color: #b3140f; } .chip.BAJO { background: #1fa855; color: #06240f; } .chip.REVISAR { background: #ffc94d; color: #3b2600; }
+  .cabeza small .chip { margin: 2px 4px 0 0; }
+  #reglas { margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--oscuro); } #reglas summary { min-height: 28px; font-weight: 700; cursor: pointer; } #reglas ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; }
+  #hora { margin: 18px 0 0; text-align: center; font-size: 14px; color: var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <h1>🏷️ Precios</h1>
+  <form id="puerta" class="hoja" autocomplete="off">
+    <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
+    <button class="principal">Entrar</button>
+    <p id="puertaAviso" class="aviso" role="status"></p>
+  </form>
+  <div id="app" hidden>
+    <p id="leyendo" role="status" hidden></p>
+    <div class="solapas" role="group" aria-label="Qué ver"><button id="verCambios" type="button" aria-pressed="true">Con cambios</button><button id="verTodas" type="button" aria-pressed="false">Todas las boletas</button></div>
+    <p id="estado" role="status"></p>
+    <div id="lista"></div>
+    <details id="reglas"><summary>Cómo se compara</summary><ul>
+      <li>Cada producto se compara con la última vez que se lo compraste al mismo proveedor, aunque no haya sido en la boleta anterior.</li>
+      <li>Es el precio de cada unidad (o de cada kilo) con el descuento ya hecho, tal como figura en la boleta: algunos proveedores lo ponen con IVA y otros sin, pero siempre se compara lo mismo con lo mismo.</li>
+      <li>Dice que subió o bajó solo si los números de la boleta lo confirman. Si no cierran, queda para revisar: mirás la foto y ponés el precio.</li>
+      <li>Lo que pesa distinto cada vez, como los fiambres, se compara por kilo.</li>
+      <li>Las boletas eliminadas no cuentan.</li>
+    </ul></details>
+    <p id="hora"></p>
+  </div>
+</main>
+<script src="/palote-centro/encargado.js"></script>
+<script>
+(function () {
+  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); }, datos = null, todas = false, abiertas = {}, leyendo = false, espera;
+  var RECEPCION = 'https://script.google.com/macros/s/AKfycbykNsgRUDYXt5M4Bw-X0j9CjLofR3PIsxN_coDiJec_tK4oBUV7SzKaqi2DMw0sWm_WqA/exec';
+
+  function cuantos(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
+  function son(b, que) { return b.items.filter(function (i) { return i.que === que; }); }
+  function pct(n) { return (n > 0 ? '+' : '') + String(n).replace('.', ',') + '%'; }
+  function precio(i, n) { return E.plata(n) + (i.por === 'kg' ? ' el kilo' : ''); }
+
+  function mostrar(d) {
+    datos = d;
+    var l = d.boletas.filter(function (b) { return todas || b.error || b.items.some(function (i) { return /SUBIO|BAJO|REVISAR/.test(i.que); }); });
+    $('verCambios').setAttribute('aria-pressed', String(!todas)); $('verTodas').setAttribute('aria-pressed', String(todas));
+    $('lista').replaceChildren.apply($('lista'), l.length ? l.map(tarjeta) : [crear('p', todas ? 'Todavía no hay boletas.' : 'Ningún precio cambió en las boletas cargadas.', 'vacio')]);
+    $('hora').textContent = 'Datos de las ' + d.hora + '. Esto lo ves solo vos.';
+    if (!d.pendientes) try { localStorage.setItem('precios_visto', d.boletas.length ? d.boletas[0].id : ''); } catch (e) {}
+  }
+
+  function tarjeta(b) {
+    var x = crear('div', '', 'tarjeta'), cab = crear('button', '', 'cabeza'), info = crear('span'), s = crear('small'), extra = b.items.reduce(function (t, i) { return t + i.extra; }, 0), t = crear('span', '', 'total'), cuerpo;
+    cab.type = 'button';
+    [['SUBIO', 'subió', 'subieron'], ['BAJO', 'bajó', 'bajaron'], ['REVISAR', 'para revisar', 'para revisar']].forEach(function (q) { var n = son(b, q[0]).length; if (n) s.append(crear('span', cuantos(n, q[1], q[2]), 'chip ' + q[0])); });
+    if (!s.children.length) s.append(b.error ? '❌ No se pudo leer' : b.pendiente ? '⏳ Falta leerla' : !b.fotos.length ? 'Sin foto' : son(b, 'IGUAL').length ? 'Sin cambios' : 'Primera compra: queda de referencia');
+    info.append(crear('b', b.proveedor), crear('small', E.largo(b.fecha)), s);
+    if (Math.abs(extra) >= 1) t.append((extra > 0 ? '+' : '') + E.plata(Math.round(extra)), crear('small', extra > 0 ? 'pagaste de más' : 'pagaste de menos'));
+    cab.append(E.logo(b.proveedor), info, t); x.append(cab);
+    function abrir(si) { if (cuerpo) { cuerpo.remove(); cuerpo = null; } if (si) x.append(cuerpo = detalle(b)); abiertas[b.id] = si; cab.setAttribute('aria-expanded', String(si)); }
+    cab.addEventListener('click', function () { abrir(!cuerpo); });
+    abrir(!!abiertas[b.id]);
+    return x;
+  }
+
+  function detalle(b) {
+    var c = crear('div', '', 'cuerpo');
+    if (b.error) { c.append(crear('p', '❌ No se pudo leer una foto: ' + b.error + '.', 'mal')); c.append(releer(b)); }
+    if (!b.fotos.length) c.append(crear('p', 'Se cargó sin foto, así que no se puede comparar.'));
+    [['REVISAR', 'Para revisar'], ['SUBIO', 'Subieron'], ['BAJO', 'Bajaron']].forEach(function (q) {
+      var l = son(b, q[0]).sort(function (p, r) { return Math.abs(r.cambio) - Math.abs(p.cambio); }), caja;
+      if (!l.length) return;
+      caja = crear('div'); l.forEach(function (i) { caja.append(renglon(b, i)); });
+      c.append(crear('h3', q[1]), caja);
+    });
+    [['IGUAL', 'que sigue igual', 'que siguen igual'], ['NUEVO', 'sin compra anterior para comparar', 'sin compra anterior para comparar']].forEach(function (q) {
+      var l = son(b, q[0]), m;
+      if (!l.length) return;
+      m = crear('details'); m.append(crear('summary', cuantos(l.length, 'producto ', 'productos ') + q[l.length === 1 ? 1 : 2]));
+      l.forEach(function (i) { m.append(renglon(b, i)); }); c.append(m);
+    });
+    b.fotos.forEach(function (u, n) { c.append(verFoto(u, '📷 Ver boleta' + (b.fotos.length > 1 ? ' ' + (n + 1) : ''))); });
+    return c;
+  }
+  function verFoto(u, texto) { var a = crear('a', texto, 'claro'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; return a; }
+
+  function renglon(b, i) {
+    var x = crear('div', '', 'renglon'), cambia = i.que === 'SUBIO' || i.que === 'BAJO';
+    x.append(crear('b', i.nombre), crear('span', cambia ? pct(i.cambio) : '', 'cuanto ' + (i.que === 'SUBIO' ? 'sube' : 'baja')));
+    if (cambia) {
+      x.append(crear('small', 'De ' + precio(i, i.antes) + ' a ' + precio(i, i.precio) + '. La anterior fue el ' + E.corto(i.fecha).slice(0, 5) + '.'));
+      if (i.bonif !== i.bonifAntes) x.append(crear('small', 'Descuento: antes ' + String(i.bonifAntes).replace('.', ',') + '%, ahora ' + String(i.bonif).replace('.', ',') + '%.'));
+    } else if (i.que === 'REVISAR') {
+      x.append(crear('small', 'Leí ' + (i.precio ? precio(i, i.precio) : 'mal el precio') + (i.antes ? ' y antes estaba ' + precio(i, i.antes) + ' (' + E.corto(i.fecha).slice(0, 5) + ')' : '') + ', pero los números de la boleta no cierran.'));
+      x.append(corrector(b, i));
+    } else x.append(crear('small', precio(i, i.precio)));
+    if (i.corregido) x.append(crear('small', '✏️ Precio puesto por vos.'));
+    if (i.que !== 'REVISAR') {
+      var ab = crear('button', '✏️ Corregir', 'sumar'); ab.type = 'button';
+      ab.addEventListener('click', function () { ab.replaceWith(corrector(b, i)); }); x.append(ab);
+    }
+    return x;
+  }
+
+  function corrector(b, i) {
+    var f = crear('form'), r = crear('label', i.por === 'kg' ? 'Precio por kilo' : 'Precio por unidad'), campo = crear('input'), g = crear('button', 'Guardar el precio', 'principal'), aviso = crear('p', '', 'aviso');
+    campo.inputMode = 'decimal'; campo.autocomplete = 'off'; campo.value = i.precio ? E.plata(i.precio) : ''; E.campoPlata(campo); r.append(campo);
+    f.append(verFoto(i.foto, '📷 Ver la boleta'), r, g, aviso);
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var n = E.numero(campo.value);
+      if (!(n > 0)) { aviso.className = 'aviso mal'; aviso.textContent = '❌ Revisá el precio'; return; }
+      g.disabled = true; aviso.className = 'aviso'; aviso.textContent = 'Guardando...';
+      E.pedir('corregirPrecio', [b.id, i.fila, i.producto, n]).then(mostrar, function (x) { g.disabled = false; aviso.className = 'aviso mal'; aviso.textContent = '❌ ' + x.message; });
+    });
+    return f;
+  }
+
+  // La lectura la hace Recepción con las fotos guardadas; no devuelve precios. Sigue aunque se cierre la pantalla.
+  function pedirLectura(id) { return fetch(RECEPCION, { method: 'POST', credentials: 'omit', body: JSON.stringify({ f: 'appPrecios', a: [id || ''] }) }).then(function (r) { return r.json(); }).then(function (r) { if (!r.ok) throw new Error(r.error); return r.r; }); }
+  function leer(vueltas) {
+    if (!datos.pendientes || leyendo || navigator.onLine === false) return;
+    var antes = datos.pendientes; leyendo = true;
+    $('leyendo').hidden = false; $('leyendo').textContent = '⏳ Leyendo los precios de ' + cuantos(antes, 'boleta', 'boletas') + '. Puede tardar un par de minutos; podés salir y volver.';
+    pedirLectura().then(function () { return E.pedir('verPrecios', []); }).then(function (d) {
+      leyendo = false; $('leyendo').hidden = true; mostrar(d);
+      if (d.pendientes && vueltas > 1) leer(vueltas - 1); else if (d.pendientes) $('leyendo').hidden = false, $('leyendo').textContent = 'Faltan leer ' + cuantos(d.pendientes, 'boleta', 'boletas') + '. Se sigue la próxima vez que entres.';
+    }).catch(function () { leyendo = false; $('leyendo').textContent = 'No se pudo terminar de leer las boletas nuevas. Se prueba de nuevo la próxima vez que entres.'; });
+  }
+  function releer(b) {
+    var g = crear('button', '🔄 Leer de nuevo', 'claro'); g.type = 'button';
+    g.addEventListener('click', function () {
+      g.disabled = true; g.textContent = '⏳ Leyendo...';
+      pedirLectura(b.id).then(function () { return E.pedir('verPrecios', []); }).then(mostrar).catch(function (e) { g.disabled = false; g.textContent = '❌ ' + e.message + ' Tocá para reintentar'; });
+    });
+    return g;
+  }
+
+  $('verCambios').addEventListener('click', function () { todas = false; mostrar(datos); });
+  $('verTodas').addEventListener('click', function () { todas = true; mostrar(datos); });
+  function cargar() { return E.pedir('verPrecios', []).then(function (d) { mostrar(d); return d; }); }
+  E.empezar(function () { return cargar().then(function () { clearTimeout(espera); espera = setTimeout(function va() { if ($('app').hidden || $('app').inert) espera = setTimeout(va, 500); else leer(6); }, 300); }); });
+})();
+</script>
+</body>
+</html>
