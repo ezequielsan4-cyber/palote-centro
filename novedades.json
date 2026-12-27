@@ -1,4 +1,7 @@
 [
+  { "v": 64,
+    "cambios": ["Tareas: cada foto tiene su horario. Antes, hasta 1 hora después de empezar el turno; Durante, a mitad del turno y por 1 hora; Después, hasta media hora después de la de Durante", "Tareas: cada punto de foto suma con las 3 fotos"],
+    "encargado": ["Resumen del día y Ranking: desde la noche del 27/12 cada punto cuenta solo con las tres fotos, y muestran cuál faltó: antes, durante o después"] },
   { "v": 63,
     "cambios": [],
     "encargado": ["Precios: cada boleta que llega se compara con la compra anterior del mismo proveedor y te muestra qué subió, qué bajó y cuánto"] },
