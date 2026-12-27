@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Desafío</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  .total { padding: 16px; border-radius: 18px; background: #ffc94d; color: #2b0616; text-align: center; }
+  .total b { display: block; font-size: 42px; line-height: 1.15; }
+  .total p { margin: 4px 0 0; font-size: 15px; }
+  .fechas { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--oscuro); font-size: 15px; }
+  .fechas p { margin: 0; } .fechas p + p { margin-top: 6px; color: #ffd98a; }
+  .sector { margin-top: 16px; padding: 14px; border-radius: 18px; background: #fff; color: #2b0616; --c: #2e7d32; }
+  .sector.naranja { --c: #b84a00; } .sector.azul { --c: #1c5fa8; }
+  .sector h2 { margin: 0 0 6px; color: var(--c); font-size: 20px; }
+  .par { display: flex; justify-content: space-between; align-items: end; gap: 12px; }
+  .par small { display: block; font-size: 14px; color: #6b4a58; } .par b { font-size: 34px; line-height: 1.1; color: var(--c); } .par div + div { text-align: right; }
+  .escala { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 14px 0 0; padding: 0; list-style: none; text-align: center; }
+  .escala li { padding: 6px 1px; border-radius: 10px; background: #f3ebee; font-size: 12px; line-height: 1.3; } .escala b { display: block; font-size: 13px; white-space: nowrap; }
+  .escala .aca { background: var(--c); color: #fff; }
+  .meta { margin: 12px 0 0; padding: 10px 12px; border: 2px solid var(--c); border-radius: 12px; font-weight: 600; }
+  .datos { margin: 12px 0 0; } .datos div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid #eadbe0; } .datos dt, .datos dd { margin: 0; } .datos dd { font-weight: 700; text-align: right; }
+  .sector p.pie { margin: 8px 0; font-size: 14px; color: #6b4a58; }
+  details { margin-top: 14px; border-radius: 14px; background: var(--oscuro); } summary { min-height: 48px; padding: 12px 14px; font-weight: 700; cursor: pointer; }
+  details h3 { margin: 0 14px 6px; font-size: 16px; } details ul { margin: 0; padding: 0 14px 14px 32px; display: grid; gap: 8px; }
+  #hora { margin: 18px 0 0; text-align: center; font-size: 14px; color: var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <h1>🏆 Desafío</h1>
+  <form id="puerta" class="hoja" autocomplete="off">
+    <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
+    <button class="principal">Entrar</button>
+    <p id="puertaAviso" class="aviso" role="status"></p>
+  </form>
+  <div id="app" hidden>
+    <p id="estado" role="status"></p>
+    <div id="todo"></div>
+    <p id="hora"></p>
+  </div>
+</main>
+<script src="/palote-centro/encargado.js"></script>
+<script>
+// Los montos, la escala y las notas llegan de la planilla: este archivo es público, no escribirlos acá.
+(function () {
+  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); };
+
+  function plata(n) { return n === null ? 'Sin datos' : E.plata(Math.round(n)); }
+  function miles(n) { return n === null ? '' : n ? '$' + (n / 1000).toLocaleString('es-AR') + ' mil' : '$0'; }
+  function porciento(n) { return n === null ? 'Sin datos' : (n * 100).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%'; }
+  function dias(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5); }
+  function cuantos(n) { return n === 1 ? '1 día' : n + ' días'; }
+  function dia(f) { return E.corto(f).slice(0, 5); }
+  function caja(rotulo, valor) { var x = crear('div'); x.append(crear('small', rotulo), crear('b', valor)); return x; }
+
+  // Hasta qué día llegan los datos, y qué cambia si no llegan todos al mismo
+  function fechas(d) {
+    var x = crear('div', '', 'fechas'), h = d.hasta, dif, atras;
+    if (!h) { x.append(crear('p', '📅 ' + (d.periodo || 'La planilla no dice hasta qué día llegan los datos'))); return x; }
+    x.append(crear('p', h.compras === h.merma ? '📅 Compras y merma cargadas hasta el ' + dia(h.compras) : '📅 Compras hasta el ' + dia(h.compras) + ' · Merma hasta el ' + dia(h.merma)));
+    dif = dias(h.compras, h.merma);
+    if (dif > 0) x.append(crear('p', '⚠️ A las compras les faltan ' + cuantos(dif) + ' que la merma ya tiene. Al cargarlas, el porcentaje puede bajar.'));
+    if (dif < 0) x.append(crear('p', '⚠️ A la merma le faltan ' + cuantos(-dif) + ' que las compras ya tienen. Al cargarla, el porcentaje puede subir.'));
+    atras = dias(h.compras < h.merma ? h.compras : h.merma, d.hoy);
+    if (atras > 1) x.append(crear('p', '⏳ Falta actualizar: los datos tienen ' + cuantos(atras) + ' de atraso.'));
+    return x;
+  }
+
+  function sector(s, icono, clase) {
+    var x = crear('section', '', 'sector ' + clase), par = crear('div', '', 'par'), ul = crear('ol', '', 'escala'), dl = crear('dl', '', 'datos');
+    var hechas = s.revisiones.filter(function (r) { return r !== null; }), faltan = 4 - hechas.length;
+    function dato(a, b) { var f = crear('div'); f.append(crear('dt', a), crear('dd', b)); dl.append(f); }
+    par.append(caja('Merma', porciento(s.porcentaje)), caja('Premio por merma', plata(s.premio)));
+    s.escala.forEach(function (e) {
+      var li = crear('li', '', e.aca ? 'aca' : ''); li.append(crear('b', miles(e.premio)), crear('span', e.hasta));
+      if (e.aca) li.setAttribute('aria-current', 'true');
+      ul.append(li);
+    });
+    dato('Compras del mes', plata(s.compras)); dato('Merma del mes', plata(s.merma));
+    dato('Auditoría de fin de mes', s.auditoria === null ? 'Falta' : plata(s.auditoria));
+    dato('Exhibición', hechas.length ? s.puntaje + (s.puntaje === 1 ? ' punto en ' : ' puntos en ') + hechas.length + ' de 4 revisiones' : 'Sin puntajes');
+    dato('A cobrar', !faltan ? plata(s.cobrar) : faltan === 1 ? 'Falta 1 revisión' : 'Faltan ' + faltan + ' revisiones');
+    x.append(crear('h2', icono + ' ' + s.nombre), par, ul);
+    if (s.falta) x.append(crear('p', '🎯 ' + s.falta, 'meta'));
+    x.append(dl);
+    if (faltan && s.regla) x.append(crear('p', 'En exhibición ' + s.regla + '.', 'pie'));
+    return x;
+  }
+
+  function top100(t, regla) {
+    var x = crear('section', '', 'sector azul'), par = crear('div', '', 'par');
+    x.append(crear('h2', '🔎 Auditoría Top 100'));
+    if (t) {
+      par.append(caja('Con diferencia', String(t.error)), caja('Bien', String(t.bien)), caja('Premio', plata(t.premio)));
+      x.append(crear('p', 'Último conteo de los impares: ' + t.cuando, 'pie'), par);
+    } else x.append(crear('p', 'Todavía no hay ningún conteo cerrado.', 'pie'));
+    if (regla) x.append(crear('p', regla, 'pie'));
+    return x;
+  }
+
+  function notas(d) {
+    var x = crear('details');
+    x.append(crear('summary', '📣 Para hablar con el jefe'));
+    [['👍 A favor', d.aFavor], ['⚠️ A aclarar', d.aAclarar]].forEach(function (g) {
+      if (!g[1].length) return;
+      var ul = crear('ul'); g[1].forEach(function (n) { ul.append(crear('li', n)); });
+      x.append(crear('h3', g[0]), ul);
+    });
+    return x;
+  }
+
+  function mostrar(d) {
+    var total = crear('section', '', 'total');
+    total.append(crear('span', 'En juego hoy'), crear('b', plata(d.enJuego)));
+    if (d.maximo) total.append(crear('p', 'de ' + d.maximo + ' posibles'));
+    if (d.sectores.some(function (s) { return s.revisiones.indexOf(null) >= 0; })) total.append(crear('p', 'Para cobrarlo faltan puntajes de exhibición'));
+    $('todo').replaceChildren(total, fechas(d), sector(d.sectores[0], '🥬', ''), sector(d.sectores[1], '🧀', 'naranja'), top100(d.top, d.reglaTop));
+    if (d.aFavor.length || d.aAclarar.length) $('todo').append(notas(d));
+    $('hora').textContent = d.actualizado + '. Leído a las ' + d.hora + '. Sale de la hoja PLAN DESAFIO: acá no se cambia nada.';
+  }
+
+  function cargar() {
+    $('estado').textContent = 'Buscando los datos...';
+    return E.pedir('verDesafio', []).then(function (d) { $('estado').textContent = ''; mostrar(d); });
+  }
+  E.empezar(cargar);
+  // Al volver a la app después de cambiar la planilla, trae lo nuevo
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && !$('app').hidden) cargar().catch(function (e) { $('estado').textContent = '❌ ' + e.message; });
+  });
+})();
+</script>
+</body>
+</html>
