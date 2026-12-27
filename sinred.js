@@ -430,8 +430,13 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pintar); else pintar();
   }
 
+  // Lo último que contestó la planilla a ese mismo pedido, sin salir a internet. Falla si no hay nada guardado.
+  function ultima(app, f, a) {
+    return clave(app, f, a).then(function (k) { return traer('lecturas', k); }).then(function (g) { if (!g) throw falla(); return g.r; });
+  }
+
   yo.paloteRed = {
-    pedir: pedir, cierre: cierre, preparar: preparar, planes: planes, olvidar: olvidar, vaciar: vaciar, instalar: enPagina ? instalar : function () {},
+    pedir: pedir, ultima: ultima, cierre: cierre, preparar: preparar, planes: planes, olvidar: olvidar, vaciar: vaciar, instalar: enPagina ? instalar : function () {},
     guarda: function (f) { return Object.keys(ESCRIBE).some(function (k) { return k.split('.')[1] === f; }); },
     borrador: function (k, v) { return arguments.length > 1 ? poner('borradores', k, v) : traer('borradores', k); }
   };

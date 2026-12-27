@@ -8,6 +8,24 @@
   function esEncargado() { return leer('palote_encargado') === '1' && !!(leer('palote_panel_tareas') || leer('pinVenc')); }
   function carpeta(ruta) { return ruta.replace(/index\.html$/, '').replace(/\/?$/, '/'); }
 
+  // Producción es de fiambrería: no entra quien en la planilla de Horarios está solo en caja. El refuerzo hace los dos puestos y entra.
+  // Si el celular no tiene nombre o no hay planilla, no se cierra: primero está que un fiambrero pueda cargar.
+  var FIAMBRERIA = '/palote-centro/produccion/';
+  function simple(t) { return (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().split(' ')[0]; }
+  function enCaja() {
+    var H = window.Horarios, yo = simple(leer('palote_soy_tareas') || leer('palote_soy')), p, puestos;
+    if (!yo || !H || !H.todas() || esEncargado()) return false;
+    p = H.planillaDe(H.turnoEn(Date.now()).dia) || H.todas()[H.todas().length - 1];
+    puestos = p ? p.filas.filter(function (f) { return simple(f[0] === 'REFUERZO' ? f[1] : H.titular(f)) === yo; }).map(function (f) { return f[0] === 'REFUERZO' ? 'REFUERZO' : f[1]; }) : [];
+    return puestos.length > 0 && puestos.every(function (x) { return x === 'CAJERO'; });
+  }
+  function conHorarios(listo) {
+    function seguir() { listo(); if (!window.Horarios.todas()) window.Horarios.traer().then(listo).catch(function () {}); }
+    if (window.Horarios) return seguir();
+    var s = document.createElement('script');
+    s.src = '/palote-centro/horarios.js'; s.onload = seguir; document.head.appendChild(s);
+  }
+
   function cartel(nombre, adentro) {
     if (document.getElementById('cerrada')) return;
     var d = document.createElement('dialog'), s = document.createElement('style');
@@ -19,6 +37,10 @@
     d.innerHTML = '<div><i aria-hidden="true">🔒</i><h2 tabindex="-1" autofocus></h2><p></p><button type="button"></button></div>';
     d.querySelector('h2').textContent = nombre + ' está cerrado por ahora';
     d.querySelector('p').textContent = leer('palote_encargado') === '1' ? 'Para abrirlo vos, entrá primero a cualquier panel con tu PIN de encargado.' : 'El encargado avisa cuando se vuelva a habilitar.';
+    if (nombre === FIAMBRERIA) {
+      d.querySelector('h2').textContent = 'Producción es solo para fiambrería';
+      d.querySelector('p').textContent = 'En la planilla de horarios estás en caja. Si este celular lo usa otra persona, que entre primero a Tareas con su PIN.';
+    }
     d.querySelector('button').textContent = adentro ? 'Volver al menú' : 'Entendido';
     d.className = adentro ? 'toda' : '';
     d.prepend(s);
@@ -47,10 +69,22 @@
     });
   }
 
+  // En el inicio: la tarjeta de Producción con candado para quien está en caja
+  function tarjetaProduccion() {
+    var a = document.querySelector('nav a[href="' + FIAMBRERIA + '"]'), sub = a && a.querySelector('.sub'), texto = sub && sub.textContent;
+    if (!a) return;
+    function pintar() { var no = enCaja(); a.classList.toggle('cerrada', no); sub.textContent = no ? '🔒 Solo fiambrería' : texto; }
+    a.addEventListener('click', function (e) { if (enCaja()) { e.preventDefault(); cartel(FIAMBRERIA, false); } });
+    document.addEventListener('palote-encargado', pintar);
+    window.addEventListener('pageshow', pintar);
+    conHorarios(pintar);
+  }
+
   function arrancar() {
     var aca = CERRADAS[carpeta(location.pathname)];
     if (aca && !esEncargado()) cartel(aca, true);
-    else if (carpeta(location.pathname) === '/palote-centro/') tarjetas();
+    else if (carpeta(location.pathname) === '/palote-centro/') { tarjetas(); tarjetaProduccion(); }
+    else if (carpeta(location.pathname) === FIAMBRERIA && !/[?&]encargado/.test(location.search)) conHorarios(function () { if (enCaja()) cartel(FIAMBRERIA, true); });
   }
   if (document.readyState !== 'loading') arrancar(); else document.addEventListener('DOMContentLoaded', arrancar);
 })();

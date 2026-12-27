@@ -16,7 +16,11 @@ button:focus-visible, input:focus-visible, summary:focus-visible, .op:focus-with
 .principal:disabled { opacity: .55; }
 .aviso { margin: 10px 0 0; min-height: 22px; font-weight: 600; } .aviso:empty { display: none; }
 .bien { color: #11653a; } .mal { color: #b3140f; }
-#puerta { display: grid; gap: 12px; }
+#puerta { display: none; gap: 12px; } #puerta.ver { display: grid; }   /* lo muestra encargado.js solo si hace falta el PIN */
+.cargando { margin: 0 0 14px; text-align: center; font-weight: 600; } .cargando p { margin: 8px 0 0; } .cargando .claro { margin-top: 12px; }
+.barrita { display: block; height: 6px; border-radius: 3px; overflow: hidden; background: rgba(255,255,255,.22); } .barrita::after { content: ''; display: block; width: 40%; height: 100%; border-radius: 3px; background: #fff; animation: barrita 1.1s ease-in-out infinite alternate; } .falla .barrita { display: none; }
+@keyframes barrita { to { transform: translateX(150%); } }
+.cargando:not([hidden]) ~ #app #estado { display: none; }
 #fechas { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; align-items: center; margin-bottom: 14px; }
 #fechas button { min-height: 48px; border: 0; border-radius: 12px; background: var(--oscuro); color: #fff; font-size: 24px; } #fechas button:disabled { opacity: .35; }
 #fechas label { position: relative; display: grid; place-items: center; min-height: 48px; padding: 4px 8px; border-radius: 12px; background: var(--oscuro); font-weight: 700; text-align: center; }

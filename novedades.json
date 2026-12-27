@@ -1,4 +1,7 @@
 [
+  { "v": 58,
+    "cambios": ["Producción se abre solo para fiambrería y el refuerzo, según la planilla de Horarios"],
+    "encargado": ["Tus paneles entran directo, sin el cuadro del PIN: sale lo último que viste y se actualiza solo", "Quien está en caja ve Producción con candado"] },
   { "v": 57,
     "cambios": ["Recepción: la foto de la boleta ahora también lee los kilos, cuando la boleta los trae"],
     "encargado": [] },

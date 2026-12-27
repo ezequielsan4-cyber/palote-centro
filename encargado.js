@@ -10,7 +10,7 @@
   function pedir(funcion, datos) { return mandar(funcion, [pin].concat(datos)); }
   // Lo mismo, pero a la planilla de Producción de sanguches (Insumos)
   function pedirProduccion(funcion, datos) {
-    return sinRed().then(function () { return window.paloteRed.pedir('produccion', 'https://script.google.com/macros/s/AKfycbxGlZlTP8-Xjh2SHB72od4alH3ZVN746YAk2vkn5f3UIO3Gt27NH1tiep6CY-rkYJRu/exec', funcion, [pin].concat(datos)); });
+    return traer('produccion', 'https://script.google.com/macros/s/AKfycbxGlZlTP8-Xjh2SHB72od4alH3ZVN746YAk2vkn5f3UIO3Gt27NH1tiep6CY-rkYJRu/exec', funcion, [pin].concat(datos));
   }
   function sinPin(funcion) { return mandar(funcion, []); }
   // Sin internet muestra los últimos datos que vio este celular; para cambiar algo hace falta conexión
@@ -20,8 +20,11 @@
       document.head.append(s);
     });
   }
-  function mandar(funcion, datos) {
-    return sinRed().then(function () { return window.paloteRed.pedir('vencimientos', URL_APP, funcion, datos); });
+  function mandar(funcion, datos) { return traer('vencimientos', URL_APP, funcion, datos); }
+  var soloGuardado = false;   // true mientras se arma la pantalla con lo último que vio este celular (ver empezar)
+  function traer(app, url, funcion, datos) {
+    var guardado = soloGuardado;
+    return sinRed().then(function () { return guardado ? window.paloteRed.ultima(app, funcion, datos) : window.paloteRed.pedir(app, url, funcion, datos); });
   }
 
   function crear(etiqueta, texto, clase) { var x = document.createElement(etiqueta); if (texto) x.textContent = texto; if (clase) x.className = clase; return x; }
@@ -136,18 +139,36 @@
     }, function () {});   // sin conexión quedan los guardados o las iniciales
   }
 
-  // Pide el PIN si hace falta. abrir(fecha) devuelve una promesa que falla si el PIN está mal.
+  // Abre la pantalla. abrir() devuelve una promesa que falla si el PIN está mal.
+  // Con el PIN guardado en el celular no se muestra el cuadro: sale lo último que se vio y se actualiza solo, con una barrita arriba.
+  // El cuadro (#puerta, oculto en encargado.css) aparece solo si no hay PIN guardado o la planilla lo rechaza.
   function empezar(abrir) {
     var puerta = document.getElementById('puerta'), app = document.getElementById('app'), aviso = document.getElementById('puertaAviso'), campo = document.getElementById('pinEnc'), boton = puerta.querySelector('button');
+    var carga = crear('div', '', 'cargando'), texto = crear('p', ''), otra = crear('button', 'Reintentar', 'claro');
+    texto.setAttribute('role', 'status'); otra.type = 'button'; otra.addEventListener('click', function () { entrar(pin); });
+    carga.append(crear('i', '', 'barrita'), texto, otra); carga.hidden = true; puerta.before(carga);
+
+    function estado(t, falla) { carga.hidden = false; carga.classList.toggle('falla', !!falla); texto.textContent = t; otra.hidden = !falla; }
+    function pedirPin(t) { carga.hidden = app.hidden = true; puerta.classList.add('ver'); aviso.textContent = t; campo.value = ''; }
     function entrar(p) {
-      pin = p; boton.disabled = true; aviso.textContent = 'Abriendo...';
-      abrir().then(function () { guardado(p); puerta.hidden = true; app.hidden = false; aviso.textContent = ''; }, function (e) {
-        if (/pin/i.test(e.message)) { guardado(''); campo.value = ''; } else campo.value = p;
-        aviso.textContent = '❌ ' + e.message; puerta.hidden = false; app.hidden = true;
-      }).then(function () { boton.disabled = false; });
+      var deAntes;
+      pin = p; boton.disabled = true;
+      if (puerta.classList.contains('ver')) aviso.textContent = 'Abriendo...'; else estado(app.hidden ? 'Cargando...' : 'Actualizando...');
+      soloGuardado = true;
+      try { deAntes = abrir(); } catch (e) { deAntes = Promise.reject(e); }
+      soloGuardado = false;
+      deAntes.then(function () {   // se puede mirar, pero no tocar hasta que llegue lo nuevo: si no, se borraría lo que esté escribiendo
+        puerta.classList.remove('ver'); app.hidden = false; app.inert = true; estado('Actualizando...');
+      }, function () {}).then(abrir).then(function () {
+        guardado(p); puerta.classList.remove('ver'); aviso.textContent = ''; carga.hidden = true; app.hidden = false;
+      }, function (e) {
+        if (/pin/i.test(e.message)) { guardado(''); pedirPin('❌ ' + e.message); }
+        else if (puerta.classList.contains('ver')) aviso.textContent = '❌ ' + e.message;
+        else estado('❌ ' + e.message.replace(/\.?$/, '.') + (app.hidden ? '' : ' Lo que ves es lo último que se bajó.'), true);
+      }).then(function () { boton.disabled = false; app.inert = false; });
     }
     puerta.addEventListener('submit', function (e) { e.preventDefault(); entrar(campo.value.trim()); });
-    if (guardado()) entrar(guardado());
+    if (guardado()) entrar(guardado()); else pedirPin('');
   }
 
   // Flechas y calendario para cambiar de día

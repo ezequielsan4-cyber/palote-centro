@@ -47,10 +47,18 @@
     return new Proxy({}, { get: function (_, k) {
       if (k === 'withSuccessHandler') return function (f) { return corredor(f, mal); };
       if (k === 'withFailureHandler') return function (f) { return corredor(bien, f); };
-      return function () { pedir(k, [].slice.call(arguments)).then(function (r) { if (bien) bien(r); }, function (e) { if (mal) mal(e); }); };
+      return function () {
+        var fin = ENTRADA.indexOf(k) >= 0 ? destapar : function () {};
+        pedir(k, [].slice.call(arguments)).then(function (r) { try { if (bien) bien(r); } finally { fin(); } }, function (e) { fin(); if (mal) mal(e); });
+      };
     } });
   }
   window.google = { script: { run: corredor() } };
+
+  // Con la clave guardada, una barrita tapa el cuadro del PIN hasta que el panel contesta (bien o mal)
+  var ENTRADA = ['panelLogin', 'listarEncargado', 'appPanel'], tieneClave = panel && !!(pinUnico() || leer(CLAVE) || (APP.clave === 'produccion' && leer('palote_panel_pin')));
+  var TAPA = '<div id="pcCarga" role="status" style="position:fixed;inset:45px 0 0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#5c0a2e;color:#fff;font:600 16px Roboto,Arial,sans-serif"><style>#pcCarga i{display:block;width:170px;height:6px;border-radius:3px;overflow:hidden;background:rgba(255,255,255,.22)}#pcCarga i::after{content:"";display:block;width:40%;height:100%;border-radius:3px;background:#fff;animation:pcVa 1.1s ease-in-out infinite alternate}@keyframes pcVa{to{transform:translateX(150%)}}</style><i></i>Cargando...</div>';
+  function destapar() { var t = document.getElementById('pcCarga'); if (t) t.remove(); }
 
   // Entra sola al panel de Tareas si este celular ya tiene la clave
   window.paloteEntrar = function () {
@@ -63,6 +71,10 @@
     html = html.replace(/<head[^>]*>/i, function (h) { return h + cab; });
     var fin = html.toLowerCase().lastIndexOf('</body>');
     if (fin >= 0) html = html.slice(0, fin) + (panel ? '<script>paloteEntrar()<\/script>' : '<script src="/palote-centro/borrador.js"><\/script>') + html.slice(fin);
+    if (tieneClave) {
+      html = html.replace(/<body[^>]*>/i, function (b) { return b + TAPA; });
+      setTimeout(destapar, 25000);   // por las dudas: nunca queda tapado
+    }
     document.open(); document.write(html); document.close();
   }
 
