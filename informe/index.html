@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Informe semanal</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  .informe { display: grid; gap: 10px; margin-top: 14px; padding: 14px; border-radius: 16px; background: var(--oscuro); }
+  .informe b { font-size: 18px; } .informe small { display: block; margin-top: 2px; font-size: 14px; color: var(--suave); }
+  .informe button { min-height: 48px; border: 0; border-radius: 12px; background: #fff; color: var(--cab); font-weight: 700; }
+  .informe button:disabled { opacity: .55; }
+  #rehacer { margin-top: 20px; } #pie { margin: 12px 0 0; font-size: 14px; color: var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <h1>📄 Informe semanal</h1>
+  <form id="puerta" class="hoja" autocomplete="off">
+    <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
+    <button class="principal">Entrar</button>
+    <p id="puertaAviso" class="aviso" role="status"></p>
+  </form>
+  <div id="app" hidden>
+    <p id="estado" role="status"></p>
+    <div id="lista"></div>
+    <button id="rehacer" class="claro" type="button">Actualizar el último con lo cargado</button>
+    <p id="pie"></p>
+  </div>
+</main>
+<script src="/palote-centro/encargado.js"></script>
+<script>
+(function () {
+  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); };
+
+  function tarjeta(x) {
+    var c = crear('div', '', 'informe'), info = crear('div'), abrir = crear('button', '⬇️ Abrir el PDF');
+    info.append(crear('b', 'Del ' + E.corto(x.lunes).slice(0, 5) + ' al ' + E.corto(E.mover(x.lunes, 6)).slice(0, 5)), crear('small', 'Armado el ' + x.hecho.replace(' ', ' a las ')));
+    abrir.type = 'button';
+    abrir.addEventListener('click', function () {
+      abrir.disabled = true; $('estado').textContent = '⏳ Bajando el informe...';
+      E.pedir('pdfInforme', [x.lunes]).then(function (pdf) { E.bajarPdf(pdf, x.nombre); $('estado').textContent = '✅ Descargado: ' + x.nombre; }, function (e) { $('estado').textContent = '❌ ' + e.message; }).then(function () { abrir.disabled = false; });
+    });
+    c.append(info, abrir);
+    return c;
+  }
+
+  function mostrar(d) {
+    $('lista').replaceChildren.apply($('lista'), d.lista.length ? d.lista.map(tarjeta) : [crear('p', 'Todavía no hay informes guardados.', 'vacio')]);
+    $('pie').textContent = (d.activo ? 'Se arma solo los lunes a partir de las 9. Hasta el miércoles se actualiza si se carga algo que faltaba.' : 'El armado de los lunes está apagado.') + ' También queda en Drive, en INFORMES SEMANALES. Lo ves solo vos.';
+  }
+
+  $('rehacer').addEventListener('click', function () {
+    var b = this; b.disabled = true; $('estado').textContent = '⏳ Armando el informe con lo último cargado...';
+    E.pedir('rehacerInforme', []).then(function (d) { mostrar(d); $('estado').textContent = '✅ Informe al día.'; }, function (e) { $('estado').textContent = '❌ ' + e.message; }).then(function () { b.disabled = false; });
+  });
+  E.empezar(function () { return E.pedir('verInformes', []).then(mostrar); });
+})();
+</script>
+</body>
+</html>
