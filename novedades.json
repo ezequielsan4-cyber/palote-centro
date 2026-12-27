@@ -1,4 +1,7 @@
 [
+  { "v": 65,
+    "cambios": [],
+    "encargado": ["Menú con diseño nuevo: íconos animados, grupos más livianos y todo a la vista en una pantalla", "Tareas: desde el lunes 28 a las 7:00 rige el reparto nuevo. Snacks, frutos secos y sin gluten al fiambrero de la tarde; importados, ramen y navidad al fiambrero de la mañana; baño al cajero de la noche"] },
   { "v": 64,
     "cambios": ["Tareas: cada foto tiene su horario. Antes, hasta 1 hora después de empezar el turno; Durante, a mitad del turno y por 1 hora; Después, hasta media hora después de la de Durante", "Tareas: cada punto de foto suma con las 3 fotos"],
     "encargado": ["Resumen del día y Ranking: desde la noche del 27/12 cada punto cuenta solo con las tres fotos, y muestran cuál faltó: antes, durante o después"] },

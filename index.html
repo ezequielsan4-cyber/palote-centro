@@ -63,32 +63,15 @@
   #puerta input { width: 100%; min-height: 52px; margin-top: 8px; padding: 0 14px; border: 1px solid #a98795; border-radius: 12px; font: 24px Roboto, Arial, sans-serif; } #puerta .si { background: #5c0a2e; } #puerta .no { border-color: #5c0a2e; color: #5c0a2e; } #puerta p { margin: 0; } #puerta p:empty { display: none; }
   nav a.cerrada { background: #e4d6dc; } nav a.cerrada .ico { filter: grayscale(1); opacity: .6; } nav a.cerrada .ico * { animation: none !important; }
   #actualizar:has(span:not(:empty)) { min-height: 46px; margin-bottom: 8px; }
-  /* Con el menú del encargado: encabezado en una fila, sus 16 botones de a 4 y abajo las apps del equipo, todo sin deslizar */
-  main.enc { --u: clamp(.78px, var(--alto) / 742, 1.12px); padding-left: 12px; padding-right: 12px; }
-  .enc header { display: grid; grid-template-columns: auto 1fr auto; column-gap: 12px; align-items: center; text-align: left; }
-  .enc header img { grid-row: 1 / 4; width: calc(58 * var(--u)); margin: 0; } .enc header > * { grid-column: 2 / 4; white-space: nowrap; } .enc header img { grid-column: 1; }
-  .enc h1 { grid-column: 2; font-size: calc(19 * var(--u)); } .enc #hola { margin: 0; font-size: calc(15 * var(--u)); } .enc #fecha { margin: 0; font-size: calc(14 * var(--u)); }
-  .enc #reloj { grid-column: 3; grid-row: 1; font-size: calc(20 * var(--u)); } .enc:has(#actualizar:not([hidden]) span:empty) header { padding-right: 44px; }
-  #encargado { margin: auto 0; } #encargado h2 { margin: calc(9 * var(--u)) 2px calc(4 * var(--u)); font-size: calc(14 * var(--u)); line-height: 1.2; color: #ecd3de; }
-  .grupo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(7 * var(--u)) 6px; } .grupo:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .grupo > * { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u)); min-height: calc(83 * var(--u)); padding: calc(8 * var(--u)) 2px calc(4 * var(--u)); border-radius: 14px; background: #fff; color: #2b0616; text-align: center; text-decoration: none; }
-  .grupo > a:active { background: #f7edf1; } .grupo > :focus-visible, .grupo > :focus-within { outline: 3px solid #ffd1e1; outline-offset: 2px; }
-  .grupo .ico { width: calc(38 * var(--u)); height: calc(38 * var(--u)); border-radius: calc(11 * var(--u)); flex: none; } .grupo .ico svg { width: calc(24 * var(--u)); height: calc(24 * var(--u)); }
-  .grupo b { font-size: clamp(11px, min(calc(12.5 * var(--u)), 3.25vw), 14px); line-height: 1.15; letter-spacing: -.1px; } #quienNombre { display: block; font-weight: 400; }
-  .grupo select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; }
-  #faltanInsumos, #subieronPrecios { position: absolute; top: -5px; right: -3px; padding: 2px 7px; border-radius: 20px; background: #ffc94d; color: #3b2600; font-size: 12px; font-weight: 700; line-height: 1.3; white-space: nowrap; box-shadow: 0 0 0 2px #5c0a2e; }
-  .enc nav { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(6 * var(--u)) 6px; margin: 0; padding: calc(10 * var(--u)) 0 0; } .enc nav::before { content: 'Apps del equipo'; grid-column: 1 / -1; font-size: calc(14 * var(--u)); font-weight: 700; line-height: 1.2; color: #ecd3de; margin: 0 2px calc(-2 * var(--u)); }
-  .enc nav a { flex-direction: row; align-items: center; gap: 5px; min-height: calc(44 * var(--u)); padding: calc(3 * var(--u)) 4px; border-radius: 12px; } .enc nav b { padding: 0; font-size: clamp(10.8px, 3vw, 13px); letter-spacing: -.2px; } .enc nav .sub { display: none; }
-  main.enc nav .ico, main.enc nav .ico svg { width: calc(28 * var(--u)); height: calc(28 * var(--u)); } main.enc nav .ico { flex: none; border-radius: calc(9 * var(--u)); }
-  .enc #soy { min-height: calc(36 * var(--u)); }
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) { nav a { transition: none; } }
 </style>
 <link rel="stylesheet" href="iconos.css">
+<link rel="stylesheet" href="menu-encargado.css">
 </head>
 <body>
 <main>
-  <button id="actualizar" type="button" hidden aria-label="Actualizar app"><i aria-hidden="true">🔄</i><span role="status"></span></button>
+  <button id="actualizar" type="button" hidden aria-label="Actualizar app"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M20 11a8 8 0 0 0-14.500-4L3.500 9M3.500 4v5h5M4 13a8 8 0 0 0 14.500 4l2-2M20.500 20v-5h-5"/></svg></i><span role="status"></span></button>
   <section id="novedades" hidden><b></b><ul></ul><button type="button">Entendido</button></section>
   <header>
     <img src="logo.png" alt="Palote Minimarket" width="400" height="400">
@@ -152,37 +135,33 @@
       <b>Horarios</b><span class="sub">Turnos y francos</span>
     </a>
   </nav>
-  <!-- Menú del encargado: entra entero en la pantalla. Para sumar un panel, copiar un <a> dentro de su grupo, con nombre corto -->
+  <!-- Menú del encargado (menu-encargado.css): entra entero en la pantalla. Para sumar un panel, copiar un <a> dentro de su grupo (hasta 5), con un nombre corto y un dibujo de 64 x 64 -->
   <section id="encargado" aria-label="Encargado" hidden>
-    <h2>Control del día</h2>
-    <div class="grupo">
-      <a href="/palote-centro/resumen/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2.500h6v3H9zM8.500 11l1.200 1.200 2-2.200M14 11h2M8.500 16l1.200 1.200 2-2.200M14 16h2"/></svg></span><b>Resumen del día</b></a>
-      <a class="tareas" href="/palote-centro/tareas/?encargado"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l1.5 1.5L7.5 4.5M3 13l1.5 1.5 3-3M3 20l1.5 1.5 3-3M11 6h10M11 13h10M11 20h10"/></svg></span><b>Tareas</b></a>
-      <a class="venc" href="/palote-centro/vencimientos/?encargado"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 2.5v4M16 2.5v4M12 13v3.2l2 1.3"/></svg></span><b>Vencimientos</b></a>
-      <a class="prod" href="/palote-centro/produccion/?encargado"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10a8.5 5.500 0 0 1 17 0zM3 13.500c1.500 1.500 3 1.500 4.500 0s3-1.500 4.500 0 3 1.500 4.500 0 3-1.500 4.500 0M4 17h16v1a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 18z"/></svg></span><b>Producción</b></a>
-    </div>
-    <h2>Compras</h2>
-    <div class="grupo">
-      <a class="prod" href="/palote-centro/insumos/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 8h19l-2 11h-15zM5 8l1.500-3.500h11L19 8M9 12v3.500M12 12v3.500M15 12v3.500"/></svg></span><b>Insumos por pedir</b><span id="faltanInsumos" hidden></span></a>
-      <a class="tareas" href="/palote-centro/pedidos/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></span><b>Pedidos</b></a>
-      <a class="venc" href="/palote-centro/semanal/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15.500l2.500 2.500L16 13"/></svg></span><b>Agenda semanal</b></a>
-      <a href="/palote-centro/recepcion/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 6h11v10h-11zM13.500 9.500h4l4 3.500v3h-8z"/><circle cx="7" cy="18" r="2"/><circle cx="17.500" cy="18" r="2"/></svg></span><b>Recepción</b></a>
-      <a class="stock" href="/palote-centro/precios/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.500V4.500A1.500 1.500 0 0 1 4.500 3h8L21 11.500 12.500 20zM16 3.500l5.500 5.500"/><circle cx="7.500" cy="7.500" r="1.500"/></svg></span><b>Precios</b><span id="subieronPrecios" hidden></span></a>
-    </div>
-    <h2>Plata</h2>
-    <div class="grupo">
-      <a href="/palote-centro/cierre/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l2.500-1.500L10 21l2-1.500L14 21l2.500-1.500L19 21V3zM9 8h6M9 12h6"/></svg></span><b>Cierre de caja</b></a>
-      <a href="/palote-centro/pagos/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/><path d="M6 9.500v5M18 9.500v5"/></svg></span><b>Pagos</b></a>
-      <a href="/palote-centro/planilla/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14.500h18M9 9v11M15 9v11"/></svg></span><b>Planilla proveed.</b></a>
-      <a class="venc" href="/palote-centro/desafio/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.500H3.500V7A3.500 3.500 0 0 0 7 10.500M17 5.500h3.500V7a3.500 3.500 0 0 1-3.500 3.500M12 14v3.500M8 20.500h8M9.500 17.500h5v3h-5z"/></svg></span><b>Desafío</b></a>
-    </div>
-    <h2>Equipo</h2>
-    <div class="grupo">
-      <a class="venc" href="/palote-centro/ranking/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21v-7h6v7M9 21V9h6v12M15 21v-5h6v5M2 21h20M12 2.500l1 2 2.200.300-1.600 1.500.400 2.200-2-1-2 1 .400-2.200-1.600-1.500 2.200-.300z"/></svg></span><b>Ranking</b></a>
-      <a class="tareas" href="/palote-centro/horarios/?encargado"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg></span><b>Cambiar horarios</b></a>
-      <label class="quien" hidden><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><b>Empleado<span id="quienNombre"></span></b><select id="quien" aria-label="Empleado en este celular"></select></label>
-      <a class="stock" href="/palote-centro/pines/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11M12 15v2.5"/></svg></span><b>Cambiar PIN</b></a>
-    </div>
+    <div class="panel"><h2>Control del día</h2><div class="grupo">
+      <a href="/palote-centro/resumen/" style="--a:#ff6b8b;--b:#b3194f"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="13" y="12" width="38" height="42" rx="6" fill="#fff"/><rect x="23" y="8" width="18" height="9" rx="4" fill="#ffcf4a"/><rect class="m crece" x="20" y="35" width="6" height="12" rx="2" fill="#2fae6d"/><rect class="m crece d1" x="29" y="28" width="6" height="19" rx="2" fill="#f28a1c"/><rect class="m crece d2" x="38" y="23" width="6" height="24" rx="2" fill="#d1235c"/></svg></span><b>Resumen</b></a>
+      <a href="/palote-centro/vencimientos/?encargado" style="--a:#ffae3d;--b:#c2500a"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="13" width="38" height="38" rx="6" fill="#fff"/><path d="M10 25v-6a6 6 0 0 1 6-6h26a6 6 0 0 1 6 6v6z" fill="#d62828"/><path d="M20 9v8M38 9v8" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M18 33h5M28 33h5M18 41h5" stroke="#e8b99a" stroke-width="4.500" stroke-linecap="round"/><g class="m sacude"><path d="M45 32.500L57 53a1.500 1.500 0 0 1-1.300 2.300H34.300A1.500 1.500 0 0 1 33 53z" fill="#ffcf4a" stroke="#7a2c04" stroke-width="2.500" stroke-linejoin="round"/><path d="M45 41v6M45 51v.1" stroke="#7a2c04" stroke-width="3.500" stroke-linecap="round"/></g></svg></span><b>Vencimientos</b></a>
+      <a href="/palote-centro/tareas/?encargado" style="--a:#4bd08b;--b:#12643a"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="11" y="10" width="34" height="42" rx="6" fill="#fff"/><path d="M18 20h20M18 28h20M18 36h11" stroke="#9fd6b8" stroke-width="3.500" stroke-linecap="round"/><g class="m barre"><path d="M46 46l8 8" stroke="#3b2600" stroke-width="6" stroke-linecap="round"/><circle cx="39" cy="39" r="10" fill="#dff6ff" stroke="#ffcf4a" stroke-width="4"/><path d="M34.500 39l3.200 3.200 6-6.500" fill="none" stroke="#12643a" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/></g></svg></span><b>Tareas</b></a>
+      <a href="/palote-centro/produccion/?encargado" style="--a:#a884f5;--b:#4b2790"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M11 46h42v2a7 7 0 0 1-7 7H18a7 7 0 0 1-7-7z" fill="#e79a3c"/><rect x="10" y="40" width="44" height="6" rx="3" fill="#f0788c"/><path d="M10 35h44l-9 6-7-4-8 5-8-5-6 3z" fill="#ffd23f"/><path class="m sube d1" d="M8 33c4-4 6 3 10 0s6 3 10 0 6 3 10 0 6 3 10 0 5 1 8 0v3H8z" fill="#4cc76a"/><g class="m sube"><path d="M11 30C11 17 20 11 32 11s21 6 21 19z" fill="#f4ae55"/><path d="M23 20l3-1M33 17h3M42 22l2 1.500" stroke="#fff3da" stroke-width="2.400" stroke-linecap="round"/></g></svg></span><b>Producción</b></a>
+    </div></div>
+    <div class="panel"><h2>Compras</h2><div class="grupo">
+      <a href="/palote-centro/insumos/" style="--a:#38cfc0;--b:#08605a"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="m sale" d="M24 12h16v22H24z" fill="#ffcf4a"/><path d="M10 27h44l-4 26H14z" fill="#d99a4e"/><path d="M10 27l-4-8 14 2 4 6zM54 27l4-8-14 2-4 6z" fill="#f0bd78"/><path d="M24 41h16M24 41l4-4M24 41l4 4" fill="none" stroke="#7a4a12" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Insumos</b><span id="faltanInsumos" class="globo" hidden></span></a>
+      <a href="/palote-centro/pedidos/" style="--a:#5aa9ff;--b:#1649a8"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><g class="m corre"><rect x="25" y="13" width="12" height="13" rx="2" fill="#ffcf4a"/><rect x="38" y="17" width="10" height="9" rx="2" fill="#ff8fa8"/><path d="M8 14h6l7 28h28l6-20H17" fill="none" stroke="#fff" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 25h36l-4.500 14H22z" fill="#fff" fill-opacity=".9"/><circle cx="25" cy="51" r="4.500" fill="#ffcf4a"/><circle cx="45" cy="51" r="4.500" fill="#ffcf4a"/></g></svg></span><b>Pedidos</b></a>
+      <a href="/palote-centro/semanal/" style="--a:#7f8cff;--b:#2f2f9e"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="13" width="44" height="40" rx="6" fill="#fff"/><path d="M10 25v-6a6 6 0 0 1 6-6h32a6 6 0 0 1 6 6v6z" fill="#ffcf4a"/><path d="M21 9v8M43 9v8" stroke="#fff" stroke-width="4" stroke-linecap="round"/><g fill="#c9ccf7"><rect x="16" y="30" width="8" height="7" rx="2"/><rect x="28" y="30" width="8" height="7" rx="2"/><rect x="40" y="30" width="8" height="7" rx="2"/><rect x="16" y="41" width="8" height="7" rx="2"/></g><g class="m lateM"><circle cx="39" cy="43" r="9" fill="#2fae6d"/><path d="M34.500 43.300l3.200 3.200 6-6.500" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/></g></svg></span><b>Agenda</b></a>
+      <a href="/palote-centro/recepcion/" style="--a:#ff7fa9;--b:#a51750"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 53h52" stroke="#fff" stroke-opacity=".5" stroke-width="2.500" stroke-linecap="round"/><g class="m corre"><rect x="7" y="19" width="32" height="27" rx="3" fill="#fff"/><path d="M14 32l6 6 11-12" fill="none" stroke="#2fae6d" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M41 28h8.500a3 3 0 0 1 2.500 1.300l5 7.200a3 3 0 0 1 .5 1.700V43a3 3 0 0 1-3 3H41z" fill="#ffcf4a"/><path d="M45 32h4l3.800 5.500H45z" fill="#6b0f35"/><circle cx="18" cy="47" r="6" fill="#2b0616"/><circle cx="18" cy="47" r="2" fill="#fff"/><circle cx="47" cy="47" r="6" fill="#2b0616"/><circle cx="47" cy="47" r="2" fill="#fff"/></g></svg></span><b>Recepción</b></a>
+      <a href="/palote-centro/precios/" style="--a:#46b4e6;--b:#0b3f74"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><g class="m sacude"><path d="M10 14a4 4 0 0 1 4-4h17a4 4 0 0 1 2.800 1.200l20 20a4 4 0 0 1 0 5.600L36.800 53.800a4 4 0 0 1-5.600 0l-20-20A4 4 0 0 1 10 31z" fill="#fff"/><circle cx="20" cy="20" r="4" fill="#0b3f74"/></g><path class="m sube" d="M34 45V29M27.500 35l6.500-6.500 6.500 6.500" fill="none" stroke="#e5383b" stroke-width="4.800" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Precios</b><span id="subieronPrecios" class="globo" hidden></span></a>
+    </div></div>
+    <div class="panel"><h2>Plata</h2><div class="grupo">
+      <a href="/palote-centro/cierre/" style="--a:#e8506e;--b:#7d1030"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><g class="m sale"><path d="M20 8h24v28H20z" fill="#fff"/><path d="M25 15h14M25 21h14M25 27h8" stroke="#d9a3b4" stroke-width="3" stroke-linecap="round"/></g><path d="M12 34h40l4 11H8z" fill="#ffcf4a"/><rect x="8" y="44" width="48" height="11" rx="3" fill="#f0a92b"/><path d="M26 49.500h12" stroke="#7a4a00" stroke-width="3.500" stroke-linecap="round"/><path d="M18 39.500h.1M25 39.500h.1M32 39.500h.1M39 39.500h.1M46 39.500h.1" stroke="#7a4a00" stroke-width="4" stroke-linecap="round"/></svg></span><b>Cierre caja</b></a>
+      <a href="/palote-centro/pagos/" style="--a:#5bd27f;--b:#0e6b3c"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="15" width="44" height="25" rx="4" fill="#a9e8bf"/><rect x="7" y="21" width="44" height="25" rx="4" fill="#fff"/><circle cx="29" cy="33.500" r="6" fill="#5bd27f"/><path d="M14 28v11M44 28v11" stroke="#a9e8bf" stroke-width="3.500" stroke-linecap="round"/><g class="m voltea"><circle cx="46" cy="45" r="11" fill="#ffcf4a" stroke="#c98a10" stroke-width="2.500"/><path d="M49.500 41c-1-1.600-6.800-1.900-6.800 1.200 0 3.300 7 1.900 7 5.300 0 3.300-6.400 3-7.400 1.100M46 38v14" fill="none" stroke="#7a4a00" stroke-width="2.200" stroke-linecap="round"/></g></svg></span><b>Pagos</b></a>
+      <a href="/palote-centro/planilla/" style="--a:#3fc3a5;--b:#0b5a68"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="11" width="44" height="42" rx="6" fill="#fff"/><path d="M10 22v-5a6 6 0 0 1 6-6h32a6 6 0 0 1 6 6v5z" fill="#ffcf4a"/><path d="M10 32.500h44M10 42.500h44M25 22v31" stroke="#b9dcd8" stroke-width="2.500"/><rect class="m corre" x="29" y="25" width="20" height="5" rx="2.500" fill="#2fae6d"/><rect class="m corre d1" x="29" y="35" width="14" height="5" rx="2.500" fill="#f28a1c"/><rect class="m corre d2" x="29" y="45.500" width="18" height="5" rx="2.500" fill="#d1235c"/></svg></span><b>Planilla</b></a>
+      <a href="/palote-centro/desafio/" style="--a:#ffc93c;--b:#d0650b"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><g class="m sacude"><path d="M18 18H9v3c0 7 4 11 11 12M46 18h9v3c0 7-4 11-11 12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M17 11h30v14c0 9-6 15-15 15s-15-6-15-15z" fill="#fff"/><path d="M29 39h6v8h-6z" fill="#ffe6a8"/><rect x="20" y="46" width="24" height="8" rx="3" fill="#7a2c04"/></g><path class="m gira" d="M32 15.500l2.900 6 6.600.800-4.900 4.500 1.300 6.500-5.900-3.200-5.900 3.200 1.300-6.500-4.900-4.500 6.600-.800z" fill="#f28a1c"/></svg></span><b>Desafío</b></a>
+    </div></div>
+    <div class="panel"><h2>Equipo</h2><div class="grupo">
+      <a href="/palote-centro/ranking/" style="--a:#c07bf2;--b:#6a1f9c"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><rect class="m crece d1" x="9" y="35" width="15" height="18" rx="3" fill="#e6d3f7"/><rect class="m crece" x="25" y="26" width="15" height="27" rx="3" fill="#fff"/><rect class="m crece d2" x="41" y="41" width="15" height="12" rx="3" fill="#cfa9ee"/><path class="m sube d1" d="M23.500 11l5 4 4-6 4 6 5-4-2 11h-14z" fill="#ffcf4a"/><path d="M31 34l2.500-2v10" fill="none" stroke="#6a1f9c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Ranking</b></a>
+      <a href="/palote-centro/horarios/?encargado" style="--a:#36c9e0;--b:#0b5c86"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="30" cy="31" r="21" fill="#fff"/><path d="M30 15v3M30 44v3M14 31h3M43 31h3" stroke="#0b5c86" stroke-width="3" stroke-linecap="round"/><g class="m gira"><circle cx="30" cy="31" r="13" fill="#fff" fill-opacity="0"/><path d="M30 31V20.500" stroke="#e5383b" stroke-width="3.500" stroke-linecap="round"/></g><path d="M30 31h7" stroke="#0b5c86" stroke-width="4" stroke-linecap="round"/><circle cx="30" cy="31" r="3" fill="#0b5c86"/><path d="M39 55l2-8 12-12 6 6-12 12z" fill="#ffcf4a" stroke="#7a4a00" stroke-width="2" stroke-linejoin="round"/></svg></span><b>Horarios</b></a>
+      <label class="quien" style="--a:#ff9a76;--b:#b8323f" hidden><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><g class="m sube"><circle cx="32" cy="24" r="11" fill="#ffe0c2"/><path d="M21 23c0-9 5-13 11-13s11 4 11 13c-4 0-6-3-7-6-3 4-9 6-15 6z" fill="#5a2a12"/></g><path d="M12 55c0-12 8-18 20-18s20 6 20 18z" fill="#fff"/><path d="M27 38l5 7 5-7" fill="#b8323f"/></svg></span><b id="quienNombre">Empleado</b><select id="quien" aria-label="Empleado en este celular"></select></label>
+      <a href="/palote-centro/pines/" style="--a:#8fa3bf;--b:#2b3d5c"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="m sube" d="M21 30v-8a11 11 0 0 1 22 0v8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="14" y="28" width="36" height="27" rx="7" fill="#ffcf4a"/><circle cx="32" cy="39" r="4" fill="#5c3a00"/><path d="M32 40v7" stroke="#5c3a00" stroke-width="4" stroke-linecap="round"/></svg></span><b>Cambiar PIN</b></a>
+    </div></div>
   </section>
   <dialog id="puerta"><form autocomplete="off"><label>PIN de encargado<input type="password" inputmode="numeric" autocomplete="off" required></label><button class="si">Entrar</button><button class="no" type="button">Cancelar</button><p role="status"></p></form></dialog>
   <button id="soy" type="button" class="chico">Soy el encargado</button>
@@ -232,7 +211,7 @@
       elegir.add(new Option('Ninguno', ''));
       l.forEach(function (n) { elegir.add(new Option(n, n)); });
       elegir.value = yo;
-      document.getElementById('quienNombre').textContent = yo || 'Ninguno';
+      document.getElementById('quienNombre').textContent = yo || 'Empleado';
     } catch (e) {}
   }
   elegir.addEventListener('change', function () {
@@ -275,7 +254,8 @@
     if (!window.paloteRed) { window.addEventListener('load', function () { if (window.paloteRed && pinGuardado()) insumos(); }); return; }
     window.paloteRed.pedir('produccion', PRODUCCION, 'verInsumos', [leer('pinVenc'), '']).then(function (d) {
       var n = d.insumos.concat(d.fiambre || []).filter(function (i) { return i.pedir; }).length;
-      aviso.textContent = 'Pedir ' + n; aviso.hidden = !n;
+      aviso.textContent = n; aviso.hidden = !n;
+      aviso.setAttribute('aria-label', n + ' para pedir');
     }).catch(function () {});
   }
   // Avisa cuántos precios subieron en las boletas que todavía no miró. Si hay fotos sin leer, pide la lectura: sigue aunque se cierre la app.
@@ -287,7 +267,7 @@
     window.paloteRed.pedir('vencimientos', VENCIMIENTOS, 'verPrecios', [leer('pinVenc')]).then(function (d) {
       var visto = leer('precios_visto'), hasta = d.boletas.map(function (b) { return b.id; }).indexOf(visto);
       var n = (hasta < 0 ? d.boletas : d.boletas.slice(0, hasta)).reduce(function (s, b) { return s + b.items.filter(function (i) { return i.que === 'SUBIO'; }).length; }, 0);
-      aviso.textContent = '↑ ' + n; aviso.hidden = !n;
+      aviso.textContent = '↑' + n; aviso.hidden = !n;
       aviso.setAttribute('aria-label', n + (n === 1 ? ' precio subió' : ' precios subieron'));
       if (d.pendientes && !yaLeidas && navigator.onLine !== false) return fetch(RECEPCION, { method: 'POST', credentials: 'omit', body: JSON.stringify({ f: 'appPrecios', a: [''] }) }).then(function () { precios(true); });
     }).catch(function () {});

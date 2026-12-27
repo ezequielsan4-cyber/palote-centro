@@ -1,0 +1,70 @@
+/* Menú del encargado (main.enc en index.html): todo entra en la pantalla sin deslizar. Los tamaños se miden en --u, que se achica con el alto. */
+body:has(main.enc) { background: radial-gradient(120% 60% at 50% 0, #8a1c4c, #5c0a2e 60%, #43061f) fixed; }
+main.enc { --u: clamp(.76px, var(--alto) / 748, 1.14px); padding-left: 12px; padding-right: 12px; }
+
+/* Encabezado en una fila */
+.enc header { display: grid; grid-template-columns: auto 1fr auto; column-gap: 12px; align-items: center; text-align: left; }
+.enc header > * { grid-column: 2 / 4; white-space: nowrap; }
+.enc header img { grid-column: 1; grid-row: 1 / 4; width: calc(56 * var(--u)); margin: 0; }
+.enc h1 { grid-column: 2; font-size: calc(19 * var(--u)); }
+.enc #hola { margin: 0; font-size: calc(14.5 * var(--u)); font-weight: 600; }
+.enc #fecha { margin: 0; font-size: calc(14 * var(--u)); }
+.enc #reloj { grid-column: 3; grid-row: 1; font-size: calc(19 * var(--u)); }
+.enc:has(#actualizar:not([hidden]) span:empty) header { padding-right: 46px; }
+
+/* Grupos: un panel traslúcido con los íconos sueltos, sin cuadros blancos */
+#encargado { display: grid; gap: calc(8 * var(--u)); margin: auto 0; }
+.panel { padding: calc(7 * var(--u)) 4px calc(6 * var(--u)); border-radius: 20px; background: rgba(255,255,255,.075); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.panel h2, .enc nav::before { margin: 0 8px calc(5 * var(--u)); font-size: calc(13 * var(--u)); font-weight: 600; line-height: 1.2; color: #f0c6d6; }
+.grupo { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); }
+.grupo > * { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(5 * var(--u)); min-height: 48px; padding: calc(3 * var(--u)) 0 calc(2 * var(--u)); border-radius: 16px; color: #fff; text-align: center; text-decoration: none; transition: transform .16s cubic-bezier(.3,1.6,.5,1); }
+.grupo > :active { transform: scale(.88); } .grupo > :active .ico { filter: brightness(1.2); }
+.grupo > :focus-visible, .grupo > :focus-within { outline: 2px solid #ffd1e1; }
+.grupo .ico { width: calc(52 * var(--u)); height: calc(52 * var(--u)); border-radius: calc(16 * var(--u)); overflow: hidden; background: linear-gradient(150deg, var(--a), var(--b)); box-shadow: 0 4px 10px rgba(30,0,14,.35), inset 0 1px 0 rgba(255,255,255,.35); }
+.grupo .ico svg { width: 100%; height: 100%; stroke: none; }
+.grupo b { max-width: 92px; font-size: clamp(10.7px, min(calc(12.5 * var(--u)), 3.02vw), 14px); font-weight: 600; line-height: 1.2; letter-spacing: -.15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grupo select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; }
+
+/* Lo que necesita atención: un número en la esquina del ícono, sin taparlo */
+.globo { position: absolute; top: calc(-2 * var(--u)); right: calc(50% - 37 * var(--u)); min-width: 21px; padding: 0 6px; border-radius: 11px; background: #ffcf4a; color: #3b2600; font-size: 12.5px; font-weight: 700; line-height: 21px; white-space: nowrap; box-shadow: 0 0 0 2px #6d1538; }
+.globo.grave { background: #ff4d4f; color: #fff; }
+
+/* Abajo, las apps del equipo en chico */
+.enc nav { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(6 * var(--u)); margin: 0; padding: calc(9 * var(--u)) 0 0; }
+.enc nav::before { content: 'Apps del equipo'; grid-column: 1 / -1; margin-bottom: calc(-1 * var(--u)); }
+.enc nav a { flex-direction: row; align-items: center; gap: 5px; min-height: calc(40 * var(--u)); padding: calc(3 * var(--u)) 4px; border-radius: 13px; background: rgba(255,255,255,.075); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); color: #fff; }
+.enc nav a:active { background: rgba(255,255,255,.2); transform: scale(.95); }
+.enc nav b { padding: 0; font-size: clamp(10.6px, 2.95vw, 13px); font-weight: 600; line-height: 1.15; letter-spacing: -.25px; }
+.enc nav .sub { display: none; }
+main.enc nav .ico, main.enc nav .ico svg { width: calc(28 * var(--u)); height: calc(28 * var(--u)); }
+main.enc nav .ico { flex: none; border-radius: calc(9 * var(--u)); box-shadow: none; }
+.enc nav .ico * { animation: none !important; }   /* en chico queda el dibujo terminado */
+.enc #soy { min-height: calc(34 * var(--u)); font-size: 13.5px; }
+
+/* Movimiento. Cada ícono hace lo suyo una vez y descansa: van de a uno, en orden, como una ola que recorre el menú. */
+.panel:nth-of-type(1) { --g: 0; } .panel:nth-of-type(2) { --g: 5; } .panel:nth-of-type(3) { --g: 10; } .panel:nth-of-type(4) { --g: 15; }
+.grupo > :nth-child(1) { --k: 0; } .grupo > :nth-child(2) { --k: 1; } .grupo > :nth-child(3) { --k: 2; } .grupo > :nth-child(4) { --k: 3; } .grupo > :nth-child(5) { --k: 4; }
+.grupo .ico * { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .grupo > * { animation: entra .42s cubic-bezier(.2,1.3,.4,1) calc((var(--g) / 2.5 + var(--k)) * 28ms) backwards; }
+  @keyframes entra { from { transform: translateY(16px) scale(.8); opacity: 0; } }
+  .grupo .ico { animation: ola 11s ease-in-out calc(var(--t) + .1s) infinite; }
+  .grupo > * { --t: calc((var(--g) + var(--k)) * .5s + .7s); }
+  .grupo .m { animation: 11s ease-in-out var(--t) infinite both; }
+  .crece { animation-name: crece !important; transform-origin: 50% 100% !important; } .gira { animation-name: gira !important; } .sacude { animation-name: sacude !important; }
+  .sube { animation-name: sube !important; } .lateM { animation-name: lateM !important; } .corre { animation-name: corre !important; } .voltea { animation-name: voltea !important; } .sale { animation-name: sale !important; } .barre { animation-name: barre !important; }
+  .d1 { animation-delay: calc(var(--t) + .14s) !important; } .d2 { animation-delay: calc(var(--t) + .28s) !important; } .d3 { animation-delay: calc(var(--t) + .42s) !important; }
+  @keyframes ola { 0%, 9%, 100% { transform: none; } 4% { transform: translateY(-3px) scale(1.07); } }
+  @keyframes crece { 0% { transform: none; } 2% { transform: scaleY(.15); } 7% { transform: scaleY(1.12); } 9%, 100% { transform: none; } }
+  @keyframes gira { 0% { transform: none; } 13%, 100% { transform: rotate(360deg); } }
+  @keyframes sacude { 0%, 13%, 100% { transform: none; } 2%, 6%, 10% { transform: rotate(-11deg); } 4%, 8%, 12% { transform: rotate(11deg); } }
+  @keyframes sube { 0%, 13%, 100% { transform: none; } 4% { transform: translateY(-7px); } 7% { transform: translateY(1px); } 9% { transform: translateY(-2px); } }
+  @keyframes lateM { 0%, 12%, 100% { transform: none; } 3%, 9% { transform: scale(1.28); } 6% { transform: scale(.95); } }
+  @keyframes corre { 0%, 14%, 100% { transform: none; } 5% { transform: translateX(-6px); } 9% { transform: translateX(5px); } }
+  @keyframes voltea { 0%, 13%, 100% { transform: none; } 3%, 9% { transform: scaleX(.05); } 6% { transform: scaleX(-1); } }
+  @keyframes sale { 0%, 14%, 100% { transform: none; } 2% { transform: translateY(-16px); } 11% { transform: translateY(1px); } }
+  @keyframes barre { 0%, 16%, 100% { transform: none; } 4% { transform: translate(-9px, -9px); } 8% { transform: translate(-1px, -12px); } 12% { transform: translate(-7px, 2px); } }
+  .globo { animation: globo 2.4s ease-in-out 1s infinite; }
+  @keyframes globo { 0%, 60%, 100% { transform: none; } 72% { transform: scale(1.18); } 84% { transform: scale(.96); } }
+}
+@media (prefers-reduced-motion: reduce) { .grupo > * { transition: none; } }
