@@ -11,6 +11,8 @@
 <script src="/palote-centro/volver.js" defer></script>
 <style>
   .pedir { padding: 14px 16px; border-radius: 16px; background: #fff; color: #2b0616; }
+  .pedir.alerta { background: #ffc94d; } .pedir.alerta li { border-color: rgba(59,38,0,.25); } .pedir.alerta li small { color: #3b2600; }
+  .fi td.poco { background: #ffc94d; }
   .pedir h2 { margin: 0 0 6px; } .pedir p { margin: 0; }
   .pedir ul { margin: 0 0 12px; padding: 0; list-style: none; }
   .pedir li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; border-top: 1px solid #eadbe0; }
@@ -68,16 +70,18 @@
   function cuando(r) { return E.corto(r.slice(0, 10)).slice(0, 5); }
   function alcanza(i) { return i.queda <= 0 ? 'No queda' : i.alcanza === null ? '' : i.alcanza === 0 ? 'No alcanza para un día' : 'Alcanza para ' + cuantos(i.alcanza, 'día', 'días'); }
 
+  function todos() { return datos.insumos.concat(datos.fiambre); }
   function mostrar(d) { datos = d; pintarPedir(); pintarUso(); pintarFiambre(); pintarLista(); pintarLlego(); }
 
   function pintarPedir() {
-    var l = datos.insumos.filter(function (i) { return i.pedir; }), sin = datos.insumos.filter(function (i) { return i.queda === null; }).length, caja = $('pedir'), ul = crear('ul');
-    caja.replaceChildren(crear('h2', l.length ? 'Hay que pedir' : sin === datos.insumos.length ? 'Falta cargar cuánto hay' : 'Nada para pedir'));
+    var l = todos().filter(function (i) { return i.pedir; }), sin = datos.insumos.filter(function (i) { return i.queda === null; }).length, caja = $('pedir'), ul = crear('ul');
+    caja.replaceChildren(crear('h2', l.length ? '⚠️ ¡Pedir!' : sin === datos.insumos.length ? 'Falta cargar cuánto hay' : 'Nada para pedir'));
+    caja.classList.toggle('alerta', !!l.length);
     if (!l.length) { caja.append(crear('p', sin === datos.insumos.length ? 'Contá una vez las bandejas y los panes, y cargalos abajo en "Cuánto queda". Desde ahí se descuenta solo y te avisa cuando quede poco.' : '✅ Lo que está contado alcanza.' + (sin ? ' Falta contar ' + cuantos(sin, 'insumo', 'insumos') + '.' : ''))); return; }
-    l.forEach(function (i) { var li = crear('li'), s = crear('span', i.nombre); s.append(crear('small', (i.queda > 0 ? 'Quedan ' + num(i.queda) + (i.kg ? ' kg' : '') + '. ' : '') + alcanza(i))); li.append(s, crear('b', pedido(i))); ul.append(li); });
+    l.forEach(function (i) { var li = crear('li'), s = crear('span', i.nombre); s.append(crear('small', (i.queda > 0 ? (i.fiambre ? 'Quedaría ' : 'Quedan ') + num(i.queda) + (i.kg ? ' kg' : '') + '. ' : '') + (i.fiambre && i.queda <= 0 ? 'No quedaría nada' : alcanza(i)))); li.append(s, crear('b', i.fiambre ? 'A ' + i.de : pedido(i))); ul.append(li); });
     var b = crear('button', 'Copiar la lista', 'principal'); b.type = 'button';
     b.addEventListener('click', function () {
-      navigator.clipboard.writeText('Pedido de insumos:\n' + l.map(function (i) { return '• ' + i.nombre + (i.sugerido ? ': ' + pedido(i) : ''); }).join('\n')).then(function () { b.textContent = '✅ Copiada'; }, function () { b.textContent = 'No se pudo copiar'; })
+      navigator.clipboard.writeText('Pedido de insumos:\n' + l.map(function (i) { return '• ' + i.nombre + (i.fiambre ? ' (' + i.de + ')' : '') + (i.sugerido ? ': ' + pedido(i) : ''); }).join('\n')).then(function () { b.textContent = '✅ Copiada'; }, function () { b.textContent = 'No se pudo copiar'; })
         .then(function () { setTimeout(function () { b.textContent = 'Copiar la lista'; }, 2500); });
     });
     caja.append(ul, b);
@@ -104,10 +108,10 @@
   }
 
   function pintarLista() {
-    $('lista').replaceChildren.apply($('lista'), datos.insumos.map(function (i) {
+    $('lista').replaceChildren.apply($('lista'), todos().map(function (i) {
       var x = crear('div', '', 'tarjeta'), cab = crear('button', '', 'cabeza'), izq = crear('span'), der = crear('span', '', 'total');
-      izq.append(crear('b', i.nombre), crear('small', 'Se usan ' + num(i.promedio) + (i.kg ? ' kg' : '') + ' por día' + (i.queda === null || !alcanza(i) ? '' : '. ' + alcanza(i))));
-      if (i.queda === null) der.append(crear('span', 'SIN CONTAR', 'chip')); else { der.append(crear('span', num(Math.max(0, i.queda)) + (i.kg ? ' kg' : ''))); if (i.pedir) { der.append(crear('br'), crear('span', 'PEDIR', 'chip HOY')); } }
+      izq.append(crear('b', i.nombre), crear('small', 'Se usan ' + num(i.promedio) + (i.kg ? ' kg' : '') + ' por día' + (i.fiambre ? ' en sanguches' : '') + (i.queda === null || !alcanza(i) ? '' : '. ' + alcanza(i))));
+      if (i.queda === null) der.append(crear('span', i.fiambre ? 'SIN INGRESO' : 'SIN CONTAR', 'chip')); else { der.append(crear('span', num(Math.max(0, i.queda)) + (i.kg ? ' kg' : ''))); if (i.pedir) { der.append(crear('br'), crear('span', 'PEDIR', 'chip HOY')); } }
       cab.type = 'button'; cab.append(izq, der); cab.setAttribute('aria-expanded', String(abierto === i.nombre));
       cab.addEventListener('click', function () { abierto = abierto === i.nombre ? '' : i.nombre; pintarLista(); });
       x.append(cab); if (abierto === i.nombre) x.append(detalle(i));
@@ -131,8 +135,10 @@
     fila(pie, ['Usado'].concat(total.map(function (n) { return n ? num(n) : '–'; })));
     fila(pie, ['Entró'].concat(F.map(function (f) { return f.entro ? num(f.entro) : '–'; })));
     fila(pie, ['Por día'].concat(F.map(function (f) { return f.promedio ? num(f.promedio) : '–'; })));
+    var q = fila(pie, ['Quedaría'].concat(F.map(function (f) { return f.queda === null ? '–' : num(Math.max(0, f.queda)); })));
+    F.forEach(function (f, k) { if (f.pedir) q.children[k + 1].className = 'poco'; });
     t.append(cab, cuerpo, pie);
-    $('fiambre').replaceChildren(t, crear('p', 'Son los kilos que pesaron en la balanza.' + (sin ? ' * Ese día hubo un turno sin pesar: ahí va lo que dice la receta.' : '') + ' "Por día" es el promedio de los últimos ' + datos.diasPromedio + ' días terminados con planilla. "Entró" sale de las boletas de Recepción de esa semana. Lo que se vende aparte de los sanguches no está en "Usado".', 'nota2'));
+    $('fiambre').replaceChildren(t, crear('p', '"Quedaría" (hoy) es lo que entró, o lo último que se contó, menos lo usado en sanguches desde ese momento. No descuenta lo que se venda suelto. En amarillo: menos de 3 kg (bondiola, menos de 0,8 kg).' + (F.some(function (f) { return f.queda === null; }) ? ' Con – todavía no hay ingreso cargado.' : ''), 'nota2'), crear('p', 'Son los kilos que pesaron en la balanza.' + (sin ? ' * Ese día hubo un turno sin pesar: ahí va lo que dice la receta.' : '') + ' "Por día" es el promedio de los últimos ' + datos.diasPromedio + ' días terminados con planilla. "Entró" sale de las boletas de Recepción de esa semana.', 'nota2'));
   }
 
   /** Renglón por pieza sin kilos: se escriben acá y quedan en la boleta. */
@@ -155,7 +161,7 @@
     var todo = datos.llegadas.concat(datos.llegoFiambre).sort(function (a, b) { return a.real < b.real ? 1 : -1; });
     todo.forEach(function (l) {
       var f = crear('div'), s = crear('span', l.insumo);
-      s.append(crear('small', cuando(l.real) + ' · ' + l.prov + ' · la boleta dice ' + num(l.bultos) + ' ' + l.dice)); f.append(s, crear('b', l.cantidad === null ? 'Faltan los kilos' : '+' + num(l.cantidad) + (l.kg ? ' kg' : ''))); caja.append(f);
+      s.append(crear('small', cuando(l.real) + ' · ' + l.prov + (l.sinBoleta ? ' · cargado sin boleta' : ' · la boleta dice ' + num(l.bultos) + ' ' + l.dice))); f.append(s, crear('b', l.cantidad === null ? 'Faltan los kilos' : '+' + num(l.cantidad) + (l.kg ? ' kg' : ''))); caja.append(f);
       if (l.cantidad === null) caja.append(pedirKilos(l));
     });
     if (!todo.length) caja.append(crear('div', 'Todavía no llegó nada con boleta.'));
@@ -179,9 +185,11 @@
       });
       return f;
     }
-    if (i.conteo) c.append(crear('p', 'Último conteo: ' + E.corto(i.conteo.slice(0, 10)).slice(0, 5) + ' a las ' + i.conteo.slice(11) + '.' + (i.porBoleta ? ' Desde ahí llegaron ' + num(i.porBoleta) + (i.kg ? ' kg' : '') + ' con boleta.' : '') + (i.queda < 0 ? ' La cuenta da ' + num(i.queda) + ': falta cargar algo que llegó o volver a contar.' : ''), 'nota'));
-    if (i.queda !== null) c.append(cantidad('LLEGO', i.conBoleta ? 'Llegó sin boleta en Recepción' : 'Llegaron' + (i.kg ? ' (kg)' : ''), 'Sumar lo que llegó'));
+    if (i.conteo) c.append(crear('p', 'Último conteo: ' + E.corto(i.conteo.slice(0, 10)).slice(0, 5) + ' a las ' + i.conteo.slice(11) + '.' + (i.porBoleta ? ' Desde ahí llegaron ' + num(i.porBoleta) + (i.kg ? ' kg' : '') + (i.fiambre ? '.' : ' con boleta.') : '') + (i.queda < 0 ? ' La cuenta da ' + num(i.queda) + ': falta cargar algo que llegó o volver a contar.' : ''), 'nota'));
+    else if (i.fiambre) c.append(crear('p', i.desde ? 'Cuenta desde el ingreso del ' + cuando(i.desde) + ': entraron ' + num(i.porBoleta) + ' kg y se descuenta lo usado en sanguches.' + (i.queda < 0 ? ' Se usaron ' + num(-i.queda) + ' kg más de los que entraron, así que había de antes: pesá lo que hay y cargalo acá.' : ' Si lo pesás, cargalo acá y queda exacto.') : 'Todavía no hay ningún ingreso de ' + i.de + '. Cuando entre la boleta, se suma solo. También podés pesarlo y cargarlo acá.', 'nota'));
+    if (i.conteo || i.fiambre) c.append(cantidad('LLEGO', i.conBoleta ? 'Llegó sin boleta en Recepción' : 'Llegaron' + (i.kg ? ' (kg)' : ''), 'Sumar lo que llegó'));
     c.append(cantidad('CONTEO', 'Conté y hay' + (u === 'unidades' ? '' : ' (en ' + u + ')'), i.queda === null ? 'Guardar' : 'Corregir con este conteo'));
+    if (i.fiambre) return c;
     var f = crear('form'), d = crear('div', '', 'dos'), p = campo('Vienen de a', i.paquete), q = campo('Avisar con (días)', i.dias), b = crear('button', 'Guardar estos datos', 'claro'), a = crear('p', '', 'aviso');
     a.setAttribute('role', 'status'); d.append(p.caja, q.caja); f.append(d, b, a);
     f.addEventListener('submit', function (e) { e.preventDefault(); mandar({ tipo: 'AJUSTE', insumo: i.nombre, paquete: p.valor(), dias: q.valor() }, b, a); });
