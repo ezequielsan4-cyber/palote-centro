@@ -1,4 +1,7 @@
 [
+  { "v": 47,
+    "cambios": ["Producción: la planilla de producción ahora anota las fetas a cortar de cada sanguche según la cantidad que se hace"],
+    "encargado": ["En el panel de Producción, \"Ver planilla completa\" y el PDF muestran las fetas a cortar"] },
   { "v": 46,
     "cambios": [],
     "encargado": ["Tu menú de encargado se ve recién después de poner el PIN"] },
