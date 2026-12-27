@@ -1,6 +1,6 @@
 /* Menú del encargado (main.enc en index.html): todo entra en la pantalla sin deslizar. Los tamaños se miden en --u, que se achica con el alto. */
 body:has(main.enc) { background: radial-gradient(120% 60% at 50% 0, #8a1c4c, #5c0a2e 60%, #43061f) fixed; }
-main.enc { --u: clamp(.76px, var(--alto) / 748, 1.14px); padding-left: 12px; padding-right: 12px; }
+main.enc { --u: clamp(.76px, var(--alto) / 800, 1.14px); padding-left: 12px; padding-right: 12px; }
 
 /* Encabezado en una fila */
 .enc header { display: grid; grid-template-columns: auto 1fr auto; column-gap: 12px; align-items: center; text-align: left; }
@@ -11,6 +11,11 @@ main.enc { --u: clamp(.76px, var(--alto) / 748, 1.14px); padding-left: 12px; pad
 .enc #fecha { margin: 0; font-size: calc(14 * var(--u)); }
 .enc #reloj { grid-column: 3; grid-row: 1; font-size: calc(19 * var(--u)); }
 .enc:has(#actualizar:not([hidden]) span:empty) header { padding-right: 46px; }
+
+/* Mis tareas: una franja arriba de los grupos, con lo que queda para hoy */
+#misTareas { display: flex; align-items: center; gap: 10px; min-height: calc(46 * var(--u)); padding: 0 14px 0 10px; border-radius: 16px; background: #fff; color: #2b0616; text-decoration: none; transition: transform .16s; }
+#misTareas:active { transform: scale(.97); } #misTareas:focus-visible { outline: 3px solid #ffd1e1; outline-offset: 2px; }
+#misTareas svg { width: calc(30 * var(--u)); height: calc(30 * var(--u)); } #misTareas b { flex: 1; font-size: calc(17 * var(--u)); } #misTareas span { font-size: 14px; font-weight: 600; color: #11653a; } #misTareas .faltan { color: #a5164a; }
 
 /* Grupos: un panel traslúcido con los íconos sueltos, sin cuadros blancos */
 #encargado { display: grid; gap: calc(8 * var(--u)); margin: auto 0; }

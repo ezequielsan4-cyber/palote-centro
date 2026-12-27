@@ -137,6 +137,7 @@
   </nav>
   <!-- Menú del encargado (menu-encargado.css): entra entero en la pantalla. Para sumar un panel, copiar un <a> dentro de su grupo (hasta 5), con un nombre corto y un dibujo de 64 x 64 -->
   <section id="encargado" aria-label="Encargado" hidden>
+    <a id="misTareas" href="/palote-centro/mis-tareas/"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="#2fc46f"/><path class="m lateM" d="M20 33l8.500 8.500 16-18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Mis tareas</b><span role="status"></span></a>
     <div class="panel"><h2>Control del día</h2><div class="grupo">
       <a href="/palote-centro/resumen/" style="--a:#ff6b8b;--b:#b3194f"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="13" y="12" width="38" height="42" rx="6" fill="#fff"/><rect x="23" y="8" width="18" height="9" rx="4" fill="#ffcf4a"/><rect class="m crece" x="20" y="35" width="6" height="12" rx="2" fill="#2fae6d"/><rect class="m crece d1" x="29" y="28" width="6" height="19" rx="2" fill="#f28a1c"/><rect class="m crece d2" x="38" y="23" width="6" height="24" rx="2" fill="#d1235c"/></svg></span><b>Resumen</b></a>
       <a href="/palote-centro/vencimientos/?encargado" style="--a:#ffae3d;--b:#c2500a"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="13" width="38" height="38" rx="6" fill="#fff"/><path d="M10 25v-6a6 6 0 0 1 6-6h26a6 6 0 0 1 6 6v6z" fill="#d62828"/><path d="M20 9v8M38 9v8" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M18 33h5M28 33h5M18 41h5" stroke="#e8b99a" stroke-width="4.500" stroke-linecap="round"/><g class="m sacude"><path d="M45 32.500L57 53a1.500 1.500 0 0 1-1.300 2.300H34.300A1.500 1.500 0 0 1 33 53z" fill="#ffcf4a" stroke="#7a2c04" stroke-width="2.500" stroke-linejoin="round"/><path d="M45 41v6M45 51v.1" stroke="#7a2c04" stroke-width="3.500" stroke-linecap="round"/></g></svg></span><b>Vencimientos</b></a>
@@ -172,6 +173,7 @@
   <p class="firma">App by matias</p>
 </main>
 <script src="actualizar.js"></script>
+<script src="visitas.js"></script>
 <script src="sinred.js" defer></script>
 <script src="horarios.js" defer></script>
 <script src="franco.js" defer></script>
@@ -248,7 +250,22 @@
     soy.textContent = si ? 'Salir de encargado en este celular' : 'Soy el encargado';
     empleados();
     document.dispatchEvent(new Event('palote-encargado'));   // lo escucha bloqueo.js
-    if (si) { insumos(); precios(); heladeras(); }
+    if (si) { misTareas(); insumos(); precios(); heladeras(); }
+  }
+  // Cuántas de sus tareas quedan para hoy. Las de "ver" que ya abrió (visitas.js) cuentan como hechas.
+  function misTareas() {
+    var aviso = document.querySelector('#misTareas span');
+    if (!leer('pinVenc')) return;
+    if (!window.paloteRed) { window.addEventListener('load', function () { if (window.paloteRed && pinGuardado()) misTareas(); }); return; }
+    window.paloteRed.pedir('vencimientos', VENCIMIENTOS, 'verMisTareas', [leer('pinVenc')]).then(function (d) {
+      var hoy = new Date().toLocaleDateString('en-CA', { timeZone: ZONA }), v = {}, l, n;
+      if (d.hoy !== hoy) return;   // sin internet puede venir lo de ayer
+      try { v = JSON.parse(leer('palote_visitas')); v = v && v.dia === hoy ? v.rutas : {}; } catch (e) { v = {}; }
+      l = d.tareas.filter(function (t) { return t.toca && t.cada === 'DIA'; });
+      n = l.filter(function (t) { return !t.hecha && !(t.alAbrir && !t.destildada && v['/palote-centro/' + t.abre.toLowerCase() + '/']); }).length;
+      aviso.textContent = !l.length ? '' : n ? (n === 1 ? 'Queda 1 para hoy' : 'Quedan ' + n + ' para hoy') : 'Todo hecho';
+      aviso.classList.toggle('faltan', !!n);
+    }).catch(function () {});
   }
   // Avisa en el menú cuántas bandejas y panes hay que pedir. Si no se puede leer, no muestra nada.
   function insumos() {

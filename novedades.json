@@ -1,4 +1,7 @@
 [
+  { "v": 71,
+    "cambios": [],
+    "encargado": ["Mis tareas: tu lista de hoy, de la semana y del mes, arriba de todo en el menú. Lo que ya está hecho se tilda solo y podés agregar, cambiar o sacar tareas"] },
   { "v": 70,
     "cambios": [],
     "encargado": ["Informe: una hoja en PDF con las ventas, la merma, el desafío, el equipo y las heladeras de la semana. Se arma solo los lunes a partir de las 9 y también queda guardado en Drive"] },
