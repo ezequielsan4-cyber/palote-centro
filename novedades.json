@@ -1,4 +1,7 @@
 [
+  { "v": 57,
+    "cambios": ["Recepción: la foto de la boleta ahora también lee los kilos, cuando la boleta los trae"],
+    "encargado": [] },
   { "v": 56,
     "cambios": [],
     "encargado": ["Desafío: cómo viene el mes, con la merma de verdulería y fiambrería, cuánto falta para subir y hasta qué día llegan los datos"] },
