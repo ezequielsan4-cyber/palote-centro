@@ -142,6 +142,7 @@
       <a href="/palote-centro/vencimientos/?encargado" style="--a:#ffae3d;--b:#c2500a"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="13" width="38" height="38" rx="6" fill="#fff"/><path d="M10 25v-6a6 6 0 0 1 6-6h26a6 6 0 0 1 6 6v6z" fill="#d62828"/><path d="M20 9v8M38 9v8" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M18 33h5M28 33h5M18 41h5" stroke="#e8b99a" stroke-width="4.500" stroke-linecap="round"/><g class="m sacude"><path d="M45 32.500L57 53a1.500 1.500 0 0 1-1.300 2.300H34.300A1.500 1.500 0 0 1 33 53z" fill="#ffcf4a" stroke="#7a2c04" stroke-width="2.500" stroke-linejoin="round"/><path d="M45 41v6M45 51v.1" stroke="#7a2c04" stroke-width="3.500" stroke-linecap="round"/></g></svg></span><b>Vencimientos</b></a>
       <a href="/palote-centro/tareas/?encargado" style="--a:#4bd08b;--b:#12643a"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="11" y="10" width="34" height="42" rx="6" fill="#fff"/><path d="M18 20h20M18 28h20M18 36h11" stroke="#9fd6b8" stroke-width="3.500" stroke-linecap="round"/><g class="m barre"><path d="M46 46l8 8" stroke="#3b2600" stroke-width="6" stroke-linecap="round"/><circle cx="39" cy="39" r="10" fill="#dff6ff" stroke="#ffcf4a" stroke-width="4"/><path d="M34.500 39l3.200 3.200 6-6.500" fill="none" stroke="#12643a" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/></g></svg></span><b>Tareas</b></a>
       <a href="/palote-centro/produccion/?encargado" style="--a:#a884f5;--b:#4b2790"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M11 46h42v2a7 7 0 0 1-7 7H18a7 7 0 0 1-7-7z" fill="#e79a3c"/><rect x="10" y="40" width="44" height="6" rx="3" fill="#f0788c"/><path d="M10 35h44l-9 6-7-4-8 5-8-5-6 3z" fill="#ffd23f"/><path class="m sube d1" d="M8 33c4-4 6 3 10 0s6 3 10 0 6 3 10 0 6 3 10 0 5 1 8 0v3H8z" fill="#4cc76a"/><g class="m sube"><path d="M11 30C11 17 20 11 32 11s21 6 21 19z" fill="#f4ae55"/><path d="M23 20l3-1M33 17h3M42 22l2 1.500" stroke="#fff3da" stroke-width="2.400" stroke-linecap="round"/></g></svg></span><b>Producción</b></a>
+      <a href="/palote-centro/heladeras/" style="--a:#6cc8ff;--b:#1a5bb8"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="8" width="28" height="47" rx="6" fill="#fff"/><path d="M12 25h28" stroke="#9ccdf2" stroke-width="3"/><path d="M18 14v6M18 31v10" stroke="#1a5bb8" stroke-width="3.500" stroke-linecap="round"/><path d="M43 18a5 5 0 0 1 10 0v20a9 9 0 1 1-10 0z" fill="#fff" stroke="#123f80" stroke-width="2.500"/><circle cx="48" cy="45.500" r="5.500" fill="#e5383b"/><path class="m crece" d="M46 24h4v20h-4z" fill="#e5383b"/></svg></span><b>Heladeras</b><span id="avisoHeladeras" class="globo" hidden></span></a>
     </div></div>
     <div class="panel"><h2>Compras</h2><div class="grupo">
       <a href="/palote-centro/insumos/" style="--a:#38cfc0;--b:#08605a"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="m sale" d="M24 12h16v22H24z" fill="#ffcf4a"/><path d="M10 27h44l-4 26H14z" fill="#d99a4e"/><path d="M10 27l-4-8 14 2 4 6zM54 27l4-8-14 2-4 6z" fill="#f0bd78"/><path d="M24 41h16M24 41l4-4M24 41l4 4" fill="none" stroke="#7a4a12" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Insumos</b><span id="faltanInsumos" class="globo" hidden></span></a>
@@ -245,7 +246,7 @@
     soy.textContent = si ? 'Salir de encargado en este celular' : 'Soy el encargado';
     empleados();
     document.dispatchEvent(new Event('palote-encargado'));   // lo escucha bloqueo.js
-    if (si) { insumos(); precios(); }
+    if (si) { insumos(); precios(); heladeras(); }
   }
   // Avisa en el menú cuántas bandejas y panes hay que pedir. Si no se puede leer, no muestra nada.
   function insumos() {
@@ -260,6 +261,18 @@
   }
   // Avisa cuántos precios subieron en las boletas que todavía no miró. Si hay fotos sin leer, pide la lectura: sigue aunque se cierre la app.
   var RECEPCION = 'https://script.google.com/macros/s/AKfycbykNsgRUDYXt5M4Bw-X0j9CjLofR3PIsxN_coDiJec_tK4oBUV7SzKaqi2DMw0sWm_WqA/exec';
+  // Avisa cuántas heladeras hay que mirar: temperatura fuera de lo normal, foto que falta o foto que no se pudo leer. Primero lee las fotos nuevas.
+  function heladeras(yaLeidas) {
+    var aviso = document.getElementById('avisoHeladeras');
+    if (!leer('pinVenc')) return;
+    if (!window.paloteRed) { window.addEventListener('load', function () { if (window.paloteRed && pinGuardado()) heladeras(); }); return; }
+    window.paloteRed.pedir('vencimientos', VENCIMIENTOS, 'verTemperaturas', [leer('pinVenc')]).then(function (d) {
+      var mal = d.heladeras.filter(function (h) { return h.ultima && h.ultima.mal; }).length, n = d.heladeras.filter(function (h) { return h.ultima && h.ultima.mal || h.falta.length || h.sinLeer; }).length;
+      aviso.hidden = !n; aviso.textContent = n; aviso.classList.toggle('grave', !!mal);   // rojo si alguna está fuera de temperatura
+      aviso.setAttribute('aria-label', n + (n === 1 ? ' heladera para mirar' : ' heladeras para mirar') + (mal ? ', fuera de temperatura' : ''));
+      if (!yaLeidas && navigator.onLine !== false) return fetch(RECEPCION, { method: 'POST', credentials: 'omit', body: JSON.stringify({ f: 'leerTemperaturas', a: [] }) }).then(function (r) { return r.json(); }).then(function (r) { if (r.ok && r.r.leidas) heladeras(true); });
+    }).catch(function () {});
+  }
   function precios(yaLeidas) {
     var aviso = document.getElementById('subieronPrecios');
     if (!leer('pinVenc')) return;
