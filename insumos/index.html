@@ -25,6 +25,8 @@
   .cabeza { grid-template-columns: 1fr auto; padding-left: 14px; }
   .cuerpo form { display: grid; gap: 8px; } .cuerpo form + form { padding-top: 12px; border-top: 1px solid #eadbe0; }
   .lleg { padding: 10px 14px; border-radius: 14px; background: var(--oscuro); } .lleg div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.18); } .lleg div:first-child { border: 0; } .lleg small { display: block; font-size: 14px; color: var(--suave); } .lleg b { text-align: right; white-space: nowrap; } .ojo { margin: 0 0 8px; padding: 12px 14px; border-radius: 14px; background: #ffc94d; color: #3b2600; }
+  .fi th, .fi td { padding: 9px 3px; font-size: 14px; } .fi thead th { font-size: 12px; } .fi th:first-child, .fi td:first-child { padding-left: 10px; } .fi th:last-child, .fi td:last-child { padding-right: 10px; } @media (max-width: 359px) { .fi th, .fi td { padding: 9px 2px; font-size: 13px; } .fi thead th { font-size: 11px; } .fi th:first-child, .fi td:first-child { padding-left: 6px; } .fi th:last-child, .fi td:last-child { padding-right: 6px; } } .fi tfoot tr + tr td { background: #fff; border-top: 1px solid #eadbe0; }
+  .lleg form { padding: 0 0 12px; } .lleg form label { font-size: 14px; } .lleg .linea { display: grid; grid-template-columns: 1fr auto; padding: 0; border: 0; } .lleg input { width: 100%; min-height: 48px; } .lleg button { min-height: 48px; padding: 0 18px; } .lleg .aviso { margin: 4px 0 0; }
   .cuerpo .dos { grid-template-columns: 1fr 1fr; }
 </style>
 </head>
@@ -42,6 +44,8 @@
     <h2>Bandejas usadas</h2>
     <div id="semana"><button id="antes" type="button" aria-label="Semana anterior">‹</button><span id="titulo"></span><button id="despues" type="button" aria-label="Semana siguiente">›</button></div>
     <div id="uso"></div>
+    <h2>Fiambre usado en sanguches</h2>
+    <div id="fiambre"></div>
     <h2>Cuánto queda</h2>
     <div id="lista"></div>
     <h2>Lo que llegó</h2>
@@ -64,7 +68,7 @@
   function cuando(r) { return E.corto(r.slice(0, 10)).slice(0, 5); }
   function alcanza(i) { return i.queda <= 0 ? 'No queda' : i.alcanza === null ? '' : i.alcanza === 0 ? 'No alcanza para un día' : 'Alcanza para ' + cuantos(i.alcanza, 'día', 'días'); }
 
-  function mostrar(d) { datos = d; pintarPedir(); pintarUso(); pintarLista(); pintarLlego(); }
+  function mostrar(d) { datos = d; pintarPedir(); pintarUso(); pintarFiambre(); pintarLista(); pintarLlego(); }
 
   function pintarPedir() {
     var l = datos.insumos.filter(function (i) { return i.pedir; }), sin = datos.insumos.filter(function (i) { return i.queda === null; }).length, caja = $('pedir'), ul = crear('ul');
@@ -111,16 +115,50 @@
     }));
   }
 
+  function pintarFiambre() {
+    var F = datos.fiambre, S = datos.semana, t = crear('table', '', 'fi'), cab = crear('thead'), cuerpo = crear('tbody'), pie = crear('tfoot'), total = F.map(function () { return 0; }), sin = false, alguno = false;
+    var CORTO = { 'Queso danbo': 'Queso', 'Salame crespón': 'Sal. cresp.', 'Salame milán': 'Sal. milán', Mortadela: 'Morta.', Bondiola: 'Bond.' };
+    function fila(donde, celdas, que) { var r = crear('tr'); celdas.forEach(function (x) { r.append(crear(que || 'td', String(x))); }); donde.append(r); return r; }
+    [].forEach.call(fila(cab, ['Kilos'].concat(F.map(function (f) { return CORTO[f.nombre] || f.nombre; })), 'th').children, function (x) { x.scope = 'col'; });
+    S.forEach(function (d, i) {
+      var nombre = DIAS[i].slice(0, 3) + ' ' + Number(d.fecha.slice(8)), r, c;
+      if (d.cargado) {
+        alguno = true; sin = sin || d.fiambre.sinPesar;
+        r = fila(cuerpo, [nombre + (d.fiambre.sinPesar ? '*' : '')].concat(F.map(function (f, k) { var n = d.fiambre.usa[f.nombre] || 0; total[k] += n; return n ? num(n) : '–'; })));
+      } else { r = fila(cuerpo, [nombre]); c = crear('td', d.fecha > datos.hoy ? '' : d.fecha === datos.hoy ? 'Todavía sin cargar' : 'Nadie cargó', 'no'); c.colSpan = F.length; r.append(c); }
+      if (d.fecha === datos.hoy) r.className = 'hoy';
+    });
+    fila(pie, ['Usado'].concat(total.map(function (n) { return n ? num(n) : '–'; })));
+    fila(pie, ['Entró'].concat(F.map(function (f) { return f.entro ? num(f.entro) : '–'; })));
+    fila(pie, ['Por día'].concat(F.map(function (f) { return f.promedio ? num(f.promedio) : '–'; })));
+    t.append(cab, cuerpo, pie);
+    $('fiambre').replaceChildren(t, crear('p', 'Son los kilos que pesaron en la balanza.' + (sin ? ' * Ese día hubo un turno sin pesar: ahí va lo que dice la receta.' : '') + ' "Por día" es el promedio de los últimos ' + datos.diasPromedio + ' días terminados con planilla. "Entró" sale de las boletas de Recepción de esa semana. Lo que se vende aparte de los sanguches no está en "Usado".', 'nota2'));
+  }
+
+  /** Renglón por pieza sin kilos: se escriben acá y quedan en la boleta. */
+  function pedirKilos(l) {
+    var f = crear('form'), n = campo('¿Cuántos kilos dice la boleta?', '', true), x = crear('div', '', 'linea'), b = crear('button', 'Guardar', 'principal'), a = crear('p', '', 'aviso');
+    a.setAttribute('role', 'status'); x.append(n.caja, b); x.style.alignItems = 'end'; f.append(x, a);
+    f.addEventListener('submit', function (e) {
+      e.preventDefault(); var v = n.valor();
+      if (!(v > 0)) { a.textContent = '❌ Escribí los kilos, por ejemplo 3,38.'; a.classList.add('mal'); return; }
+      mandar({ tipo: 'KILOS', insumo: l.insumo, fila: l.fila, boleta: l.boleta, dice: l.dice, kilos: v }, b, a);
+    });
+    return f;
+  }
+
   function pintarLlego() {
     var c = $('llego'), caja = crear('div', '', 'lleg');
     c.replaceChildren();
     if (datos.avisoRecepcion) c.append(crear('p', '⚠️ No pude leer las boletas de Recepción, así que falta sumar lo que llegó: ' + datos.avisoRecepcion, 'ojo'));
     datos.sinLeer.forEach(function (b) { c.append(crear('p', '⚠️ En la boleta de ' + b.prov + ' del ' + cuando(b.real) + ' no encontré ' + (/GIL/.test(b.prov) ? 'el pan sanguchero' : 'pebetes ni miga') + '. Si llegó, sumalo a mano arriba.', 'ojo')); });
-    datos.llegadas.forEach(function (l) {
-      var i = datos.insumos.filter(function (x) { return x.nombre === l.insumo; })[0], f = crear('div'), s = crear('span', l.insumo);
-      s.append(crear('small', cuando(l.real) + ' · ' + l.prov + ' · la boleta dice ' + num(l.bultos) + ' ' + l.dice)); f.append(s, crear('b', '+' + num(l.cantidad) + (i.kg ? ' kg' : ''))); caja.append(f);
+    var todo = datos.llegadas.concat(datos.llegoFiambre).sort(function (a, b) { return a.real < b.real ? 1 : -1; });
+    todo.forEach(function (l) {
+      var f = crear('div'), s = crear('span', l.insumo);
+      s.append(crear('small', cuando(l.real) + ' · ' + l.prov + ' · la boleta dice ' + num(l.bultos) + ' ' + l.dice)); f.append(s, crear('b', l.cantidad === null ? 'Faltan los kilos' : '+' + num(l.cantidad) + (l.kg ? ' kg' : ''))); caja.append(f);
+      if (l.cantidad === null) caja.append(pedirKilos(l));
     });
-    if (!datos.llegadas.length) caja.append(crear('div', 'Todavía no llegó nada con boleta.'));
+    if (!todo.length) caja.append(crear('div', 'Todavía no llegó nada con boleta.'));
     c.append(caja);
   }
 
