@@ -1,4 +1,7 @@
 [
+  { "v": 63,
+    "cambios": [],
+    "encargado": ["Precios: cada boleta que llega se compara con la compra anterior del mismo proveedor y te muestra qué subió, qué bajó y cuánto"] },
   { "v": 62,
     "cambios": [],
     "encargado": ["Menú nuevo: todas tus opciones a la vista en una sola pantalla, agrupadas por tema", "El empleado de este celular se cambia desde el botón Empleado"] },
