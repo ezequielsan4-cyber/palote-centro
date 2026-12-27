@@ -100,6 +100,7 @@
       'Tareas: las hechas y las fotos sacadas, sobre todas las del turno. Una tarea a medias vale la mitad. Si no envió el informe, lo que hizo vale la mitad.',
       'Producción: terminada vale entero, empezada sin terminar vale la mitad y sin cargar vale cero. Cuenta desde el ' + E.corto(d.produccionDesde) + '.',
       'Si cambiaron turno, cuenta para el que lo hizo. Si nadie cargó nada, vale el que figura en la planilla de horarios.',
+      'A quien es nuevo, las tareas le cuentan desde el día en que tuvo acceso.',
       'No cuentan los francos, los turnos en curso ni los turnos en que no hay nada cargado de nadie, como cuando el local cierra.',
       'La planilla de horarios está cargada desde el ' + E.corto(d.planilla) + ': antes de esa fecha no se puede contar.'
     ].map(function (t) { return crear('li', t); }));
