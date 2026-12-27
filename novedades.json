@@ -1,4 +1,7 @@
 [
+  { "v": 60,
+    "cambios": [],
+    "encargado": ["Insumos por pedir: cuánto quedaría de cada fiambre, con el cartel ¡Pedir! cuando queda poco"] },
   { "v": 59,
     "cambios": [],
     "encargado": ["Ranking del equipo: quién cumple con las tareas y la producción, por semana o por mes, según el puesto y los turnos de cada uno", "Resumen del día: muestra qué tarea y qué foto faltó, de qué sector y de quién"] },

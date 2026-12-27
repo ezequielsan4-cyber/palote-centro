@@ -245,7 +245,7 @@
     if (!leer('pinVenc')) return;
     if (!window.paloteRed) { window.addEventListener('load', function () { if (window.paloteRed && pinGuardado()) insumos(); }); return; }
     window.paloteRed.pedir('produccion', PRODUCCION, 'verInsumos', [leer('pinVenc'), '']).then(function (d) {
-      var n = d.insumos.filter(function (i) { return i.pedir; }).length;
+      var n = d.insumos.concat(d.fiambre || []).filter(function (i) { return i.pedir; }).length;
       aviso.textContent = 'Pedir ' + n; aviso.hidden = !n;
     }).catch(function () {});
   }
