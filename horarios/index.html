@@ -507,10 +507,10 @@
       try { localStorage.setItem('palote_panel_tareas', clave); } catch (x) {}
       mostrar(); opciones(desde);
       decir('✅ Listo, quedaron guardados. Abajo los podés compartir por WhatsApp.', 'bien');
-    }, function (x) { decir('❌ ' + x.message, 'mal'); }).then(function () { boton.disabled = false; });
+    }, function (x) { if (/clave|pin/i.test(x.message)) id('clave').parentNode.hidden = false; decir('❌ ' + x.message, 'mal'); }).then(function () { boton.disabled = false; });
   });
 
-  if (encargado) { armarForm(); try { id('clave').value = localStorage.getItem('palote_panel_tareas') || localStorage.getItem('pinVenc') || ''; } catch (e) {} }
+  if (encargado) { armarForm(); try { id('clave').value = localStorage.getItem('palote_panel_tareas') || localStorage.getItem('pinVenc') || ''; } catch (e) {} id('clave').parentNode.hidden = !!id('clave').value; }   // el PIN se pide solo si no está guardado o no sirve
   if (H.todas()) mostrar();
   H.traer().then(function () {
     mostrar();
