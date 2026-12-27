@@ -1,4 +1,7 @@
 [
+  { "v": 49,
+    "cambios": ["La app funciona sin internet: abre igual, guarda en el celular lo que cargás y lo envía solo cuando vuelve la conexión", "Vencimientos y las fotos de Recepción se guardan solas aunque cierres la app a mitad"],
+    "encargado": ["Tus paneles muestran sin internet los últimos datos que viste. Para cambiar algo ahí hace falta conexión", "El cierre de caja sin internet queda guardado y se envía solo"] },
   { "v": 48,
     "cambios": ["Producción: la pantalla de corte muestra las fetas, el pan, las bandejas y los insumos del turno, con el aviso de controlar todo antes de cortar"],
     "encargado": [] },

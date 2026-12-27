@@ -161,6 +161,7 @@
   <p class="firma">App by matias</p>
 </main>
 <script src="actualizar.js"></script>
+<script src="sinred.js" defer></script>
 <script src="horarios.js" defer></script>
 <script src="franco.js" defer></script>
 <script src="bloqueo.js" defer></script>
@@ -212,6 +213,7 @@
     saludar();
   });
   document.addEventListener('DOMContentLoaded', function () {
+    if (window.paloteRed) setTimeout(window.paloteRed.preparar, 3000);   // deja las apps listas para usarlas sin internet
     empleados();
     if (window.Horarios && !window.Horarios.todas()) window.Horarios.traer().then(empleados, function () {});
   });
@@ -232,6 +234,7 @@
   }
   function salir() {   // también olvida las claves
     try { CLAVES.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+    if (window.paloteRed) window.paloteRed.olvidar();
     panel(false);
   }
   // Se pide un cierre que no existe: si contesta que no lo encuentra, el PIN estaba bien. Devuelve '' o el error.

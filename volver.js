@@ -17,7 +17,7 @@
     guardando++;
     escribio = false;
     respuesta.then(function (r) { return r.clone().json(); })
-      .then(function (r) { if (!r.ok) escribio = true; }, function () { escribio = true; })
+      .then(function (r) { if (!r.ok) escribio = true; }, function () { if (!window.paloteRed || !window.paloteRed.guarda(funcion)) escribio = true; })
       .then(function () { guardando--; });
     return respuesta;
   };
@@ -37,6 +37,7 @@
     return escribio || guardando > 0 || (p !== '' && p !== alAbrir) || (!!tareas && /guardando|sin conexi/i.test(tareas.textContent));
   }
 
+  window.paloteGuardado = function () { escribio = false; };   // sinred.js: quedó guardado en el celular
   window.paloteSinGuardar = sinGuardar;   // lo mira franco.js antes de tapar la pantalla
 
   function irAlMenu() { location.replace('/palote-centro/'); }
@@ -53,7 +54,7 @@
       '#pcAviso button.si{background:#5c0a2e;color:#fff}' +
       'body[data-p="pantallaPin"] main{min-height:calc(100dvh - 45px)!important}';
     document.head.appendChild(estilo);
-    ['franco', 'bloqueo'].forEach(function (n) {
+    ['sinred', 'franco', 'bloqueo'].forEach(function (n) {
       var s = document.createElement('script');
       s.src = '/palote-centro/' + n + '.js';
       document.head.appendChild(s);

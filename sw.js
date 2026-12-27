@@ -1,6 +1,7 @@
 // Service worker mínimo: lo pide Chrome para ofrecer "Instalar app". Guarda la portada y los íconos.
-var CACHE = 'palote-centro-v48';
-var ARCHIVOS = ['./', 'index.html', 'iconos.css', 'puente.js', 'volver.js', 'logo-animado.js', 'mercado-pago.png', 'tareas/', 'vencimientos/', 'produccion/', 'pines/', 'cierre/', 'pagos/', 'pedidos/', 'recepcion/', 'planilla/', 'planilla/hoy/', 'agenda/', 'semanal/', 'actualizar.js', 'encargado.js', 'encargado.css', 'horarios.js', 'horarios/', 'horarios/imagen.js', 'horarios/fiestas.js', 'franco.js', 'bloqueo.js', 'manifest.webmanifest', 'logo.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
+var CACHE = 'palote-centro-v49';
+importScripts('sinred.js');
+var ARCHIVOS = ['./', 'index.html', 'iconos.css', 'puente.js', 'sinred.js', 'borrador.js', 'volver.js', 'logo-animado.js', 'mercado-pago.png', 'tareas/', 'vencimientos/', 'produccion/', 'pines/', 'cierre/', 'pagos/', 'pedidos/', 'recepcion/', 'planilla/', 'planilla/hoy/', 'agenda/', 'semanal/', 'actualizar.js', 'encargado.js', 'encargado.css', 'horarios.js', 'horarios/', 'horarios/imagen.js', 'horarios/fiestas.js', 'franco.js', 'bloqueo.js', 'manifest.webmanifest', 'logo.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ARCHIVOS.map(function (a) { return new Request(a, { cache: 'reload' }); })); }));
@@ -14,8 +15,20 @@ self.addEventListener('activate', function (e) {
   self.clients.claim();
 });
 
+// Volvió internet con la app cerrada: manda lo que quedó guardado en el celular
+self.addEventListener('sync', function (e) {
+  if (e.tag === 'palote_red') e.waitUntil(self.paloteRed.vaciar().then(function (quedan) { if (quedan) throw new Error('Quedan envíos'); }));   // con el error, Android prueba más tarde
+});
+
 // Abre al instante con lo guardado y se actualiza por detrás; si no hay nada guardado, va a la red
 self.addEventListener('fetch', function (e) {
+  // El lector de códigos de barras de Vencimientos: siempre la misma versión, queda guardado
+  if (e.request.url.indexOf('https://cdn.jsdelivr.net/npm/@zxing/') === 0) {
+    e.respondWith(caches.open('palote-lector').then(function (c) {
+      return c.match(e.request).then(function (g) { return g || fetch(e.request).then(function (r) { c.put(e.request, r.clone()); return r; }); });
+    }));
+    return;
+  }
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin || /novedades\.json/.test(e.request.url)) return;   // las novedades, siempre de la red
   var red = fetch(e.request.url, { cache: 'no-cache' }).then(function (r) {
     if (!r.ok) return r;
@@ -23,5 +36,5 @@ self.addEventListener('fetch', function (e) {
     return caches.open(CACHE).then(function (c) { return c.put(e.request, copia); }).then(function () { return r; });
   });
   e.waitUntil(red.catch(function () {}));
-  e.respondWith(caches.match(e.request).then(function (g) { return g || red; }));
+  e.respondWith(caches.match(e.request).then(function (g) { return g || (e.request.mode === 'navigate' ? red.catch(function () { return caches.match(e.request, { ignoreSearch: true }); }) : red); }));
 });

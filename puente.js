@@ -3,6 +3,7 @@
 // Cada página define antes: window.APP = { nombre, url, clave }. Con ?encargado abre el panel de encargado.
 (function () {
   var APP = window.APP;
+  if (!window.paloteRed) document.write('<script src="/palote-centro/sinred.js"><\/script>');   // queda listo antes de arrancar()
   var panel = new URLSearchParams(location.search).has('encargado');
   var GUARDADA = 'palote_app_' + APP.clave + (panel ? '_encargado' : '');
   var CLAVE = 'palote_panel_' + APP.clave;
@@ -14,22 +15,18 @@
   function pinUnico() { return leer('pinVenc') || ''; }
   if (panel && APP.clave === 'produccion' && !leer('palote_panel_pin') && pinUnico()) guardar('palote_panel_pin', pinUnico());
 
+  // Sin internet, sinred.js contesta con lo guardado en el celular y deja lo cargado en una cola que se envía sola
   function pedir(funcion, datos) {
-    return fetch(APP.url, { method: 'POST', credentials: 'omit', body: JSON.stringify({ f: funcion, a: datos }) })
-      .catch(function () { throw new Error('No hay conexión. Probá de nuevo.'); })
-      .then(function (r) { return r.text(); })
-      .then(function (t) {
-        var r;
-        try { r = JSON.parse(t); } catch (e) { throw new Error('Google no respondió bien. Probá de nuevo en un minuto.'); }
-        if (!r.ok) throw new Error(r.error || 'Error de la planilla');
-        // Clave del panel de Tareas: se recuerda solo si fue correcta (Vencimientos ya la recuerda por su cuenta)
-        if (funcion === 'panelLogin') {
-          guardar(CLAVE, r.r && r.r.ok ? datos[0] : null);
-          if (r.r && r.r.ok && !pinUnico() && /^\d{4}$/.test(datos[0])) guardar('pinVenc', datos[0]);   // sirve también en los demás paneles
-        }
-        quienEntro(funcion, datos, r.r);
-        return r.r;
-      });
+    return window.paloteRed.pedir(APP.clave, APP.url, funcion, datos).then(function (r) {
+      // Clave del panel de Tareas: se recuerda solo si fue correcta (Vencimientos ya la recuerda por su cuenta)
+      if (funcion === 'panelLogin') {
+        guardar(CLAVE, r && r.ok ? datos[0] : null);
+        if (r && r.ok && !pinUnico() && /^\d{4}$/.test(datos[0])) guardar('pinVenc', datos[0]);   // sirve también en los demás paneles
+      }
+      if (funcion === 'verificarPin' && r && r.ok) window.paloteRed.planes(datos[0], datos[1]);   // deja las listas de los turnos en el celular
+      quienEntro(funcion, datos, r);
+      return r;
+    });
   }
 
   // Recuerda el nombre (nunca el PIN) de quien entró a Tareas en este celular, para saludarlo en el inicio y en Horarios
@@ -64,10 +61,8 @@
   function mostrar(html) {
     var cab = '<meta name="viewport" content="width=device-width, initial-scale=1"><title>' + APP.nombre + '</title><link rel="manifest" href="/palote-centro/manifest.webmanifest"><link rel="icon" type="image/png" href="/palote-centro/icon-192.png"><script src="/palote-centro/volver.js" defer><\/script>';
     html = html.replace(/<head[^>]*>/i, function (h) { return h + cab; });
-    if (panel) {
-      var fin = html.toLowerCase().lastIndexOf('</body>');
-      if (fin >= 0) html = html.slice(0, fin) + '<script>paloteEntrar()<\/script>' + html.slice(fin);
-    }
+    var fin = html.toLowerCase().lastIndexOf('</body>');
+    if (fin >= 0) html = html.slice(0, fin) + (panel ? '<script>paloteEntrar()<\/script>' : '<script src="/palote-centro/borrador.js"><\/script>') + html.slice(fin);
     document.open(); document.write(html); document.close();
   }
 

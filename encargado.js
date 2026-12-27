@@ -9,16 +9,15 @@
   // Escribe el PIN como primer dato de cada pedido
   function pedir(funcion, datos) { return mandar(funcion, [pin].concat(datos)); }
   function sinPin(funcion) { return mandar(funcion, []); }
+  // Sin internet muestra los últimos datos que vio este celular; para cambiar algo hace falta conexión
+  function sinRed() {
+    return window.paloteRed ? Promise.resolve() : new Promise(function (bien, mal) {
+      var s = crear('script'); s.src = '/palote-centro/sinred.js'; s.onload = bien; s.onerror = function () { mal(new Error('No hay conexión. Probá de nuevo.')); };
+      document.head.append(s);
+    });
+  }
   function mandar(funcion, datos) {
-    return fetch(URL_APP, { method: 'POST', credentials: 'omit', body: JSON.stringify({ f: funcion, a: datos }) })
-      .catch(function () { throw new Error('No hay conexión. Probá de nuevo.'); })
-      .then(function (r) { return r.text(); })
-      .then(function (t) {
-        var r;
-        try { r = JSON.parse(t); } catch (e) { throw new Error('Google no respondió bien. Probá de nuevo en un minuto.'); }
-        if (!r.ok) throw new Error(r.error || 'Error de la planilla');
-        return r.r;
-      });
+    return sinRed().then(function () { return window.paloteRed.pedir('vencimientos', URL_APP, funcion, datos); });
   }
 
   function crear(etiqueta, texto, clase) { var x = document.createElement(etiqueta); if (texto) x.textContent = texto; if (clase) x.className = clase; return x; }
