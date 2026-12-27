@@ -1,4 +1,7 @@
 [
+  { "v": 70,
+    "cambios": [],
+    "encargado": ["Informe: una hoja en PDF con las ventas, la merma, el desafío, el equipo y las heladeras de la semana. Se arma solo los lunes a partir de las 9 y también queda guardado en Drive"] },
   { "v": 69,
     "cambios": [],
     "encargado": ["Sin venta: qué productos tienen stock y no salen hace semanas, y cuánta plata hay parada en ellos, separando lo que entró hace poco"] },
