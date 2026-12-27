@@ -60,6 +60,7 @@
 
   // Cómo va el informe de tareas de un puesto: [ícono, texto, hay que mirarlo]
   function informe(l) {
+    if (l.sinAcceso) return ['➖', 'Todavía no tenía acceso a Tareas'];
     if (l.informe === 'VENCIDO') return ['❌', 'No envió el informe de tareas', 1];
     if (l.informe === 'BORRADOR') return l.momento === 'paso' ? ['❌', 'Empezó las tareas y no envió el informe', 1] : ['⏳', 'Tareas empezadas, falta enviar'];
     if (l.informe) return ['✅', 'Envió el informe de tareas' + (l.hora ? ' a las ' + l.hora : '')];
