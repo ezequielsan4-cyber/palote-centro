@@ -8,6 +8,10 @@
 
   // Escribe el PIN como primer dato de cada pedido
   function pedir(funcion, datos) { return mandar(funcion, [pin].concat(datos)); }
+  // Lo mismo, pero a la planilla de Producción de sanguches (Insumos)
+  function pedirProduccion(funcion, datos) {
+    return sinRed().then(function () { return window.paloteRed.pedir('produccion', 'https://script.google.com/macros/s/AKfycbxGlZlTP8-Xjh2SHB72od4alH3ZVN746YAk2vkn5f3UIO3Gt27NH1tiep6CY-rkYJRu/exec', funcion, [pin].concat(datos)); });
+  }
   function sinPin(funcion) { return mandar(funcion, []); }
   // Sin internet muestra los últimos datos que vio este celular; para cambiar algo hace falta conexión
   function sinRed() {
@@ -159,6 +163,6 @@
     return function () { return f; };
   }
 
-  window.Encargado = { pedir: pedir, sinPin: sinPin, bajarPdf: bajarPdf, mover: mover, crear: crear, hoy: hoy, corto: corto, largo: largo, plata: plata, numero: numero, campoPlata: campoPlata, sinTildes: sinTildes, identificador: identificador, buscador: buscador, fotoMonto: fotoMonto, logo: logo, empezar: empezar, dias: dias };
+  window.Encargado = { pedir: pedir, pedirProduccion: pedirProduccion, sinPin: sinPin, bajarPdf: bajarPdf, mover: mover, crear: crear, hoy: hoy, corto: corto, largo: largo, plata: plata, numero: numero, campoPlata: campoPlata, sinTildes: sinTildes, identificador: identificador, buscador: buscador, fotoMonto: fotoMonto, logo: logo, empezar: empezar, dias: dias };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/palote-centro/sw.js');
 })();

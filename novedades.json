@@ -1,4 +1,7 @@
 [
+  { "v": 53,
+    "cambios": [],
+    "encargado": ["Insumos por pedir: cuántas bandejas 615 y 618 se usan por día y por semana, cuánto queda de bandejas y panes, y aviso cuando hay que pedir"] },
   { "v": 52,
     "cambios": [],
     "encargado": ["Resumen del día: una sola pantalla con quién cargó y quién no, tareas sin hacer, vencimientos cercanos, boletas con faltantes y cierres de caja"] },

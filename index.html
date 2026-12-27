@@ -47,6 +47,7 @@
   #encargado { display: grid; gap: 10px; }
   #encargado h2 { margin: 0; font-size: 16px; color: #ecd3de; }
   #encargado a { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 16px; background: #fff; color: #2b0616; text-decoration: none; font-size: 18px; }
+  #faltanInsumos { margin-left: auto; padding: 3px 10px; border-radius: 20px; background: #ffc94d; color: #3b2600; font-size: 14px; font-weight: 700; white-space: nowrap; }
   #encargado .ico { width: 44px; height: 44px; border-radius: 12px; flex: none; }
   /* El inicio entra entero en la pantalla: todo se mide en --u, que se achica con el alto del celular. El aviso de actualizar resta su lugar. */
   main { --alto: 100vh; --alto: 100dvh; --u: clamp(.72px, var(--alto) / 760, 1.12px); padding: calc(12 * var(--u) + env(safe-area-inset-top)) 18px calc(8 * var(--u) + env(safe-area-inset-bottom)); }
@@ -146,6 +147,7 @@
     <a class="tareas" href="/palote-centro/tareas/?encargado"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l1.5 1.5L7.5 4.5M3 13l1.5 1.5 3-3M3 20l1.5 1.5 3-3M11 6h10M11 13h10M11 20h10"/></svg></span><b>Panel de Tareas</b></a>
     <a class="venc" href="/palote-centro/vencimientos/?encargado"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 2.5v4M16 2.5v4M12 13v3.2l2 1.3"/></svg></span><b>Panel de Vencimientos</b></a>
     <a class="prod" href="/palote-centro/produccion/?encargado"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10a8.5 5.500 0 0 1 17 0zM3 13.500c1.500 1.500 3 1.500 4.500 0s3-1.500 4.500 0 3 1.500 4.500 0 3-1.500 4.500 0M4 17h16v1a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 18z"/></svg></span><b>Panel de Producción</b></a>
+    <a class="prod" href="/palote-centro/insumos/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 8h19l-2 11h-15zM5 8l1.500-3.500h11L19 8M9 12v3.500M12 12v3.500M15 12v3.500"/></svg></span><b>Insumos por pedir</b><span id="faltanInsumos" hidden></span></a>
     <a href="/palote-centro/recepcion/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 6h11v10h-11zM13.500 9.500h4l4 3.500v3h-8z"/><circle cx="7" cy="18" r="2"/><circle cx="17.500" cy="18" r="2"/></svg></span><b>Panel de Recepción</b></a>
     <a href="/palote-centro/planilla/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14.500h18M9 9v11M15 9v11"/></svg></span><b>Planilla de proveedores</b></a>
     <a class="tareas" href="/palote-centro/horarios/?encargado"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg></span><b>Cambiar horarios</b></a>
@@ -223,6 +225,7 @@
   // Menú del encargado: se ve recién cuando la planilla de Vencimientos acepta el PIN, y queda guardado en este celular.
   var CLAVES = ['palote_encargado', 'palote_panel_tareas', 'pinVenc', 'palote_panel_pin', 'palote_pin_visto'], soy = document.getElementById('soy'), puerta = document.getElementById('puerta');
   var VENCIMIENTOS = 'https://script.google.com/macros/s/AKfycbyvsWO52OXnhhgAKl9dRHUgiiPRYHQ9U2uEckssgEblSapCAhSx1cUePQkAiH30Op8kTQ/exec';
+  var PRODUCCION = 'https://script.google.com/macros/s/AKfycbxGlZlTP8-Xjh2SHB72od4alH3ZVN746YAk2vkn5f3UIO3Gt27NH1tiep6CY-rkYJRu/exec';
   function leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function pinGuardado() { return leer('palote_encargado') === '1' && (leer('pinVenc') || leer('palote_panel_tareas')) || ''; }
@@ -232,6 +235,17 @@
     soy.textContent = si ? 'Salir de encargado en este celular' : 'Soy el encargado';
     empleados();
     document.dispatchEvent(new Event('palote-encargado'));   // lo escucha bloqueo.js
+    if (si) insumos();
+  }
+  // Avisa en el menú cuántas bandejas y panes hay que pedir. Si no se puede leer, no muestra nada.
+  function insumos() {
+    var aviso = document.getElementById('faltanInsumos');
+    if (!leer('pinVenc')) return;
+    if (!window.paloteRed) { window.addEventListener('load', function () { if (window.paloteRed && pinGuardado()) insumos(); }); return; }
+    window.paloteRed.pedir('produccion', PRODUCCION, 'verInsumos', [leer('pinVenc'), '']).then(function (d) {
+      var n = d.insumos.filter(function (i) { return i.pedir; }).length;
+      aviso.textContent = 'Pedir ' + n; aviso.hidden = !n;
+    }).catch(function () {});
   }
   function salir() {   // también olvida las claves
     try { CLAVES.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
