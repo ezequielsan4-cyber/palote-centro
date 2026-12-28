@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vencimientos y stock</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  .alerta { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: #ffc94d; color: #2b0616; font-weight: 600; }
+  .explica { margin: -4px 0 10px; color: var(--suave); }
+  .caso { display: grid; gap: 10px; margin-bottom: 10px; } .caso b { overflow-wrap: anywhere; line-height: 1.25; } .caso p { margin: 0; }
+  .numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .numeros span { padding: 8px 10px; border-radius: 12px; background: #f9f1f4; font-size: 14px; color: #4d2f3c; } .numeros strong { display: block; font-size: 24px; line-height: 1.15; color: #2b0616; }
+  .botones { display: grid; gap: 8px; } .caso .aviso { margin: 0; }
+  #hora { margin: 18px 0 0; text-align: center; font-size: 14px; color: var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <h1>🔎 Vencimientos y stock</h1>
+  <form id="puerta" class="hoja" autocomplete="off">
+    <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
+    <button class="principal">Entrar</button>
+    <p id="puertaAviso" class="aviso" role="status"></p>
+  </form>
+  <div id="app" hidden>
+    <p id="estado" role="status"></p>
+    <div id="todo"></div>
+    <p id="hora"></p>
+  </div>
+</main>
+<script src="/palote-centro/encargado.js"></script>
+<script>
+(function () {
+  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); };
+  function dia(f) { return E.corto(f).slice(0, 5); }
+  function u(n) { return n + (n === 1 ? ' unidad' : ' unidades'); }
+  function que(v) { return (v.quedan === 1 ? 'Queda ' : 'Quedan ') + v.quedan; }
+
+  function caso(v, hoy, rotulo, texto, botones) {
+    var x = crear('div', '', 'hoja caso'), n = crear('div', '', 'numeros'), g = crear('div', '', 'botones'), aviso = crear('p', '', 'aviso'), info = crear('div');
+    info.append(crear('b', v.producto), crear('p', (v.vence < hoy ? 'Venció el ' : 'Vence el ') + dia(v.vence) + (v.donde ? ' · ' + v.donde : ''), 'nota'));
+    [[v.cantidad, rotulo], [v.stock === null ? '?' : v.stock, 'Stock en XRP']].forEach(function (c) { var s = crear('span'); s.append(crear('strong', String(c[0])), c[1]); n.append(s); });
+    aviso.setAttribute('role', 'status');
+    botones.forEach(function (b, i) {
+      var t = crear('button', b[0], i ? 'claro' : 'principal'); t.type = 'button';
+      t.addEventListener('click', function () {
+        g.querySelectorAll('button').forEach(function (z) { z.disabled = true; });
+        aviso.className = 'aviso'; aviso.textContent = 'Guardando...';
+        E.pedir('decidirCruce', [v.id, b[1], v.cantidad, b[2]]).then(mostrar, function (e) {
+          g.querySelectorAll('button').forEach(function (z) { z.disabled = false; });
+          aviso.className = 'aviso mal'; aviso.textContent = '❌ ' + e.message;
+        });
+      });
+      g.append(t);
+    });
+    x.append(info, n, crear('p', texto), g, aviso);
+    return x;
+  }
+
+  function merma(v, hoy) {
+    var t = v.stock === null ? 'No está en el stock de XRP que se importó.'
+      : v.stock <= 0 ? 'XRP ya no tiene stock: puede que la merma esté cargada.'
+      : v.stock < v.retiradas ? 'XRP tiene menos de lo que se retiró. Contalo antes de cargar la merma.'
+      : 'Falta descontar ' + u(v.cantidad) + ' en XRP.';
+    return caso(v, hoy, 'Retiradas', t, [['Ya está en la merma', 'MERMA']]);
+  }
+  function pendiente(v, hoy) {
+    var b = v.quedan > 0 ? [[que(v) + ': corregir', 'BAJAR', v.quedan], ['No queda ninguna', 'VENDIDO']] : [['No queda ninguna: sacarlo', 'VENDIDO']];
+    b.push([v.cantidad === 1 ? 'La conté y está' : 'Las conté y están las ' + v.cantidad, 'DEJAR']);
+    return caso(v, hoy, 'Por vencer', v.quedan > 0 ? 'Según XRP ' + que(v).toLowerCase() + '. El resto se vendió o ya se descontó.' : 'Según XRP no queda. Se vendió, ya se descontó o el stock está mal.', b);
+  }
+
+  function mostrar(d) {
+    var x = [];
+    if (d.atraso > 1) x.push(crear('p', '⏳ El stock es del ' + (d.stock ? dia(d.stock) : 'día en que se importó') + '. Actualizalo para ver esto al día.', 'alerta'));
+    if (d.merma.length) { x.push(crear('h2', 'Retirados sin descontar (' + d.merma.length + ')'), crear('p', 'Se sacaron de la góndola y nadie marcó que estén en la merma.', 'explica')); d.merma.forEach(function (v) { x.push(merma(v, d.hoy)); }); }
+    if (d.pendientes.length) { x.push(crear('h2', 'Hay menos en XRP (' + d.pendientes.length + ')'), crear('p', 'Mirá la góndola antes de sacarlos.', 'explica')); d.pendientes.forEach(function (v) { x.push(pendiente(v, d.hoy)); }); }
+    if (!d.merma.length && !d.pendientes.length) x.push(crear('p', '✅ Todo lo cargado coincide con el stock.', 'hoja'));
+    x.push(crear('p', d.bien + (d.bien === 1 ? ' producto por vencer coincide' : ' productos por vencer coinciden') + ' con el stock.' + (d.sinComparar ? ' Sin comparar: ' + d.sinComparar + ', porque se cargaron después del último stock o no figuran en XRP.' : ''), 'vacio'));
+    $('todo').replaceChildren.apply($('todo'), x);
+    $('hora').textContent = 'Stock del ' + (d.stock ? dia(d.stock) : '?') + '. Nada cambia hasta que tocás un botón, y XRP no se toca nunca.';
+  }
+  E.empezar(function () { return E.pedir('verCruce', []).then(function (d) { $('estado').textContent = ''; mostrar(d); }); });
+})();
+</script>
+</body>
+</html>
