@@ -115,13 +115,13 @@
 
   function mostrar() {
     var hoy = datos.tareas.filter(function (t) { return t.toca && t.cada === 'DIA'; }), hechas = hoy.filter(function (t) { return t.hecha; }).length, faltan = hoy.length - hechas, g = $('grupos');
-    var libre = datos.libre && !editando;   // los domingos no trabaja: no se le muestra nada pendiente
+    var libre = datos.libre && !editando;   // domingos y días libres: no se le muestra nada pendiente
     $('avance').hidden = !hoy.length;
     $('avance').querySelector('b').textContent = faltan ? (faltan === 1 ? 'Te queda 1 para hoy' : 'Te quedan ' + faltan + ' para hoy') : 'Hoy está todo hecho';
     $('avance').querySelector('span').textContent = hechas + ' de ' + hoy.length;
     $('avance').querySelector('.barra i').style.width = (hoy.length ? 100 * hechas / hoy.length : 0) + '%';
     g.textContent = '';
-    if (datos.libre) g.append(crear('p', 'Hoy es domingo y no tenés tareas. Vuelven mañana.', 'vacio'));
+    if (datos.libre) g.append(crear('p', 'Hoy no trabajás, así que no tenés tareas. Vuelven el ' + minuscula(DIAS[(new Date(datos.vuelve + 'T12:00:00Z').getUTCDay() + 6) % 7]) + ' ' + corta(datos.vuelve) + '.', 'vacio'));
     [['DIA', 'Hoy'], ['SEMANA', 'Esta semana'], ['MES', 'Este mes']].forEach(function (c) {
       var l = datos.tareas.filter(function (t) { return t.toca && t.cada === c[0]; }).sort(function (a, b) { return a.hecha - b.hecha; });   // primero lo que falta, sin cambiar el orden
       if (l.length) grupo(c[1], l.map(renglon));
