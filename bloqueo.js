@@ -28,7 +28,16 @@
 
   // Stock: entra quien cuenta ese día (pedido del 27-12). En cada turno cuenta uno solo, un día fiambrería y al otro caja, y fiambrería
   // de la mañana cuenta siempre. Misma regla que conteo_dia.gs (Stock) y ConteoStock.gs (Tareas): ahí se controla de verdad qué le toca.
+  // Los días que el encargado organiza en Conteo de stock mandan sobre el día por medio: los trae traerOrganizado.
   // Devuelve true, false o 'sin nombre'. Sin planilla de horarios deja pasar: la app de Stock muestra solo lo suyo.
+  var URL_TAREAS = 'https://script.google.com/macros/s/AKfycbyfN1qPSYJtqyH3oU8-DzAPR2FXJsUo1XF7VY0PLvSQCiBOa8ZfjAkGsHT0gfAIfIskBg/exec', organizado = null;
+  function traerOrganizado() {   // { '2026-12-31': ['MANANA|FIAMB', 'TARDE|CAJER', 'NOCHE|NOMBRE'] }
+    if (!organizado) organizado = fetch(URL_TAREAS, { method: 'POST', credentials: 'omit', body: JSON.stringify({ f: 'conteoOrganizado', a: [] }) }).then(function (r) { return r.json(); })
+      .then(function (r) { if (r.ok) { try { localStorage.setItem('palote_conteo', JSON.stringify(r.r)); } catch (e) {} } }).catch(function () {});
+    return organizado;
+  }
+  function organizados() { try { return JSON.parse(leer('palote_conteo')) || {}; } catch (e) { return {}; } }
+
   function tocaContar() {
     var H = window.Horarios, yo = simple(leer('palote_soy_tareas') || leer('palote_soy')), ahora = Date.now(), hora, hoy;
     if (!yo) return 'sin nombre';
@@ -40,7 +49,10 @@
       if (dia < '2026-12-28') return false;
       var r = H.leToca(nombre, dia), par = Math.floor(Date.parse(dia) / 86400000) % 2 === 0;
       if (!r || r.franco || (soloNoche && r.clave !== 'NOCHE')) return false;
-      return (r.clave === 'MAÑANA' && r.puesto === 'Fiambrería') || r.puesto === (par ? 'Fiambrería' : 'Caja');
+      if (r.clave === 'MAÑANA' && r.puesto === 'Fiambrería') return true;
+      var aMano = organizados()[dia], turno = r.clave.replace('Ñ', 'N');
+      if (aMano) return aMano.some(function (x) { var p = x.split('|'), q = simple(p[1]); return p[0] === turno && (p[1] === (r.puesto === 'Caja' ? 'CAJER' : r.puesto === 'Fiambrería' ? 'FIAMB' : '') || simple(nombre).indexOf(q) === 0); });
+      return r.puesto === (par ? 'Fiambrería' : 'Caja');
     }
     return (hora < 9 && toca(H.sumar(hoy, -1), true)) || (hora >= 6 && toca(hoy, false));
   }
@@ -63,7 +75,7 @@
     if (nombre === 'Stock' && leer('palote_encargado') !== '1') {
       var sin = tocaContar() === 'sin nombre';
       d.querySelector('h2').textContent = sin ? 'Primero entrá a Tareas' : 'Hoy no te toca contar';
-      d.querySelector('p').textContent = sin ? 'Entrá una vez a Tareas con tu nombre y tu PIN, así Stock sabe qué te toca contar.' : 'En cada turno cuenta una sola persona: un día el fiambrero y al otro el cajero.';
+      d.querySelector('p').textContent = sin ? 'Entrá una vez a Tareas con tu nombre y tu PIN, así Stock sabe qué te toca contar.' : 'El encargado organiza quién cuenta en cada turno. Cuando te toque a vos, se abre solo.';
     }
     d.querySelector('button').textContent = adentro ? 'Volver al menú' : 'Entendido';
     d.className = adentro ? 'toda' : '';
@@ -90,7 +102,7 @@
       a.addEventListener('click', function (e) { if (cerrada()) { e.preventDefault(); cartel(nombre, false); } });
       document.addEventListener('palote-encargado', pintar);
       window.addEventListener('pageshow', pintar);
-      conHorarios(pintar);
+      conHorarios(pintar); traerOrganizado().then(pintar);
     });
   }
 
@@ -107,7 +119,7 @@
 
   function arrancar() {
     var aca = CERRADAS[carpeta(location.pathname)];
-    if (aca) { if (!esEncargado()) conHorarios(function () { if (tocaContar() !== true) cartel(aca, true); else { var d = document.getElementById('cerrada'); if (d) location.reload(); } }); }
+    if (aca) { if (!esEncargado()) { var ver = function () { if (tocaContar() !== true) cartel(aca, true); else { var d = document.getElementById('cerrada'); if (d) location.reload(); } }; conHorarios(ver); traerOrganizado().then(function () { if (window.Horarios) ver(); }); } }
     else if (carpeta(location.pathname) === '/palote-centro/') { tarjetas(); tarjetaProduccion(); }
     else if (carpeta(location.pathname) === FIAMBRERIA && !/[?&]encargado/.test(location.search)) conHorarios(function () { if (enCaja()) cartel(FIAMBRERIA, true); });
   }

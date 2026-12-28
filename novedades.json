@@ -1,4 +1,7 @@
 [
+  { "v": 81,
+    "cambios": [],
+    "encargado": ["Conteo de stock: pantalla nueva en Equipo. Ves todos los proveedores y elegís quién cuenta cada uno en la semana, o lo repartís solo sin que se repitan"] },
   { "v": 80,
     "cambios": ["Horarios: ya están los del jueves 31 (tarde de 12 a 20, noche de 14 a 20, se cierra a las 20) y los del viernes 1 (se abre a las 12)"],
     "encargado": [] },
