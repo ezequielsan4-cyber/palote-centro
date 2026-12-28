@@ -19,6 +19,8 @@
   .lec { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-items: center; padding-top: 12px; border-top: 1px solid #eadbe0; } .lec:first-child { padding-top: 0; border: 0; }
   .lec small { display: block; font-size: 14px; color: #6b4a58; } .lec .n { font-size: 20px; font-weight: 700; } .lec .n.mal { color: #b3140f; }
   .lec .botones { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .lec img { grid-column: 1 / -1; width: 100%; border-radius: 12px; } .lec form { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; } .lec p { grid-column: 1 / -1; margin: 0; }
+  .visto { display: block; width: calc(100% - 28px); min-height: 50px; margin: 0 14px 14px; border: 0; border-radius: 12px; background: #1fa855; color: #06240f; font-size: 17px; font-weight: 700; } .visto:disabled { opacity: .6; } .todas { width: 100%; margin: 0 0 14px; }
+  .tarjeta > .aviso { margin: 0 14px 14px; color: #ffd1e1; }
   #hora { margin: 18px 0 0; text-align: center; font-size: 14px; color: var(--suave); }
 </style>
 </head>
@@ -32,6 +34,7 @@
   </form>
   <div id="app" hidden>
     <p id="estado" role="status"></p>
+    <div id="todas"></div>
     <div id="lista"></div>
     <p id="hora"></p>
   </div>
@@ -77,15 +80,32 @@
     return x;
   }
 
+  function alerta(h) { return h.sinVer.some(function (v) { return v.que === 'MAL'; }); }
+  // El aviso del menú sigue hasta que toca OK. Marca solo lo que está en pantalla.
+  function botonOk(texto, avisos, clase) {
+    var b = crear('button', texto, 'visto' + (clase || '')), p = crear('p', '', 'aviso');
+    b.type = 'button'; p.setAttribute('role', 'status');
+    b.addEventListener('click', function () {
+      b.disabled = true; b.textContent = 'Guardando...'; p.textContent = '';
+      E.pedir('marcarVisto', ['HELADERA', avisos.map(function (v) { return v.clave; })]).then(function (d) { vuelta++; $('estado').textContent = ''; mostrar(d); }, function (e) { b.disabled = false; b.textContent = texto; p.textContent = '❌ ' + e.message; });
+    });
+    return [b, p];
+  }
+
   function heladera(h, hoy) {
-    var u = h.ultima, x = crear('div', '', 'tarjeta' + (u && u.mal ? ' alerta' : '')), cab = crear('button', '', 'hel'), chips = crear('span', '', 'chips'), cuerpo;
+    var u = h.ultima, x = crear('div', '', 'tarjeta' + (alerta(h) ? ' alerta' : '')), cab = crear('button', '', 'hel'), chips = crear('span', '', 'chips'), cuerpo;
     cab.type = 'button';
     cab.append(crear('b', NOMBRE[h.nombre] || nombre(h.nombre)), crear('span', u ? grados(u.grados) : 'Sin datos', 'grados' + (u ? '' : ' nada')), crear('small', u ? nombre(dia(u.fecha, hoy).toUpperCase()) + ' a las ' + u.hora + ', ' + nombre(u.quien) : 'Sin fotos en 7 días'), chips);
     if (h.rota) chips.append(crear('span', '🔧 Rota: no cuenta como alerta'));
     else if (u) chips.append(crear('span', u.mal ? (u.grados > h.max ? '⚠️ Alta: tendría que estar en ' + String(h.max).replace('-', '−') + '° o menos' : '⚠️ Muy baja: menos de ' + String(h.min).replace('-', '−') + '°') : '✅ Normal', u.mal ? 'alta' : 'ok'));
     h.falta.forEach(function (f) { chips.append(crear('span', 'Falta la foto de ' + dia(f.fecha, hoy).replace(/^el /, 'l ') + ' a la ' + f.turno.toLowerCase() + ((f.momentos || []).length ? ' (' + f.momentos.map(function (m) { return MOMENTO[m]; }).join(' y ') + ')' : ''))); });
+    // Lecturas mal que todavía no marcó y que no son la última: siguen avisando aunque después haya dado bien
+    var otras = h.sinVer.filter(function (v) { return v.que === 'MAL' && !(u && v.fecha === u.fecha && v.hora === u.hora); });
+    if (otras.length) chips.append(crear('span', '⚠️ Marcó ' + grados(otras[0].grados) + ' ' + dia(otras[0].fecha, hoy) + ' a las ' + otras[0].hora + (otras.length > 1 ? ' y ' + (otras.length - 1) + (otras.length === 2 ? ' vez más' : ' veces más') : ''), 'alta'));
+    if (!h.sinVer.length && (u && u.mal || h.falta.length || h.sinLeer)) chips.append(crear('span', '🆗 Ya lo viste', 'ok'));
     if (h.sinLeer) chips.append(crear('span', h.sinLeer === 1 ? '1 foto sin leer: escribila' : h.sinLeer + ' fotos sin leer: escribilas'));
     x.append(cab);
+    if (h.sinVer.length) x.append.apply(x, botonOk('OK 🆗 Ya lo vi', h.sinVer));
     function abrir(si) {
       if (cuerpo) { cuerpo.remove(); cuerpo = null; }
       if (si) { cuerpo = crear('div', '', 'cuerpo'); h.lecturas.forEach(function (l) { cuerpo.append(lectura(l, hoy)); }); if (!h.lecturas.length) cuerpo.append(crear('p', 'No hay fotos de los últimos 7 días.')); x.append(cuerpo); abierta = h.nombre; } else if (abierta === h.nombre) abierta = '';
@@ -97,7 +117,10 @@
   }
 
   function mostrar(d) {
-    $('lista').replaceChildren.apply($('lista'), d.heladeras.slice().sort(function (a, b) { return !!(b.ultima && b.ultima.mal) - !!(a.ultima && a.ultima.mal); }).map(function (h) { return heladera(h, d.hoy); }));
+    d.heladeras.forEach(function (h) { h.sinVer = h.sinVer || []; });   // lo guardado en el celular puede ser de antes del OK
+    var conAviso = d.heladeras.filter(function (h) { return h.sinVer.length; });
+    $('todas').replaceChildren.apply($('todas'), conAviso.length > 1 ? botonOk('OK 🆗 a las ' + conAviso.length + ' heladeras', conAviso.reduce(function (l, h) { return l.concat(h.sinVer); }, []), ' todas') : []);
+    $('lista').replaceChildren.apply($('lista'), d.heladeras.slice().sort(function (a, b) { return alerta(b) - alerta(a) || !!b.sinVer.length - !!a.sinVer.length; }).map(function (h) { return heladera(h, d.hoy); }));
     $('hora').textContent = 'Sale de las fotos que el equipo saca en Tareas. Datos de las ' + d.hora + '. Esto lo ves solo vos.';
   }
 
