@@ -35,7 +35,7 @@
     <div class="solapas"><button type="button" id="porPersona" aria-pressed="true">Última vez</button><button type="button" id="porOpcion" aria-pressed="false">Por opción</button></div>
     <p class="intro" id="intro"></p>
     <div id="lista"></div>
-    <p id="nota">Sale el nombre guardado en cada celular: si lo usa otra persona, figura a nombre del primero. Tus entradas no se cuentan. Se empezó a anotar el 28/12: “Sin datos aún” es de quien no volvió a entrar desde ese día.</p>
+    <p id="nota">Sale el nombre guardado en cada celular: si lo usa otra persona, figura a nombre del primero. Tus entradas no se cuentan. Se empezó a anotar el 28/12: si alguien cargó algo y no quedó anotada su entrada, sale 📝 con la hora de lo que cargó.</p>
   </div>
 </main>
 <script src="/palote-centro/encargado.js"></script>
@@ -87,7 +87,7 @@
     var x = crear('div', '', 'persona' + (l.length ? '' : ' sin')), u = l[0];
     x.append(crear('i', n.charAt(0)), crear('b', n));
     if (u) x.append(crear('small', 'últ. vez ' + cuando(u[0], hoy)));
-    x.append(crear('span', !u ? 'Sin datos aún' : u[3] ? '📱 App' : '🌐 Navegador', 'como'));
+    x.append(crear('span', !u ? 'Sin datos aún' : u[3] === 2 ? '📝 ' + u[2] : u[3] ? '📱 App' : '🌐 Navegador', 'como'));
     x.firstChild.setAttribute('aria-hidden', 'true');
     return x;
   }
