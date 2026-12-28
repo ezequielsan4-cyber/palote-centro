@@ -25,7 +25,7 @@
   #pie { display: grid; gap: 10px; margin-top: 22px; } #pie button { min-height: 52px; border: 1.5px solid rgba(255,255,255,.55); border-radius: 14px; background: none; color: #fff; font-weight: 700; } #pie .lleno { border: 0; background: #fff; color: var(--cab); }
   #hora { margin: 16px 0 0; text-align: center; font-size: 14px; color: var(--suave); }
   dialog { width: calc(100% - 24px); max-width: 480px; max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 18px; } dialog::backdrop { background: rgba(43,6,22,.7); }
-  dialog h2 { margin: 0; font-size: 21px; } dialog .hoja input[type=text] { min-width: 0; } .semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .semana .op { min-height: 44px; border-radius: 10px; font-size: 14px; }
+  dialog h2 { margin: 0; font-size: 21px; } dialog .hoja input[type=text] { min-width: 0; } .semana { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; } .semana .op { min-height: 44px; border-radius: 10px; font-size: 14px; }
   .cierre { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .cierre .claro:only-child { grid-column: 1 / -1; } .quitar { min-height: 48px; border: 0; background: none; color: #b3140f; font-weight: 700; }
 </style>
 </head>
@@ -99,7 +99,7 @@
   }
 
   function resumenCada(t) {
-    if (t.cada === 'DIA') return t.dias.length ? 'Los ' + t.dias.map(minuscula).join(', ') : 'Todos los días';
+    if (t.cada === 'DIA') return t.dias.length ? 'Los ' + t.dias.map(minuscula).join(', ') : 'De lunes a sábado';
     if (t.cada === 'SEMANA') return 'Cada ' + minuscula(t.dia);
     return Number(t.dia) === 31 ? 'El último día de cada mes' : 'El ' + t.dia + ' de cada mes';
   }
@@ -115,17 +115,19 @@
 
   function mostrar() {
     var hoy = datos.tareas.filter(function (t) { return t.toca && t.cada === 'DIA'; }), hechas = hoy.filter(function (t) { return t.hecha; }).length, faltan = hoy.length - hechas, g = $('grupos');
+    var libre = datos.libre && !editando;   // los domingos no trabaja: no se le muestra nada pendiente
     $('avance').hidden = !hoy.length;
     $('avance').querySelector('b').textContent = faltan ? (faltan === 1 ? 'Te queda 1 para hoy' : 'Te quedan ' + faltan + ' para hoy') : 'Hoy está todo hecho';
     $('avance').querySelector('span').textContent = hechas + ' de ' + hoy.length;
     $('avance').querySelector('.barra i').style.width = (hoy.length ? 100 * hechas / hoy.length : 0) + '%';
     g.textContent = '';
+    if (datos.libre) g.append(crear('p', 'Hoy es domingo y no tenés tareas. Vuelven mañana.', 'vacio'));
     [['DIA', 'Hoy'], ['SEMANA', 'Esta semana'], ['MES', 'Este mes']].forEach(function (c) {
       var l = datos.tareas.filter(function (t) { return t.toca && t.cada === c[0]; }).sort(function (a, b) { return a.hecha - b.hecha; });   // primero lo que falta, sin cambiar el orden
       if (l.length) grupo(c[1], l.map(renglon));
     });
     var luego = datos.tareas.filter(function (t) { return t.activa && !t.toca; }).sort(function (a, b) { return a.proxima < b.proxima ? -1 : 1; }), fuera = datos.tareas.filter(function (t) { return !t.activa; });
-    if (luego.length) grupo('Más adelante', luego.map(renglonQuieto));
+    if (luego.length && !libre) grupo('Más adelante', luego.map(renglonQuieto));
     if (editando && fuera.length) grupo('Sacadas', fuera.map(renglonQuieto));
     if (!g.children.length) g.append(crear('p', 'No hay tareas en la lista. Agregá la primera.', 'vacio'));
     $('editar').textContent = editando ? 'Listo' : 'Cambiar o sacar tareas'; $('editar').setAttribute('aria-pressed', editando);
@@ -161,6 +163,7 @@
 
   // ---------- Agregar y cambiar ----------
   DIAS.forEach(function (d, i) {
+    if (d === 'DOMINGO') return;
     var l = crear('label', '', 'op'), c = crear('input'), n = LINDOS[i].slice(0, 2);
     c.type = 'checkbox'; c.value = d; c.setAttribute('aria-label', LINDOS[i]); l.append(c, n.charAt(0).toUpperCase() + n.slice(1)); $('fDias').append(l);
     $('fSemana').append(new Option(LINDOS[i], d));
@@ -182,6 +185,7 @@
     document.querySelector('#fCada input[value=' + (t ? t.cada : 'DIA') + ']').checked = true;
     document.querySelectorAll('#fDias input').forEach(function (c) { c.checked = !t || !t.dias.length || t.dias.indexOf(c.value) >= 0; });
     $('fSemana').value = t && t.cada === 'SEMANA' ? t.dia : hoyDia;
+    if (!$('fSemana').value) $('fSemana').value = 'LUNES';
     $('fMes').value = t && t.cada === 'MES' ? (Number(t.dia) > 28 ? 31 : t.dia) : Math.min(28, Number(E.hoy().slice(8)));
     $('fHora').value = t ? t.hora : ''; $('fAbre').value = t ? t.abre : '';
     $('fAviso').textContent = ''; $('fSacar').hidden = !t;
