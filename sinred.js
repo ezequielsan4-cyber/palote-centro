@@ -207,7 +207,8 @@
       return Promise.all([traer('lecturas', 'plan|' + turno + '|' + puesto), traer('lecturas', 'estado|' + id(ayer)), cola(), clave('tareas', 'getConfig', []).then(function (k) { return traer('lecturas', k); })]).then(function (x) {
         if (!x[0]) return null;
         var t = (x[3] && x[3].r.turnos[turno]) || {}, deAyer = x[1] && x[1].r && !x[1].enviado && hora + 24 < (t.limiteHs || 0);
-        var f = turno === 'Noche' && hora < 12 || deAyer ? ayer : hoy;
+        var f = turno === 'Noche' && hora < 12 || deAyer ? ayer : hoy, esp = x[3] && x[3].r.especiales;
+        t = Object.assign({}, t, esp && esp[f] && esp[f][turno]);   // días con otros horarios
         if (f === hoy && t.inicio != null && hora < t.inicio - 3) return { bloqueado: true, msg: 'El turno de la ' + turno.toLowerCase() + ' todavía no se puede empezar.' };
         return traer('lecturas', 'estado|' + id(f)).then(function (e) {
           var enviando = vivos(x[2], 'tareas').some(function (y) { return y.c === 'enviar|' + id(f); });

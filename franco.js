@@ -26,7 +26,7 @@
       var dia = H.sumar(hoy, n), x = H.leToca(quien, dia), desde = Date.parse(dia) + 3 * HORA, hasta = desde + 24 * HORA, vuelve = null, k, t, d;
       if (!x || !x.franco) continue;
       t = H.leToca(quien, H.sumar(dia, -1));
-      if (t && t.clave) desde = Math.max(desde, H.empieza(H.sumar(dia, -1), t.clave) + 9 * HORA);
+      if (t && t.clave) desde = Math.max(desde, H.termina(H.sumar(dia, -1), t.clave) + HORA);
       for (k = 1; k < 8 && !vuelve; k++) {
         d = H.sumar(dia, k); t = H.leToca(quien, d);
         if (t && t.clave) vuelve = { dia: d, clave: t.clave };
@@ -81,7 +81,7 @@
     cartel.querySelector('h2').textContent = quien + ', estás de franco';
     var v = cartel.querySelector('.vuelve'), abrir = cartel.querySelector('.link'), form = cartel.querySelector('form');
     if (f.vuelve) {
-      var T = H.TURNOS[f.vuelve.clave], b = document.createElement('b');
+      var T = H.turnoDe(f.vuelve.dia, f.vuelve.clave), b = document.createElement('b');
       b.textContent = T.emoji + ' ' + DIAS[H.semana(f.vuelve.dia)] + ' ' + f.vuelve.dia.slice(8) + '/' + f.vuelve.dia.slice(5, 7) + ', de ' + T.horas;
       v.append('Volvés a trabajar el', b, 'La app se abre sola una hora antes.');
     } else v.textContent = 'La app se abre sola cuando termine tu franco.';

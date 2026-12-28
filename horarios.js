@@ -8,6 +8,11 @@ window.Horarios = (function () {
     'TARDE': { nombre: 'Turno tarde', horas: '15 a 23', emoji: '🌇', clase: 'tarde', empieza: 15 },
     'NOCHE': { nombre: 'Turno noche', horas: '23 a 07', emoji: '🌙', clase: 'noche', empieza: 23 }
   };
+  // Días con otros horarios (los mismos que ESPECIALES en Código.gs de Tareas y ESPECIALES_ en Resumen.gs). dura = horas del turno.
+  var ESPECIALES = {
+    '2026-12-31': { nota: 'mañana 7 a 15, tarde 12 a 20, noche 14 a 20. Se cierra a las 20', 'TARDE': { horas: '12 a 20', empieza: 12, dura: 8 }, 'NOCHE': { horas: '14 a 20', empieza: 14, dura: 6 } },
+    '2027-01-01': { nota: 'se abre a las 12. Mañana 12 a 15, tarde 15 a 23, noche 23 a 7', 'MAÑANA': { horas: '12 a 15', empieza: 12, dura: 3 } }
+  };
   var planillas = null;
   try { planillas = JSON.parse(localStorage.getItem(GUARDADO)); } catch (e) {}
 
@@ -35,13 +40,24 @@ window.Horarios = (function () {
   function lindo(n) { return n.toLowerCase().replace(/(^|\s)\S/g, function (l) { return l.toUpperCase(); }); }
 
   // Turno que corre en ese momento. El de la noche es del día en que empezó: a las 2 del sábado trabaja la noche del viernes.
+  // Si hay varios a la vez (31/12) es el que empezó primero y los demás van en junto. Con el local cerrado, el que viene y cerrado: true.
+  // fin = próximo momento en que cambia algo: sale un turno o entra otro.
   function turnoEn(ms) {
-    var hora = new Date(ms - 3 * HORA).getUTCHours(), dia = diaDe(ms);
-    var clave = hora >= 7 && hora < 15 ? 'MAÑANA' : hora >= 15 && hora < 23 ? 'TARDE' : 'NOCHE';
-    if (hora < 7) dia = sumar(dia, -1);
-    var fin = Date.parse(dia) + (TURNOS[clave].empieza + 8 + 3) * HORA;
-    return { clave: clave, dia: dia, fin: fin };
+    var hoy = diaDe(ms), ahora = cerca(hoy).filter(function (t) { return t.desde <= ms && ms < t.hasta; }), sigue = proximo(ms);
+    if (!ahora.length) return { clave: sigue.clave, dia: sigue.dia, fin: sigue.desde, cerrado: true, junto: [] };
+    return { clave: ahora[0].clave, dia: ahora[0].dia, junto: ahora.slice(1), fin: ahora.reduce(function (f, t) { return Math.min(f, t.hasta); }, sigue.desde) };
   }
+  // El primer turno que empieza después de ese momento
+  function proximo(ms) { return cerca(diaDe(ms)).filter(function (t) { return t.desde > ms; })[0]; }
+  function cerca(hoy) {
+    var l = [];
+    [-1, 0, 1].forEach(function (n) { var d = sumar(hoy, n); Object.keys(TURNOS).forEach(function (c) { l.push({ clave: c, dia: d, desde: empieza(d, c), hasta: termina(d, c) }); }); });
+    return l.sort(function (a, b) { return a.desde - b.desde; });
+  }
+  // El turno con los horarios de ese día
+  function turnoDe(dia, clave) { return Object.assign({ dura: 8 }, TURNOS[clave], (ESPECIALES[dia] || {})[clave]); }
+  // Los días con otros horarios entre dos fechas: [{ dia, nota }]
+  function especiales(desde, hasta) { return Object.keys(ESPECIALES).filter(function (d) { return desde <= d && d <= hasta; }).map(function (d) { return { dia: d, nota: ESPECIALES[d].nota }; }); }
 
   function planillaDe(dia) {
     return (planillas || []).filter(function (p) { return p.desde <= dia && dia <= p.hasta; }).pop() || null;
@@ -76,7 +92,8 @@ window.Horarios = (function () {
     Object.keys(TURNOS).forEach(function (c) { gente(p, dia, c).forEach(function (g) { if (g.nombre === nombre && !r) r = { clave: c, puesto: g.puesto, cubre: g.cubre }; }); });
     return r || (francos(p, dia).indexOf(nombre) >= 0 ? { franco: true } : null);
   }
-  function empieza(dia, clave) { return Date.parse(dia) + (TURNOS[clave].empieza + 3) * HORA; }
+  function empieza(dia, clave) { return Date.parse(dia) + (turnoDe(dia, clave).empieza + 3) * HORA; }
+  function termina(dia, clave) { return empieza(dia, clave) + turnoDe(dia, clave).dura * HORA; }
   function nombres() {
     var l = [];
     (planillas || []).slice(-2).forEach(function (p) { p.filas.forEach(function (f) { var n = lindo(f[0] === 'REFUERZO' ? f[1] : titular(f)); if (n && l.indexOf(n) < 0) l.push(n); }); });
@@ -84,7 +101,7 @@ window.Horarios = (function () {
   }
 
   return {
-    leToca: leToca, empieza: empieza, nombres: nombres,
+    leToca: leToca, empieza: empieza, termina: termina, turnoDe: turnoDe, proximo: proximo, especiales: especiales, nombres: nombres,
     TURNOS: TURNOS, turnoEn: turnoEn, planillaDe: planillaDe, gente: gente, francos: francos, titular: titular, semana: semana, sumar: sumar, diaDe: diaDe, lindo: lindo,
     todas: function () { return planillas; },
     traer: function () { return pedir('verHorarios', []).then(quedarse); },
