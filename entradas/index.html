@@ -13,8 +13,10 @@
   .intro { margin: 0 0 12px; color: var(--suave); }
   .op1 { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; width: 100%; min-height: 68px; padding: 12px 14px; border: 0; background: none; color: #fff; text-align: left; }
   .op1 b { font-size: 18px; } .op1 small { grid-column: 1; font-size: 15px; color: var(--suave); } .op1 .cuantos { grid-row: 1 / 3; grid-column: 2; font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 20px; background: #fff; color: var(--cab); } .op1 .cuantos.nada { background: none; color: var(--suave); font-weight: 400; padding: 0; }
-  .persona { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; min-height: 60px; padding: 12px 14px; } .persona b { font-size: 18px; } .persona small { grid-column: 1 / -1; font-size: 15px; color: var(--suave); }
-  .como { padding: 4px 10px; border-radius: 20px; background: #ffc94d; color: #3b2600; font-size: 14px; font-weight: 700; } .como.si { background: #1fa855; color: #06240f; } .como.nada { background: #fff; color: #b3140f; }
+  .persona { display: grid; grid-template-columns: 46px 1fr auto; gap: 0 12px; align-items: center; min-height: 68px; margin: 0; padding: 10px 2px; border-bottom: 1px solid rgba(255,255,255,.16); } .persona:last-child { border: 0; }
+  .persona i { grid-row: 1 / 3; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #fff; color: var(--cab); font: 700 20px/1 Roboto, "Segoe UI", Arial, sans-serif; }
+  .persona b { align-self: end; font-size: 18px; line-height: 1.3; } .persona small { grid-column: 2; align-self: start; font-size: 15px; color: var(--suave); }
+  .como { grid-row: 1 / 3; grid-column: 3; font-size: 14px; } .persona.sin { opacity: .72; } .persona.sin b { align-self: center; grid-row: 1 / 3; }
   .op1:disabled { cursor: default; }
   .dia h3 { margin: 0 0 4px; font-size: 15px; color: #6b4a58; } .dia + .dia { padding-top: 12px; border-top: 1px solid #eadbe0; }
   .dia p { display: grid; grid-template-columns: 112px 1fr; gap: 8px; margin: 0; padding: 4px 0; } .dia span { font-variant-numeric: tabular-nums; }
@@ -30,10 +32,10 @@
     <p id="puertaAviso" class="aviso" role="status"></p>
   </form>
   <div id="app" hidden>
-    <div class="solapas"><button type="button" id="porOpcion" aria-pressed="true">Por opción</button><button type="button" id="porPersona" aria-pressed="false">Por empleado</button></div>
+    <div class="solapas"><button type="button" id="porPersona" aria-pressed="true">Última vez</button><button type="button" id="porOpcion" aria-pressed="false">Por opción</button></div>
     <p class="intro" id="intro"></p>
     <div id="lista"></div>
-    <p id="nota">Sale el nombre guardado en cada celular: si lo usa otra persona, figura a nombre del primero. Tus entradas no se cuentan. Se empezó a anotar el 28/12, así que cada uno aparece recién cuando vuelve a entrar.</p>
+    <p id="nota">Sale el nombre guardado en cada celular: si lo usa otra persona, figura a nombre del primero. Tus entradas no se cuentan. Se empezó a anotar el 28/12: “Sin datos aún” es de quien no volvió a entrar desde ese día.</p>
   </div>
 </main>
 <script src="/palote-centro/encargado.js"></script>
@@ -80,10 +82,13 @@
 
   // Los del equipo salen de la planilla de Horarios. "Juan" en el celular y "Juan P." en la planilla son la misma persona.
   function mismo(a, b) { a = E.sinTildes(a).split(' ')[0]; b = E.sinTildes(b).split(' ')[0]; return a === b || (Math.min(a.length, b.length) > 2 && (a.indexOf(b) === 0 || b.indexOf(a) === 0)); }
+  // Como la última vez de WhatsApp (pedido de Matias, 28-12)
   function persona(n, l, hoy) {
-    var x = crear('div', '', 'tarjeta persona'), app = l.filter(function (e) { return e[3]; })[0], u = l[0];
-    x.append(crear('b', n), crear('span', app ? '📱 App instalada' : u ? '🌐 Navegador' : 'Todavía no entró', 'como' + (app ? ' si' : u ? '' : ' nada')));
-    if (u) x.append(crear('small', 'Última vez: ' + cuando(u[0], hoy) + (app && !u[3] ? ', desde el navegador. En la app: ' + cuando(app[0], hoy) : '')));
+    var x = crear('div', '', 'persona' + (l.length ? '' : ' sin')), u = l[0];
+    x.append(crear('i', n.charAt(0)), crear('b', n));
+    if (u) x.append(crear('small', 'últ. vez ' + cuando(u[0], hoy)));
+    x.append(crear('span', !u ? 'Sin datos aún' : u[3] ? '📱 App' : '🌐 Navegador', 'como'));
+    x.firstChild.setAttribute('aria-hidden', 'true');
     return x;
   }
   function personas(d) {
@@ -94,18 +99,18 @@
       (por[igual] = por[igual] || []).push(e);
     });
     Object.keys(por).forEach(function (n) { if (todos.indexOf(n) < 0) todos.push(n); });
-    // Primero los que faltan: es lo que hay para hacer
-    todos.sort(function (a, b) { function v(n) { return !por[n] ? 0 : por[n].some(function (e) { return e[3]; }) ? 2 : 1; } return v(a) - v(b) || a.localeCompare(b); });
+    // Arriba quien entró último; al final, de quienes todavía no hay nada anotado
+    todos.sort(function (a, b) { function v(n) { return por[n] ? por[n][0][0] : 0; } return v(b) - v(a) || a.localeCompare(b); });
     tarjetas = todos.map(function (n) { return persona(n, por[n] || [], d.hoy); });
-    if (sin.length) tarjetas.push(persona('Celulares sin nombre', sin, d.hoy));
+    if (sin.length) tarjetas.push(persona('Sin nombre', sin, d.hoy));
     return tarjetas;
   }
 
-  var datos = null, porPersona = abierta === 'empleados';
+  var datos = null, porPersona = !abierta || abierta === 'empleados';
   function pintar() {
     document.getElementById('porOpcion').setAttribute('aria-pressed', !porPersona);
     document.getElementById('porPersona').setAttribute('aria-pressed', porPersona);
-    document.getElementById('intro').textContent = porPersona ? 'Quién usa la app instalada, quién entra por el navegador y quién todavía no entró.' : 'Tocá una opción para ver los últimos 14 días.';
+    document.getElementById('intro').textContent = porPersona ? 'La última vez de cada empleado y desde dónde entró.' : 'Tocá una opción para ver los últimos 14 días.';
     if (porPersona) lista.replaceChildren.apply(lista, personas(datos)); else mostrar(datos);
   }
   [['porOpcion', false], ['porPersona', true]].forEach(function (x) { document.getElementById(x[0]).addEventListener('click', function () { porPersona = x[1]; pintar(); }); });
