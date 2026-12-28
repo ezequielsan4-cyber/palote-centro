@@ -1,4 +1,7 @@
 [
+  { "v": 85,
+    "cambios": [],
+    "encargado": ["Mis tareas: el viernes 1 no te muestra nada. Lo que queda de ese día te sale el sábado 2", "Resumen del día: el 31 a la noche no marca como falta la producción"] },
   { "v": 84,
     "cambios": ["Cuándo cobro: cada uno ve su fecha de pago, la cuenta regresiva y qué día le pagaron este mes, y desde ese día marca Ya cobré o avisa con la captura del chat"],
     "encargado": ["Cobros, arriba en tu menú: ponés la fecha de cada empleado, marcás el día en que cobró y ves quién avisó, con la captura, y el listado de cuándo cobró cada uno. El día que cobra alguien te sale arriba en el menú y te llega un mail"] },
