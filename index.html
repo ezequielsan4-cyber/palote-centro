@@ -343,7 +343,7 @@
       aviso.setAttribute('aria-label', n + ' para pedir');
     }).catch(function () {});
   }
-  // Avisa cuántos precios subieron en las boletas que todavía no miró. Si hay fotos sin leer, pide la lectura: sigue aunque se cierre la app.
+  // Avisa cuántos precios subieron y todavía no marcó con OK. Si hay fotos sin leer, pide la lectura: sigue aunque se cierre la app.
   var RECEPCION = 'https://script.google.com/macros/s/AKfycbykNsgRUDYXt5M4Bw-X0j9CjLofR3PIsxN_coDiJec_tK4oBUV7SzKaqi2DMw0sWm_WqA/exec';
   // Avisa cuántas heladeras hay que mirar: temperatura fuera de lo normal, foto que falta o foto que no se pudo leer. Primero lee las fotos nuevas.
   function heladeras(yaLeidas) {
@@ -351,7 +351,7 @@
     if (!leer('pinVenc')) return;
     if (!window.paloteRed) { window.addEventListener('load', function () { if (window.paloteRed && pinGuardado()) heladeras(); }); return; }
     window.paloteRed.pedir('vencimientos', VENCIMIENTOS, 'verTemperaturas', [leer('pinVenc')]).then(function (d) {
-      var mal = d.heladeras.filter(function (h) { return h.ultima && h.ultima.mal; }).length, n = d.heladeras.filter(function (h) { return h.ultima && h.ultima.mal || h.falta.length || h.sinLeer; }).length;
+      var mal = d.heladeras.filter(function (h) { return h.sinVer.some(function (v) { return v.que === 'MAL'; }); }).length, n = d.heladeras.filter(function (h) { return h.sinVer.length; }).length;   // sigue hasta que toca OK en la pantalla
       aviso.hidden = !n; aviso.textContent = n; aviso.classList.toggle('grave', !!mal);   // rojo si alguna está fuera de temperatura
       aviso.setAttribute('aria-label', n + (n === 1 ? ' heladera para mirar' : ' heladeras para mirar') + (mal ? ', fuera de temperatura' : ''));
       if (!yaLeidas && navigator.onLine !== false) return fetch(RECEPCION, { method: 'POST', credentials: 'omit', body: JSON.stringify({ f: 'leerTemperaturas', a: [] }) }).then(function (r) { return r.json(); }).then(function (r) { if (r.ok && r.r.leidas) heladeras(true); });
@@ -362,8 +362,7 @@
     if (!leer('pinVenc')) return;
     if (!window.paloteRed) { window.addEventListener('load', function () { if (window.paloteRed && pinGuardado()) precios(); }); return; }
     window.paloteRed.pedir('vencimientos', VENCIMIENTOS, 'verPrecios', [leer('pinVenc')]).then(function (d) {
-      var visto = leer('precios_visto'), hasta = d.boletas.map(function (b) { return b.id; }).indexOf(visto);
-      var n = (hasta < 0 ? d.boletas : d.boletas.slice(0, hasta)).reduce(function (s, b) { return s + b.items.filter(function (i) { return i.que === 'SUBIO'; }).length; }, 0);
+      var n = d.boletas.reduce(function (s, b) { return s + b.sinVer.length; }, 0);
       aviso.textContent = '↑' + n; aviso.hidden = !n;
       aviso.setAttribute('aria-label', n + (n === 1 ? ' precio subió' : ' precios subieron'));
       if (d.pendientes && !yaLeidas && navigator.onLine !== false) return fetch(RECEPCION, { method: 'POST', credentials: 'omit', body: JSON.stringify({ f: 'appPrecios', a: [''] }) }).then(function () { precios(true); });
