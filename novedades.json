@@ -1,9 +1,12 @@
 [
+  { "v": 77,
+    "cambios": ["Tareas: la foto de la heladera de jugos llena la saca el cajero, y la de la verdulería el fiambrero. Las dos arrancan el martes 29 a las 7"],
+    "encargado": [] },
   { "v": 76,
     "cambios": [],
     "encargado": ["Cierre de caja: ahora solo lo podés abrir y mandar vos. El link viejo y la app vieja de cierres ya no mandan nada"] },
   { "v": 75,
-    "cambios": ["Tareas, fiambreros: desde el martes 29 a las 7, en cada turno hay que sacar una foto de la verdulería y otra de la heladera de jugos. La app ayuda a marcar qué falta"],
+    "cambios": ["Tareas: desde el martes 29 a las 7, en cada turno el fiambrero saca una foto de la verdulería y el cajero una de la heladera de jugos. La app ayuda a marcar qué falta"],
     "encargado": ["Avisos: arriba de todo está Verdulería y jugos, con lo que falta para el próximo pedido según la última foto. Se puede copiar y marcar como pedido"] },
   { "v": 74,
     "cambios": ["Tareas: desde el martes 29 a las 7:00, el cajero saca las fotos de temperatura de las heladeras tres veces por turno: en la primera hora, a mitad del turno y en la última hora. Si marca fuera de lo normal, hay que avisar para seguir"],
