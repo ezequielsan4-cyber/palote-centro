@@ -1,4 +1,7 @@
 [
+  { "v": 79,
+    "cambios": [],
+    "encargado": ["Mis tareas: los domingos ya no te muestra nada. Los pagos y los cierres que quedan de ese día te salen el lunes"] },
   { "v": 78,
     "cambios": ["Tareas: desde el martes 29 a las 7, el cajero suma el estante de condimentos (mañana) y la línea galletas (tarde). El fiambrero deja la cocina con el piso impecable en cada turno, limpia la oficina del encargado de 18 a 19 los miércoles y domingos, y cambia los cartones de la mesa de trabajo las noches de miércoles y viernes. Todo con fotos de Antes, Durante y Después"],
     "encargado": [] },
