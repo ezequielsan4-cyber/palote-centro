@@ -1,4 +1,7 @@
 [
+  { "v": 90,
+    "cambios": [],
+    "encargado": ["Cierre de caja: el EFECTIVO REAL ahora se carga en la app, apenas mandás el cierre. Para corregirlo después, tocá el cierre en la lista"] },
   { "v": 89,
     "cambios": [],
     "encargado": ["Heladeras y Precios: el aviso del menú sigue hasta que tocás OK 🆗. Vale para esa vez: si vuelve a pasar, te avisa de nuevo"] },
