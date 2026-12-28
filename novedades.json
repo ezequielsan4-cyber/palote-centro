@@ -1,4 +1,7 @@
 [
+  { "v": 95,
+    "cambios": [],
+    "encargado": ["Pedido ideal: en Compras, el botón Ideal te arma el pedido de cada proveedor con lo que se vende por día, el stock y lo que llegó. Ponés cada cuántos días viene y si querés 20% de más"] },
   { "v": 94,
     "cambios": ["Recepción: en las boletas de varias hojas, como las de Salta Refrescos, toma solo el total final de cada factura"],
     "encargado": [] },
