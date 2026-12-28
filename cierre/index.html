@@ -30,6 +30,12 @@
   #enviar:disabled { opacity: .4; }
   #estado { min-height: 24px; margin: 12px 0 0; text-align: center; }
   #estado.ok { color: #b9f3c0; } #estado.mal { color: #ffc2c2; }
+  #efectivos .falta { margin-bottom: 10px; padding: 14px; border-radius: 16px; background: #fff; color: #2b0616; } #efectivos .falta > b { display: block; margin-bottom: 8px; font-size: 17px; }
+  .efectivo { display: grid; gap: 8px; } .efectivo label { display: grid; gap: 4px; font-weight: 600; } .efectivo p { margin: 0; } .efectivo p:empty { display: none; }
+  .efectivo input { width: 100%; min-height: 52px; padding: 8px 12px; border: 1px solid #a98795; border-radius: 12px; background: #fff; color: #2b0616; font: 700 20px Roboto, "Segoe UI", Arial, sans-serif; }
+  .efectivo button { width: 100%; min-height: 50px; border: 0; border-radius: 12px; background: #6d1a2b; color: #fff; font: 700 17px Roboto, "Segoe UI", Arial, sans-serif; } .efectivo button:disabled { opacity: .5; }
+  .efectivo .nota { font-size: 14px; color: #6b4a58; } .efectivo .dif { font-weight: 700; color: #11653a; } .efectivo .dif.pasa { color: #b3140f; }
+  .guardado { margin: 10px 0; padding: 12px; border-radius: 12px; background: #d9f5df; color: #0c3d1f; font-weight: 600; }
   #cajeros { display: block; margin-top: 16px; padding: 14px; border: 2px solid #fff; border-radius: 16px; color: #fff; font-weight: 700; text-align: center; text-decoration: none; }
   h2 { margin: 26px 0 10px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.3); font-size: 18px; }
   .cierre { display: grid; grid-template-columns: 30px 1fr 12px; column-gap: 8px; align-items: center; width: 100%; margin: 0 0 6px; padding: 7px 10px; border: 0; border-radius: 10px; background: #561423; color: #fff; font: inherit; text-align: left; }
@@ -58,6 +64,7 @@
   <label class="foto" id="posnet"><i class="mp" role="img" aria-label="Mercado Pago"></i><span><b>Cierre de posnet</b><small>Tocá para sacar la foto</small></span><img alt="" hidden><input type="file" accept="image/*" capture="environment"></label>
   <button id="enviar" type="button" disabled>Enviar cierre</button>
   <p id="estado" role="status"></p>
+  <div id="efectivos"></div>
   <a id="cajeros" href="/palote-centro/cajeros/">💵 Diferencias de cada cajero</a>
   <h2>Cierres enviados</h2>
   <div id="lista"><div class="vacio">Cargando...</div></div>
@@ -66,9 +73,12 @@
   <h3 id="verTitulo"></h3>
   <form id="verPin" hidden><label>PIN de encargado<input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></label><button>Ver las fotos</button></form>
   <p id="verAviso" role="status"></p>
+  <div id="verEfectivo"></div>
   <div id="verFotos"></div>
   <button id="verCerrar" type="button">Cerrar</button>
 </dialog>
+<script src="/palote-centro/encargado.js"></script>
+<script src="/palote-centro/efectivo-real.js"></script>
 <script>
 (function () {
   // App "Administración Palote" (proyecto FOTO TICKET): lee los tickets y completa INGRESOS - PDV CENTRO
@@ -174,7 +184,7 @@
       trabar(false);
       poner('caja', null); poner('posnet', null);
       decir('✅ Cierre cargado: ' + r.turno + (r.cajero ? ' — ' + r.cajero : '') + ' (' + dia(r.fecha) + ')', 'ok');
-      cargar();
+      cargar(true);
     }).catch(function (e) {
       trabar(false);
       decir('❌ ' + e.message, 'mal');
@@ -205,7 +215,8 @@
   }
 
   // Los últimos 3 siempre a la vista; los anteriores, en una carpeta por mes
-  function cargar() {
+  function cargar(ir) {
+    window.EfectivoReal.cargar(pedir, ir);
     pedir('listarCierres', []).then(function (items) {
       var meses = {}, orden = [];
       lista.replaceChildren.apply(lista, items.length ? items.slice(0, 3).map(tarjeta) : [linea('div', 'Todavía no hay cierres enviados.', 'vacio')]);
@@ -229,6 +240,7 @@
     abierto = i;
     document.getElementById('verTitulo').textContent = fechaLarga(i.fecha) + ' · ' + i.turno + (i.cajero ? ' · ' + i.cajero : '');
     galeria.textContent = ''; aviso.textContent = ''; campo.value = '';
+    window.EfectivoReal.abrir(document.getElementById('verEfectivo'), i.fecha.slice(0, 10), i.turno);
     ver.showModal();
     var pin = pinGuardado();
     formPin.hidden = !!pin;
@@ -256,7 +268,7 @@
   }
   formPin.addEventListener('submit', function (e) { e.preventDefault(); traerFotos(campo.value.trim()); campo.value = ''; });
   document.getElementById('verCerrar').addEventListener('click', function () { ver.close(); });
-  ver.addEventListener('close', function () { abierto = null; galeria.textContent = ''; });
+  ver.addEventListener('close', function () { abierto = null; galeria.textContent = ''; document.getElementById('verEfectivo').textContent = ''; });
 
   cargar();
 })();
