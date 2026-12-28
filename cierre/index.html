@@ -41,11 +41,14 @@
   #ver label { display: grid; gap: 4px; font-weight: 600; } #ver input, #ver button { width: 100%; min-height: 48px; margin-top: 8px; border-radius: 12px; font: inherit; }
   #ver input { padding: 8px 12px; border: 1px solid #a98795; } #ver button { border: 0; background: #6d1a2b; color: #fff; font-weight: 700; } #verAviso { margin: 8px 0 0; } #verAviso:empty { display: none; }
   .manana { background: #ffe08a; color: #3d2a00; } .tarde { background: #ff9d66; color: #3a1200; } .noche { background: #26357a; } .vacio { font-size: 14px; color: #f3d9de; }
+  #solo { padding-top: 12vh; text-align: center; } #solo i { font: 64px/1 Roboto, Arial, sans-serif; } #solo a { display: block; margin-top: 22px; padding: 16px; border-radius: 16px; background: #fff; color: #6d1a2b; font-size: 19px; font-weight: 700; text-decoration: none; }
+  .cerrada main > :not(#solo), body:not(.cerrada) #solo { display: none; }
   [hidden] { display: none !important; }
 </style>
 </head>
-<body>
+<body class="cerrada">
 <main>
+  <section id="solo"><i aria-hidden="true">🔒</i><h1>Solo para el encargado</h1><p class="sub">El cierre de caja y de posnet los manda el encargado desde su menú.</p><a href="/palote-centro/">Volver al menú</a></section>
   <img class="logoAnimado" src="/palote-centro/logo.png" alt="Palote Minimarket" width="190" height="190">
   <h1>Administración Palote</h1>
   <p class="sub">Sacá las dos fotos y tocá Enviar</p>
@@ -71,6 +74,16 @@
   // Lista completa y fotos guardadas: las da el puente de Vencimientos, que controla el PIN de encargado
   var URL_CIERRES = 'https://script.google.com/macros/s/AKfycbyvsWO52OXnhhgAKl9dRHUgiiPRYHQ9U2uEckssgEblSapCAhSx1cUePQkAiH30Op8kTQ/exec';
   var fotos = {}, paraMandar = null, boton = document.getElementById('enviar'), mandar = document.getElementById('mandar'), estado = document.getElementById('estado'), lista = document.getElementById('lista');
+
+  // Lo manda solo Matias (pedido del 28-12): sin el PIN de encargado en este celular no se ve nada, y la planilla también lo controla al enviar
+  function pinGuardado(v) { try { if (v === undefined) return localStorage.getItem('pinVenc'); if (v) localStorage.setItem('pinVenc', v); else localStorage.removeItem('pinVenc'); } catch (e) { return null; } }   // el mismo del panel de Vencimientos
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/palote-centro/sw.js');
+  if (!pinGuardado()) return;
+  document.body.classList.remove('cerrada');
+  fetch(URL_APP, { method: 'POST', credentials: 'omit', body: JSON.stringify({ accion: 'probar', pin: pinGuardado() }) }).then(function (r) { return r.json(); }).then(function (r) {
+    if (r.ok || !/PIN/.test(r.error)) return;
+    pinGuardado(''); document.body.classList.add('cerrada');
+  }).catch(function () {});   // sin internet se puede sacar la foto igual: al enviarla se controla
 
   function decir(texto, clase) { estado.className = clase || ''; estado.textContent = texto; }
 
@@ -139,7 +152,7 @@
   // Sin internet quedan guardadas y se envían solas al volver
   boton.addEventListener('click', function () {
     boton.disabled = true;
-    window.paloteRed.cierre(URL_APP, { accion: 'enviar', f: 'enviar', caja: fotos.caja.split(',')[1], posnet: fotos.posnet.split(',')[1] }).then(function (r) {
+    window.paloteRed.cierre(URL_APP, { accion: 'enviar', f: 'enviar', pin: pinGuardado(), caja: fotos.caja.split(',')[1], posnet: fotos.posnet.split(',')[1] }).then(function (r) {
       if (!r.encolado) return enviar();
       poner('caja', null); poner('posnet', null);
       decir('📴 Sin internet: el cierre quedó guardado en este celular y se envía solo cuando vuelva la conexión.', 'ok');
@@ -151,7 +164,7 @@
     function trabar(si) { boton.disabled = si; document.body.classList.toggle('quieto', si); entradas.forEach(function (i) { i.disabled = si; }); }
     trabar(true);
     decir('⏳ Leyendo los tickets... puede tardar un minuto. No cierres la app.');
-    fetch(URL_APP, { method: 'POST', credentials: 'omit', body: JSON.stringify({ accion: 'enviar', f: 'enviar', caja: fotos.caja.split(',')[1], posnet: fotos.posnet.split(',')[1] }) })
+    fetch(URL_APP, { method: 'POST', credentials: 'omit', body: JSON.stringify({ accion: 'enviar', f: 'enviar', pin: pinGuardado(), caja: fotos.caja.split(',')[1], posnet: fotos.posnet.split(',')[1] }) })
       .then(function (r) { return r.json(); })
       .catch(function () { throw new Error('No hubo respuesta. Antes de mandarlo de nuevo, fijate si aparece en Cierres enviados.'); })
     .then(function (r) {
@@ -210,7 +223,6 @@
 
   // ---- Abrir un cierre: las fotos muestran importes, así que la planilla pide el PIN de encargado ----
   var ver = document.getElementById('ver'), formPin = document.getElementById('verPin'), campo = document.getElementById('pin'), aviso = document.getElementById('verAviso'), galeria = document.getElementById('verFotos'), abierto = null;
-  function pinGuardado(v) { try { if (v === undefined) return localStorage.getItem('pinVenc'); if (v) localStorage.setItem('pinVenc', v); else localStorage.removeItem('pinVenc'); } catch (e) { return null; } }   // el mismo del panel de Vencimientos
   function abrir(i) {
     abierto = i;
     document.getElementById('verTitulo').textContent = fechaLarga(i.fecha) + ' · ' + i.turno + (i.cajero ? ' · ' + i.cajero : '');
@@ -245,7 +257,6 @@
   ver.addEventListener('close', function () { abierto = null; galeria.textContent = ''; });
 
   cargar();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/palote-centro/sw.js');
 })();
 </script>
 </body>
