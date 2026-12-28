@@ -1,4 +1,7 @@
 [
+  { "v": 94,
+    "cambios": ["Recepción: en las boletas de varias hojas, como las de Salta Refrescos, toma solo el total final de cada factura"],
+    "encargado": [] },
   { "v": 93,
     "cambios": [],
     "encargado": ["Resumen: te avisa cuando un vencimiento no coincide con el stock, o cuando algo se retiró y falta descontarlo en la merma. Tocás el aviso y decidís vos: nada se saca solo"] },
