@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Avisos del equipo</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  .av { display: grid; gap: 10px; margin-bottom: 10px; padding: 14px; border-radius: 16px; background: #fff; color: #2b0616; } .av.urg { box-shadow: inset 6px 0 0 #d62828; padding-left: 20px; }
+  .av b { display: block; font-size: 18px; line-height: 1.3; overflow-wrap: anywhere; } .av small { display: block; margin-top: 2px; font-size: 14px; color: #6b4a58; } .av small.rojo { color: #b3140f; font-weight: 700; } .av .falla { color: #b3140f; font-weight: 700; }
+  .bot { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; } .bot button { min-height: 46px; padding: 4px; border: 1.5px solid #a98795; border-radius: 12px; background: #fff; color: #2b0616; font-weight: 600; font-size: 15px; line-height: 1.2; } .bot button[aria-pressed=true] { border-color: var(--cab); background: var(--cab); color: #fff; } .bot button:disabled { opacity: .55; }
+  .contestar { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--cab); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+  .resp { display: grid; grid-template-columns: 1fr auto; gap: 8px; } .resp input { min-width: 0; min-height: 48px; padding: 8px 12px; border: 1px solid #a98795; border-radius: 12px; font-size: 16px; color: #2b0616; }
+  .solapas span { display: inline-block; min-width: 22px; margin-left: 6px; padding: 0 6px; border-radius: 11px; background: #ffc94d; color: #3b2600; font-size: 13px; line-height: 22px; }
+  #wa { margin-top: 24px; padding: 4px 14px; border-radius: 14px; background: var(--oscuro); } #wa summary { min-height: 48px; line-height: 48px; font-weight: 700; cursor: pointer; } #wa form { display: grid; gap: 10px; padding-bottom: 14px; } #wa p { margin: 0; } #wa input { width: 100%; min-height: 50px; margin-top: 6px; padding: 8px 12px; border: 0; border-radius: 12px; font-size: 17px; color: #2b0616; background: #fff; } #wa button { min-height: 50px; border: 0; border-radius: 12px; background: #fff; color: var(--cab); font-weight: 700; }
+  #hora { margin: 16px 0 0; text-align: center; font-size: 14px; color: var(--suave); }
+  #premio { margin: 0 0 12px; color: var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Avisos del equipo</h1>
+  <form id="puerta" class="hoja" autocomplete="off">
+    <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
+    <button class="principal">Entrar</button>
+    <p id="puertaAviso" class="aviso" role="status"></p>
+  </form>
+  <div id="app" hidden>
+    <p id="estado" role="status"></p>
+    <div class="solapas" role="group" aria-label="Qué ver"><button id="sFalta" type="button"></button><button id="sIdea" type="button"></button></div>
+    <p id="premio"></p>
+    <div id="lista"></div>
+    <details id="wa"><summary>WhatsApp para lo urgente</summary><form autocomplete="off">
+      <p>Al avisar algo urgente, el equipo puede mandarte el mensaje ya escrito. Con tu número cargado se abre directo tu chat; sin número, lo buscan en sus contactos.</p>
+      <label>Tu número, sin 0 ni 15<input type="tel" inputmode="numeric" maxlength="20"></label><button>Guardar</button><p role="status"></p>
+    </form></details>
+    <p id="hora"></p>
+  </div>
+</main>
+<script src="/palote-centro/encargado.js"></script>
+<script>
+(function () {
+  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); }, datos = null, modo = 'FALTA', abierto = '', fallas = {}, ocupado = 0;
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  function mes(m) { return MESES[Number(m.slice(5)) - 1]; }
+  function cuando(a) { return (a.fecha === datos.hoy ? 'hoy' : a.fecha === E.mover(datos.hoy, -1) ? 'ayer' : 'el ' + E.corto(a.fecha).slice(0, 5)) + ' a las ' + a.hora; }
+
+  // Se manda y la planilla devuelve todo de nuevo. Mientras tanto no se puede tocar otro.
+  function mandar(a, funcion, pars) {
+    if (ocupado) return;
+    ocupado = 1; delete fallas[a.id];
+    document.querySelectorAll('#lista button').forEach(function (b) { b.disabled = true; }); $('estado').textContent = 'Guardando...';
+    E.pedir(funcion, [a.id].concat(pars)).then(function (d) { datos = d; abierto = ''; }, function (e) { fallas[a.id] = 'No se guardó: ' + e.message; }).then(function () { ocupado = 0; $('estado').textContent = ''; mostrar(); });
+  }
+  function opcion(texto, puesta, hacer) { var b = crear('button', texto); b.type = 'button'; b.setAttribute('aria-pressed', puesta); b.addEventListener('click', hacer); return b; }
+
+  function aviso(a) {
+    var urge = a.urgente && a.estado !== 'RESUELTO', x = crear('div', '', 'av' + (urge ? ' urg' : '')), t = crear('div'), b = crear('div', '', 'bot'), r, i, g;
+    t.append(crear('b', a.texto + (a.cantidad ? ' x ' + a.cantidad : '')), crear('small', (urge ? 'Urgente. ' : '') + a.quien + ', ' + cuando(a), urge ? 'rojo' : ''));
+    if (a.respuesta) t.append(crear('small', 'Le contestaste: ' + a.respuesta));
+    x.append(t, b);
+    (a.tipo === 'IDEA' ? [['APROBADA', a.puntos ? 'Aprobada, ' + a.puntos + ' puntos' : 'Aprobar'], ['NO', 'No va']] : [['VISTO', 'Visto'], ['PEDIDO', 'Pedido'], ['RESUELTO', 'Resuelto']]).forEach(function (o) {
+      b.append(opcion(o[1], a.estado === o[0], function () { mandar(a, 'responderAviso', [a.estado === o[0] ? 'NUEVO' : o[0], abierto === a.id ? x.querySelector('.resp input').value.trim() : null]); }));   // tocar la puesta la saca
+    });
+    if (a.estado === 'APROBADA') { g = crear('div', '', 'bot'); g.append(opcion(a.premio ? '🏆 La mejor idea de ' + mes(a.premio) : 'Elegir como la mejor de ' + mes(a.mes), !!a.premio, function () { mandar(a, 'premiarIdea', [!a.premio]); })); x.append(g); }
+    if (abierto === a.id) {
+      r = crear('form', '', 'resp'); i = crear('input'); i.maxLength = 200; i.value = a.respuesta; i.setAttribute('aria-label', 'Respuesta para ' + a.quien); i.placeholder = 'Respuesta para ' + a.quien;
+      r.append(i, crear('button', 'Guardar', 'claro'));
+      r.addEventListener('submit', function (e) { e.preventDefault(); mandar(a, 'responderAviso', [a.estado, i.value.trim()]); });
+      x.append(r); setTimeout(function () { i.focus(); });
+    } else { r = crear('button', a.respuesta ? 'Cambiar la respuesta' : 'Contestarle', 'contestar'); r.type = 'button'; r.addEventListener('click', function () { abierto = a.id; mostrar(); }); x.append(r); }
+    if (fallas[a.id]) x.append(crear('small', fallas[a.id], 'falla'));
+    return x;
+  }
+
+  function mostrar() {
+    var l = $('lista'), todos = modo === 'FALTA' ? datos.faltan : datos.ideas, fin = modo === 'FALTA' ? 'RESUELTO' : 'NO', cerrados;
+    [['sFalta', 'FALTA', 'Qué falta', datos.faltan], ['sIdea', 'IDEA', 'Ideas', datos.ideas]].forEach(function (s) {
+      var n = s[3].filter(function (a) { return a.estado === 'NUEVO'; }).length, b = $(s[0]);
+      b.textContent = s[2]; b.setAttribute('aria-pressed', modo === s[1]); if (n) { var g = crear('span', String(n)); g.setAttribute('aria-label', n + ' sin ver'); b.append(g); }
+    });
+    $('premio').hidden = modo !== 'IDEA';
+    $('premio').textContent = 'Cada idea aprobada suma ' + datos.puntos + ' puntos. La mejor del mes se lleva ' + E.plata(datos.premio) + ': la elegís vos. El equipo ve el premio desde el 1 de enero.';
+    l.textContent = '';
+    grupo('', todos.filter(function (a) { return a.estado !== fin; }).sort(function (a, b) { return (b.estado === 'NUEVO') - (a.estado === 'NUEVO') || b.urgente - a.urgente; }));
+    if (!l.children.length) l.append(crear('p', modo === 'FALTA' ? 'No hay nada pendiente. Lo que avise el equipo aparece acá.' : 'Todavía no hay ideas. Las que mande el equipo aparecen acá.', 'vacio'));
+    cerrados = todos.filter(function (a) { return a.estado === fin; });
+    if (cerrados.length) grupo(modo === 'FALTA' ? 'Resueltos en el último mes' : 'Las que no van', cerrados);
+    $('hora').textContent = 'Actualizado a las ' + datos.hora;
+    function grupo(titulo, hijos) { var d = l; if (titulo) { d = crear('details', '', 'grupo'); var s = crear('summary'); s.append(crear('span', titulo), crear('span', String(hijos.length))); d.append(s); d.open = hijos.some(function (a) { return a.id === abierto || fallas[a.id]; }); l.append(d); } hijos.forEach(function (a) { d.append(aviso(a)); }); }
+  }
+  function cargar() { return E.pedir('verAvisos', []).then(function (d) { if (ocupado) return; datos = d; $('estado').textContent = ''; if (!$('wa').open) $('wa').querySelector('input').value = d.whatsapp.replace(/^549/, ''); mostrar(); }); }
+
+  $('sFalta').addEventListener('click', function () { modo = 'FALTA'; abierto = ''; mostrar(); });
+  $('sIdea').addEventListener('click', function () { modo = 'IDEA'; abierto = ''; mostrar(); });
+  $('wa').querySelector('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var b = e.target.querySelector('button'), dice = e.target.querySelector('[role=status]');
+    b.disabled = true; dice.textContent = 'Guardando...';
+    E.pedir('ponerWhatsapp', [e.target.querySelector('input').value]).then(function (r) { datos.whatsapp = r.whatsapp; dice.textContent = r.whatsapp ? '✅ Guardado' : '✅ Sin número'; }, function (x) { dice.textContent = '❌ ' + x.message; }).then(function () { b.disabled = false; });
+  });
+  var ultima = Date.now();
+  document.addEventListener('visibilitychange', function () { if (document.hidden || !datos || abierto || $('app').hidden || Date.now() - ultima < 15000) return; ultima = Date.now(); cargar().catch(function () {}); });
+  E.empezar(cargar);
+})();
+</script>
+</body>
+</html>
