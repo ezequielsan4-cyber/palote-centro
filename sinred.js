@@ -94,6 +94,8 @@
     'vencimientos.guardarVencimiento': { que: 'Vencimiento', r: function () { return {}; },
       fin: function (r, a) { return !r || !r.duplicado || r.quien === a[0].empleado ? '' : a[0].producto + ' con esa fecha ya lo había cargado ' + (r.quien || 'otra persona') + '.'; } },
     'vencimientos.enviarAvisos': { que: 'Aviso para Mati', r: function () { return { guardado: true, espera: true }; }, fin: nada },
+    'vencimientos.avisarCobro': { que: 'Aviso de cobro', c: function (a) { return 'cobro|' + a.slice(0, 3).join('|'); }, r: function () { return { espera: true }; }, fin: nada },
+    'vencimientos.yaCobre': { que: 'Ya cobré', c: function (a) { return 'yacobre|' + a.slice(0, 2).join('|'); }, r: function () { return { espera: true }; }, fin: nada },
     'produccion.appGuardarFoto': { que: 'Producción: foto de la balanza', foto: true },
     'produccion.appAvance': { que: '', c: function (a) { return 'avance|' + a[0].nombre + '|' + a[0].fecha; }, r: function () { return true; }, fin: nada, mal: nada },
     'produccion.appGuardar': { que: 'Producción del turno', c: function (a) { return 'guardar|' + a[0].nombre + '|' + a[0].fecha; }, quita: function (a) { return ['avance|' + a[0].nombre + '|' + a[0].fecha]; },
@@ -186,7 +188,7 @@
   }
 
   // ---------- Lo que se lee ----------
-  var GUARDABLE = /^(get|mis|miInforme|ver|listar|logos|planillaHoy|archivo|panel(Login|Informes|Detalle)|app(Inicio|Estado|Productos|Logos|Panel|Resumen))/;
+  var GUARDABLE = /^(get|mis|miInforme|miCobro|ver|listar|logos|planillaHoy|archivo|panel(Login|Informes|Detalle)|app(Inicio|Estado|Productos|Logos|Panel|Resumen))/;
   var DEL_ENCARGADO = /^(ver(?!ificarPin)|listar|planillaHoy|archivo|panel|app(Panel|Resumen))/;
 
   function guardarLectura(app, f, a, r) {

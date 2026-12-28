@@ -12,11 +12,13 @@ main.enc { --u: clamp(.76px, var(--alto) / 822, 1.14px); padding-left: 12px; pad
 .enc #reloj { grid-column: 3; grid-row: 1; font-size: calc(19 * var(--u)); }
 .enc:has(#actualizar:not([hidden]) span:empty) header { padding-right: 46px; }
 
-/* Arriba de los grupos: Mis tareas, con lo que queda para hoy, y Avisos, lo que mandó el equipo */
-#franjas { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-#franjas a { position: relative; display: flex; align-items: center; gap: 9px; min-height: calc(46 * var(--u)); padding: 0 14px 0 10px; border-radius: 16px; background: #fff; color: #2b0616; text-decoration: none; transition: transform .16s; }
+/* Arriba de los grupos: Mis tareas, con lo que queda para hoy; Avisos, lo que mandó el equipo; y Cobros, las fechas de pago */
+#cobraHoy { display: flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 14px; background: #ffcf4a; color: #3b2600; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; overflow: hidden; } #cobraHoy:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+main.enc:has(#cobraHoy:not([hidden])) { --alto: calc(100dvh - 46px); } main.enc:has(#cobraHoy:not([hidden])):has(#actualizar span:not(:empty)) { --alto: calc(100dvh - 100px); }
+#franjas { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; }
+#franjas a { position: relative; display: flex; align-items: center; gap: 6px; min-height: calc(46 * var(--u)); padding: 0 9px 0 7px; border-radius: 16px; background: #fff; color: #2b0616; text-decoration: none; transition: transform .16s; }
 #franjas a:active { transform: scale(.97); } #franjas a:focus-visible { outline: 3px solid #ffd1e1; outline-offset: 2px; }
-#franjas svg { flex: none; width: calc(30 * var(--u)); height: calc(30 * var(--u)); } #franjas b { display: block; font-size: calc(16 * var(--u)); line-height: 1.15; }
+#franjas svg { flex: none; width: calc(27 * var(--u)); height: calc(27 * var(--u)); } #franjas b { display: block; font-size: min(calc(15.5 * var(--u)), 4vw); line-height: 1.15; white-space: nowrap; }
 .quedan { display: block; font-size: max(12px, calc(13 * var(--u))); font-weight: 600; line-height: 1.2; color: #11653a; } .quedan.faltan { color: #a5164a; }
 #franjas .globo { top: -7px; right: -3px; }
 

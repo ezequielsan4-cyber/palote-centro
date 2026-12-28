@@ -184,6 +184,6 @@
     return function () { return f; };
   }
 
-  window.Encargado = { pedir: pedir, pedirProduccion: pedirProduccion, sinPin: sinPin, bajarPdf: bajarPdf, mover: mover, crear: crear, hoy: hoy, corto: corto, largo: largo, plata: plata, numero: numero, campoPlata: campoPlata, sinTildes: sinTildes, identificador: identificador, buscador: buscador, fotoMonto: fotoMonto, logo: logo, empezar: empezar, dias: dias };
+  window.Encargado = { pedir: pedir, pedirProduccion: pedirProduccion, sinPin: sinPin, bajarPdf: bajarPdf, mover: mover, crear: crear, hoy: hoy, corto: corto, largo: largo, plata: plata, numero: numero, campoPlata: campoPlata, sinTildes: sinTildes, identificador: identificador, buscador: buscador, achicar: achicar, fotoMonto: fotoMonto, logo: logo, empezar: empezar, dias: dias };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/palote-centro/sw.js');
 })();

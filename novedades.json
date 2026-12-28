@@ -1,4 +1,7 @@
 [
+  { "v": 84,
+    "cambios": ["Cuándo cobro: cada uno ve su fecha de pago, la cuenta regresiva y qué día le pagaron este mes, y desde ese día marca Ya cobré o avisa con la captura del chat"],
+    "encargado": ["Cobros, arriba en tu menú: ponés la fecha de cada empleado, marcás el día en que cobró y ves quién avisó, con la captura, y el listado de cuándo cobró cada uno. El día que cobra alguien te sale arriba en el menú y te llega un mail"] },
   { "v": 83,
     "cambios": [],
     "encargado": ["Conteo de stock: Repartir solo ya no les pone proveedor a los turnos que dejaste sin conteo"] },

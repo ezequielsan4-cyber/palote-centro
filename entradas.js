@@ -3,7 +3,7 @@
 // Opción nueva del equipo: sumarla a OPCIONES. Lo del encargado no se anota.
 (function () {
   if (window.paloteEntradas) return;
-  var OPCIONES = { '/palote-centro/': 'Inicio', '/stock-palote/': 'Stock', '/recepcion-palote/': 'Recepción', '/palote-centro/tareas/': 'Tareas', '/palote-centro/vencimientos/': 'Vencimientos', '/palote-centro/produccion/': 'Producción', '/palote-centro/horarios/': 'Horarios', '/palote-centro/avisar/': 'Avisar' };
+  var OPCIONES = { '/palote-centro/': 'Inicio', '/stock-palote/': 'Stock', '/recepcion-palote/': 'Recepción', '/palote-centro/tareas/': 'Tareas', '/palote-centro/vencimientos/': 'Vencimientos', '/palote-centro/produccion/': 'Producción', '/palote-centro/horarios/': 'Horarios', '/palote-centro/avisar/': 'Avisar', '/palote-centro/cobro/': 'Cuándo cobro' };
   var PLANILLA = 'https://script.google.com/macros/s/AKfycbyvsWO52OXnhhgAKl9dRHUgiiPRYHQ9U2uEckssgEblSapCAhSx1cUePQkAiH30Op8kTQ/exec';
   var COLA = 'palote_entradas', ULTIMAS = 'palote_entradas_ultimas', DIA = 86400000, SEGUIDO = 600000;   // volver a entrar antes de 10 minutos no cuenta de nuevo
 
