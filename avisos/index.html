@@ -16,6 +16,7 @@
   .contestar { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--cab); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
   .resp { display: grid; grid-template-columns: 1fr auto; gap: 8px; } .resp input { min-width: 0; min-height: 48px; padding: 8px 12px; border: 1px solid #a98795; border-radius: 12px; font-size: 16px; color: #2b0616; }
   .solapas span { display: inline-block; min-width: 22px; margin-left: 6px; padding: 0 6px; border-radius: 11px; background: #ffc94d; color: #3b2600; font-size: 13px; line-height: 22px; }
+  #llenos { grid-template-columns: 1fr auto; align-items: center; text-decoration: none; } #llenos[hidden] { display: none; } #llenos i { font-style: normal; font-size: 24px; color: var(--cab); }
   #wa { margin-top: 24px; padding: 4px 14px; border-radius: 14px; background: var(--oscuro); } #wa summary { min-height: 48px; line-height: 48px; font-weight: 700; cursor: pointer; } #wa form { display: grid; gap: 10px; padding-bottom: 14px; } #wa p { margin: 0; } #wa input { width: 100%; min-height: 50px; margin-top: 6px; padding: 8px 12px; border: 0; border-radius: 12px; font-size: 17px; color: #2b0616; background: #fff; } #wa button { min-height: 50px; border: 0; border-radius: 12px; background: #fff; color: var(--cab); font-weight: 700; }
   #hora { margin: 16px 0 0; text-align: center; font-size: 14px; color: var(--suave); }
   #premio { margin: 0 0 12px; color: var(--suave); }
@@ -33,6 +34,7 @@
     <p id="estado" role="status"></p>
     <div class="solapas" role="group" aria-label="Qué ver"><button id="sFalta" type="button"></button><button id="sIdea" type="button"></button></div>
     <p id="premio"></p>
+    <a id="llenos" class="av" href="/palote-centro/faltantes/"><span><b>🥬 Verdulería y jugos</b><small>Lo que falta para el próximo pedido</small></span><i aria-hidden="true">›</i></a>
     <div id="lista"></div>
     <details id="wa"><summary>WhatsApp para lo urgente</summary><form autocomplete="off">
       <p>Al avisar algo urgente, el equipo puede mandarte el mensaje ya escrito. Con tu número cargado se abre directo tu chat; sin número, lo buscan en sus contactos.</p>
@@ -83,7 +85,7 @@
       var n = s[3].filter(function (a) { return a.estado === 'NUEVO'; }).length, b = $(s[0]);
       b.textContent = s[2]; b.setAttribute('aria-pressed', modo === s[1]); if (n) { var g = crear('span', String(n)); g.setAttribute('aria-label', n + ' sin ver'); b.append(g); }
     });
-    $('premio').hidden = modo !== 'IDEA';
+    $('premio').hidden = modo !== 'IDEA'; $('llenos').hidden = modo === 'IDEA';
     $('premio').textContent = 'Cada idea aprobada suma ' + datos.puntos + ' puntos. La mejor del mes se lleva ' + E.plata(datos.premio) + ': la elegís vos. El equipo ve el premio desde el 1 de enero.';
     l.textContent = '';
     grupo('', todos.filter(function (a) { return a.estado !== fin; }).sort(function (a, b) { return (b.estado === 'NUEVO') - (a.estado === 'NUEVO') || b.urgente - a.urgente; }));
@@ -105,7 +107,14 @@
   });
   var ultima = Date.now();
   document.addEventListener('visibilitychange', function () { if (document.hidden || !datos || abierto || $('app').hidden || Date.now() - ultima < 15000) return; ultima = Date.now(); cargar().catch(function () {}); });
-  E.empezar(cargar);
+  // Lo que falta según las fotos del fiambrero. Si no se puede leer, queda el link sin el número.
+  function contarLlenos() {
+    return E.pedir('verLlenos', []).then(function (d) {
+      var n = d.sectores.reduce(function (t, s) { return t + s.falta.filter(function (i) { return !i.pedido; }).length; }, 0), hay = d.sectores.some(function (s) { return s.ultima; });
+      $('llenos').querySelector('small').textContent = n ? 'Para el próximo pedido: ' + (n === 1 ? 'falta 1 cosa' : 'faltan ' + n + ' cosas') : hay ? 'No falta nada según las últimas fotos' : 'Todavía no hay fotos';
+    }).catch(function () {});
+  }
+  E.empezar(function () { return cargar().then(function () { contarLlenos(); }); });
 })();
 </script>
 </body>
