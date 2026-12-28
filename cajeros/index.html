@@ -70,7 +70,7 @@
     x.append(h, m);
     if (c.motivo) x.append(crear('p', c.motivo.replace(/\.?$/, '.')));
     if (c.mal.length === 2 && Math.abs(c.efectivo + c.tarjeta) <= 2000) x.append(crear('p', 'Las dos diferencias se compensan: puede ser una venta cobrada de una forma y cargada de la otra.', 'nota'));
-    if (c.estado === 'ESPERA') { a = crear('a', 'Abrir la planilla para completarlo'); a.href = planilla; a.target = '_blank'; a.rel = 'noopener'; x.append(a); }
+    if (c.estado === 'ESPERA') { if (c.motivo === 'Falta el EFECTIVO REAL') { a = crear('a', 'Cargar el EFECTIVO REAL'); a.href = '/palote-centro/cierre/#efectivos'; } else { a = crear('a', 'Abrir la planilla para completarlo'); a.href = planilla; a.target = '_blank'; a.rel = 'noopener'; } x.append(a); }
     if (c.estado === 'REVISAR') c.opciones.forEach(function (q) { b.append(boton('Está bien leído, lo cerró ' + nombre(q), function () { decidir(c, 'CONFIRMADO', q); })); });
     if (c.estado === 'MAL') x.append(crear('p', c.visto ? '👀 Vio el aviso el ' + E.corto(c.visto).slice(0, 5) + ' a las ' + c.visto.slice(11) : 'Todavía no vio el aviso.', 'nota'));
     if (c.estado === 'MAL' || c.estado === 'REVISAR') b.append(boton('Anular: no fue error del cajero', function () { anular(c, b); }));
