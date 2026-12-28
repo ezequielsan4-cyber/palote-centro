@@ -1,4 +1,7 @@
 [
+  { "v": 91,
+    "cambios": [],
+    "encargado": ["Heladeras: podés activar una notificación en tu celular, con la app cerrada, para cuando una esté fuera de temperatura. Lácteos y sánguches ahora avisan recién si pasan de 6°"] },
   { "v": 90,
     "cambios": [],
     "encargado": ["Cierre de caja: el EFECTIVO REAL ahora se carga en la app, apenas mandás el cierre. Para corregirlo después, tocá el cierre en la lista"] },
