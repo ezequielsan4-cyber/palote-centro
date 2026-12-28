@@ -1,4 +1,7 @@
 [
+  { "v": 98,
+    "cambios": ["Tareas: ahora es una sola foto por sector, con el sector ya limpio. Se saca desde la mitad del turno hasta el final. Las de temperatura siguen siendo tres"],
+    "encargado": [] },
   { "v": 97,
     "cambios": [],
     "encargado": ["Guía del puesto: abajo de todo en el inicio. Muestra paso a paso, con fotos, qué hacer en cada turno. Se abre con un PIN propio, que cargás en esa pantalla, y queda 5 turnos en ese celular"] },
