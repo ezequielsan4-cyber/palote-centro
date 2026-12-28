@@ -30,6 +30,7 @@
   #enviar:disabled { opacity: .4; }
   #estado { min-height: 24px; margin: 12px 0 0; text-align: center; }
   #estado.ok { color: #b9f3c0; } #estado.mal { color: #ffc2c2; }
+  #cajeros { display: block; margin-top: 16px; padding: 14px; border: 2px solid #fff; border-radius: 16px; color: #fff; font-weight: 700; text-align: center; text-decoration: none; }
   h2 { margin: 26px 0 10px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.3); font-size: 18px; }
   .cierre { display: grid; grid-template-columns: 30px 1fr 12px; column-gap: 8px; align-items: center; width: 100%; margin: 0 0 6px; padding: 7px 10px; border: 0; border-radius: 10px; background: #561423; color: #fff; font: inherit; text-align: left; }
   .cierre > i { font: 24px/1 Roboto, Arial, sans-serif; text-align: center; } .cierre > u { font-size: 20px; text-decoration: none; }
@@ -57,6 +58,7 @@
   <label class="foto" id="posnet"><i class="mp" role="img" aria-label="Mercado Pago"></i><span><b>Cierre de posnet</b><small>Tocá para sacar la foto</small></span><img alt="" hidden><input type="file" accept="image/*" capture="environment"></label>
   <button id="enviar" type="button" disabled>Enviar cierre</button>
   <p id="estado" role="status"></p>
+  <a id="cajeros" href="/palote-centro/cajeros/">💵 Diferencias de cada cajero</a>
   <h2>Cierres enviados</h2>
   <div id="lista"><div class="vacio">Cargando...</div></div>
 </main>
