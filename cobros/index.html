@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cobros del equipo</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  #intro { margin: -4px 0 14px; color: var(--suave); }
+  .cabeza { grid-template-columns: 1fr auto; padding-left: 14px; }
+  .chip { font-size: 13px; padding: 3px 10px; white-space: nowrap; }
+  .tilde { display: flex !important; align-items: center; gap: 12px; min-height: 52px; padding: 6px 12px; border: 1.5px solid #a98795; border-radius: 12px; cursor: pointer; } .tilde input { flex: none; width: 26px; height: 26px; margin: 0; accent-color: #1a7f45; } .tilde:has(input:checked) { border-color: #1a7f45; background: #e4f6eb; } .tilde:focus-within { outline: 3px solid #a5164a; outline-offset: 2px; }
+  .dijo { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0; min-height: 44px; } .dijo button { flex: none; min-height: 44px; border: 0; background: none; color: var(--cab); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+  .cobros { padding: 12px 14px; } .cobros h2 { margin: 0 0 4px; font-size: 18px; } .cobros p { margin: 0; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.14); } .cobros small { display: block; color: var(--suave); font-size: 14px; }
+  #captura { width: calc(100% - 24px); max-width: 480px; border: 0; border-radius: 16px; padding: 12px; background: #fff; color: #2b0616; } #captura::backdrop { background: rgba(43,6,22,.8); } #captura img { display: block; width: 100%; border-radius: 10px; } #captura button { width: 100%; margin-top: 10px; }
+  .cuerpo h3 { margin: 6px 0 0; font-size: 17px; } .cuerpo .principal { font-size: 17px; min-height: 50px; }
+  .cuerpo hr { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid #eadbe0; }
+  .hecho { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; } .hecho button, .sacar { min-height: 44px; border: 0; background: none; color: var(--cab); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+  #hora { text-align: center; font-size: 14px; color: var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cobros del equipo</h1>
+  <form id="puerta" class="hoja" autocomplete="off">
+    <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
+    <button class="principal">Entrar</button>
+    <p id="puertaAviso" class="aviso" role="status"></p>
+  </form>
+  <div id="app" hidden>
+    <p id="intro">Tocá a una persona para poner su fecha o marcar que ya cobró. Cada uno ve solo la suya, sin importes.</p>
+    <div class="solapas" role="group" aria-label="Qué ver"><button id="sFechas" type="button">Fechas</button><button id="sListado" type="button">Cuándo cobró</button></div>
+    <div id="lista"></div>
+    <p id="hora"></p>
+  </div>
+</main>
+<script src="/palote-centro/encargado.js"></script>
+<script>
+(function () {
+  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); }, datos = null, abierto = '', ocupado = false, falla = '', modo = 'fechas', borrador = {};
+
+  function dias(f) { return Math.round((Date.parse(f) - Date.parse(datos.hoy)) / 864e5); }
+  function lindo(f) { return E.largo(f).toLowerCase(); }
+  function mandar(funcion, pars) {
+    if (ocupado) return;
+    ocupado = true; falla = ''; mostrar();
+    E.pedir(funcion, pars).then(function (d) { datos = d; borrador = {}; if (window.paloteGuardado) window.paloteGuardado(); }, function (e) { falla = 'No se guardó: ' + e.message; }).then(function () { ocupado = false; mostrar(); });
+  }
+  function boton(texto, clase, hacer) { var b = crear('button', texto, clase); b.type = 'button'; b.disabled = ocupado; b.addEventListener('click', hacer); return b; }
+  function campoFecha(rotulo, clave, valor) {
+    var l = crear('label', rotulo), i = crear('input'); i.type = 'date'; i.value = clave in borrador ? borrador[clave] : valor; i.disabled = ocupado;
+    i.addEventListener('input', function () { borrador[clave] = i.value; }); l.append(i); return { l: l, i: i };
+  }
+  function tilde(texto, puesto, hacer) { var l = crear('label', '', 'tilde'), i = crear('input'); i.type = 'checkbox'; i.checked = puesto; i.disabled = ocupado; i.addEventListener('change', function () { hacer(i.checked); }); l.append(i, crear('span', texto)); return l; }
+
+  function estado(p) {
+    var d;
+    if (!p.proximo) return ['', 'Sin fecha', 'Todavía no ve ninguna fecha'];
+    d = dias(p.proximo.fecha);
+    return [d < 0 ? 'VENCIDO' : d ? '' : 'HOY', d < 0 ? 'Pasó la fecha' : d === 0 ? 'Cobra hoy' : d === 1 ? 'Falta 1 día' : 'Faltan ' + d + ' días', E.largo(p.proximo.fecha)];
+  }
+
+  function cuando(t) { return E.corto(t.slice(0, 10)).slice(0, 5) + (t.length > 10 ? ' a las ' + t.slice(11) : ''); }
+  // Lo que avisó, con su captura. La captura se baja recién al tocar y no queda guardada en el celular.
+  function aviso(p, x, aQuien) {
+    var d = crear('div', '', 'dijo');
+    d.append(crear('span', '✓ ' + (aQuien === 'GERENCIA' ? 'Avisó a gerencia el ' + cuando(x.gerencia) : 'Te avisó a vos el ' + cuando(x.matias))), boton('Ver captura', '', function (e) {
+      var b = e.target; b.disabled = true; b.textContent = 'Abriendo...';
+      E.pedir('fotoCobro', [p.nombre, x.fecha, aQuien]).then(function (f) {
+        var v = crear('dialog'), i = crear('img'), c = crear('button', 'Cerrar', 'claro'); v.id = 'captura'; i.src = f; i.alt = 'Captura del chat de ' + p.nombre; c.type = 'button';
+        c.addEventListener('click', function () { v.close(); }); v.addEventListener('close', function () { v.remove(); }); v.append(i, c); document.body.append(v); v.showModal(); b.textContent = 'Ver captura';
+      }, function (e) { b.textContent = 'No se abrió. Reintentar'; b.title = e.message; }).then(function () { b.disabled = false; });
+    }));
+    return d;
+  }
+  function listado(p) {
+    var t = crear('div', '', 'tarjeta cobros'); t.append(crear('h2', p.nombre));
+    p.pagos.forEach(function (q) { var r = crear('p', 'Cobró el ' + lindo(q.pagado) + ' de ' + q.pagado.slice(0, 4)); r.append(crear('small', 'Le tocaba el ' + E.corto(q.fecha).slice(0, 5) + (q.marco === 'EMPLEADO' ? '. Lo marcó el empleado' : '. Lo marcaste vos'))); t.append(r); });
+    if (!p.pagos.length) t.append(crear('p', 'Todavía no hay cobros anotados.'));
+    return t;
+  }
+  function solapa(m) { modo = m; abierto = ''; borrador = {}; falla = ''; mostrar(); }
+  $('sFechas').addEventListener('click', function () { solapa('fechas'); }); $('sListado').addEventListener('click', function () { solapa('listado'); });
+
+  function ficha(p) {
+    var c = crear('div', '', 'cuerpo'), x = p.proximo, f, r, g, cuando;
+    if (x) {
+      if (x.gerencia) c.append(aviso(p, x, 'GERENCIA'));
+      if (x.matias) c.append(aviso(p, x, 'MATIAS'));
+      cuando = campoFecha('Día en que cobró', 'pagado', datos.hoy); cuando.i.max = datos.hoy;
+      c.append(cuando.l, boton('Marcar que cobró', 'principal', function () { if (!cuando.i.value) { falla = 'Elegí el día en que cobró.'; return mostrar(); } mandar('pagarCobro', [p.nombre, x.fecha, cuando.i.value]); }), crear('hr'));
+    }
+    c.append(crear('h3', x ? 'Cambiar la fecha' : 'Poner la fecha'));
+    f = campoFecha('Fecha de cobro', 'fecha', x ? x.fecha : '');
+    r = 'repite' in borrador ? borrador.repite : x ? x.repite : true;
+    c.append(f.l, tilde('Repetir todos los meses ese día', r, function (si) { borrador.repite = r = si; }));
+    g = boton('Guardar fecha', x ? 'claro' : 'principal', function () { if (!f.i.value) { falla = 'Elegí la fecha.'; return mostrar(); } mandar('ponerCobro', [p.nombre, f.i.value, r]); });
+    c.append(g);
+    if (x) c.append(boton('Quitar la fecha', 'sacar', function () { mandar('ponerCobro', [p.nombre, '', false]); }));
+    if (ocupado || falla) { var a = crear('p', ocupado ? 'Guardando...' : falla, 'aviso' + (ocupado ? '' : ' mal')); a.style.margin = 0; a.setAttribute('role', 'status'); c.append(a); }
+    if (p.pagos.length) {
+      c.append(crear('hr'), crear('h3', 'Pagos anotados'));
+      p.pagos.slice(0, 3).forEach(function (q, i) { var h = crear('div', '', 'hecho'); h.append(crear('span', '✓ ' + E.largo(q.pagado))); if (!i) h.append(boton('Deshacer', '', function () { mandar('deshacerCobro', [p.nombre, q.fecha]); })); c.append(h); if (q.gerencia) c.append(aviso(p, q, 'GERENCIA')); if (q.matias) c.append(aviso(p, q, 'MATIAS')); });
+    }
+    return c;
+  }
+
+  function mostrar() {
+    $('sFechas').setAttribute('aria-pressed', modo === 'fechas'); $('sListado').setAttribute('aria-pressed', modo === 'listado');
+    $('hora').textContent = 'Actualizado a las ' + datos.hora;
+    if (modo === 'listado') return $('lista').replaceChildren.apply($('lista'), datos.equipo.map(listado));
+    var orden = datos.equipo.slice().sort(function (a, b) { return (a.proximo ? a.proximo.fecha : '9') < (b.proximo ? b.proximo.fecha : '9') ? -1 : (a.proximo ? a.proximo.fecha : '9') > (b.proximo ? b.proximo.fecha : '9') ? 1 : a.nombre < b.nombre ? -1 : 1; });
+    $('lista').replaceChildren.apply($('lista'), orden.map(function (p) {
+      var t = crear('div', '', 'tarjeta'), b = crear('button', '', 'cabeza'), s = crear('span'), e = estado(p);
+      b.type = 'button'; b.setAttribute('aria-expanded', abierto === p.nombre); b.disabled = ocupado;
+      s.append(crear('b', p.nombre), crear('small', e[2])); if (p.proximo && (p.proximo.gerencia || p.proximo.matias)) s.append(crear('small', '✓ Avisó ' + (!p.proximo.matias ? 'a gerencia' : p.proximo.gerencia ? 'a gerencia y a vos' : 'a vos'))); b.append(s, crear('span', e[1], 'chip ' + e[0]));
+      b.addEventListener('click', function () { abierto = abierto === p.nombre ? '' : p.nombre; borrador = {}; falla = ''; mostrar(); });
+      t.append(b); if (abierto === p.nombre) t.append(ficha(p));
+      return t;
+    }));
+  }
+  E.empezar(function () { return E.pedir('verCobros', []).then(function (d) { datos = d; mostrar(); }); });
+})();
+</script>
+</body>
+</html>
