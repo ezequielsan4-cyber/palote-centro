@@ -1,4 +1,7 @@
 [
+  { "v": 96,
+    "cambios": ["Recepción: el remito a mano de la panificadora se reconoce solo y pone los productos y el monto del día"],
+    "encargado": [] },
   { "v": 95,
     "cambios": [],
     "encargado": ["Pedido ideal: en Compras, el botón Ideal te arma el pedido de cada proveedor con lo que se vende por día, el stock y lo que llegó. Ponés cada cuántos días viene y si querés 20% de más"] },
