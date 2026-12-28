@@ -140,6 +140,7 @@
       if (!V.lista.length) s.append(crear('p', '✅ Nada vencido ni por vencer en ' + V.dias + ' días.', 'item'));
       if (V.despues) s.append(crear('p', 'Y ' + cuantos(V.despues, 'producto más vence', 'productos más vencen') + ' en la semana siguiente.', 'ok'));
     } else aviso('❌', 'No pude leer Vencimientos', 'vencimientos');
+    if (d.cruce && d.cruce.cuantos) aviso('🔎', cuantos(d.cruce.cuantos, 'vencimiento no coincide', 'vencimientos no coinciden') + ' con el stock', '/palote-centro/cruce/');
 
     s = seccion('boletas', 'Boletas con faltantes'); partes.push(s);
     if (!falla(s, d.boletas)) {
@@ -164,7 +165,7 @@
     var arriba = crear('div', '', 'mirar');
     arriba.append(crear('h2', mirar.length ? 'Para mirar' : 'Todo en orden'));
     if (!mirar.length) arriba.append(crear('p', '✅ No hay nada pendiente hasta ahora.'));
-    mirar.forEach(function (m) { var a = crear('a'); a.href = '#' + m[2]; a.append(crear('span', m[0]), crear('span', m[1])); arriba.append(a); });
+    mirar.forEach(function (m) { var a = crear('a'); a.href = m[2].charAt(0) === '/' ? m[2] : '#' + m[2]; a.append(crear('span', m[0]), crear('span', m[1])); arriba.append(a); });
     $('todo').replaceChildren.apply($('todo'), [arriba].concat(partes));
     $('hora').textContent = 'Datos de las ' + d.hora + '. Solo se mira: acá no se cambia nada.';
   }
