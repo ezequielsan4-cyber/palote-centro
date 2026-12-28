@@ -47,6 +47,7 @@
   #rapido { display: grid; gap: 8px; background: #fff; color: #2b0616; } #rapido h2 { margin: 0; text-align: left; } #rapido small { display: block; font-weight: 400; }
   .hoja .logo { width: 110px; height: 110px; margin: 0 auto; background: #5c0a2e; -webkit-mask: url(/palote-centro/logo.png) center / contain no-repeat; mask: url(/palote-centro/logo.png) center / contain no-repeat; }
   .hoja p { margin: 4px 0; text-align: center; font-weight: 700; } .hoja .fechas { width: fit-content; margin: 8px auto 6px; padding: 6px 14px; border-radius: 8px; background: #16315a; color: #fff; }
+  .hoja .alerta { margin: 0 12px 8px; }
   .hoja .guia { font-size: 13px; font-weight: 400; color: #4a5268; }
   .corre { overflow-x: auto; padding-bottom: 6px; } .hoja table { width: 640px; margin-top: 10px; border-collapse: separate; border-spacing: 1px; table-layout: fixed; background: #c9ced8; border-radius: 8px; }
   .hoja th, .hoja td { height: 36px; padding: 2px; background: #fff; text-align: center; font-size: 12.5px; } .hoja td { font-weight: 500; }
@@ -133,23 +134,25 @@
   // ---- Turno de ahora y cuenta regresiva ----
   var pintado = '', cuentas = [];   // cuentas: [nodo, momento] que bajan segundo a segundo
   function turnoDeAhora(ms) {
-    var t = H.turnoEn(ms), s = H.turnoEn(t.fin), a = H.TURNOS[t.clave], b = H.TURNOS[s.clave], p = H.planillaDe(t.dia), q = H.planillaDe(s.dia), hoy = H.diaDe(ms), h = H.planillaDe(hoy), libres = h ? H.francos(h, hoy) : [];
+    var t = H.turnoEn(ms), s = H.proximo(ms), a = H.turnoDe(t.dia, t.clave), b = H.turnoDe(s.dia, s.clave), p = H.planillaDe(t.dia), q = H.planillaDe(s.dia), hoy = H.diaDe(ms), h = H.planillaDe(hoy), libres = h ? H.francos(h, hoy) : [];
     var caja = id('turno'), quienes = nodo('div', '', 'quienes'), falta = nodo('p', 'Cambio de turno en', 'falta'), cuenta = nodo('b');
     caja.textContent = ''; caja.className = a.clase;
-    if (p) H.gente(p, t.dia, t.clave).forEach(function (g) {
+    if (t.cerrado) falta.textContent = 'Abre en';
+    else if (t.junto.length || s.desde < H.termina(t.dia, t.clave)) falta.textContent = 'Próximo cambio en';   // hay turnos a la vez
+    if (p && !t.cerrado) [t].concat(t.junto).forEach(function (u) { H.gente(p, u.dia, u.clave).forEach(function (g) {
       var r = nodo('div', (g.nombre || 'Sin cubrir') + ' ');
-      r.append(nodo('small', g.puesto + (g.cubre ? ', por el franco de ' + g.cubre : '')));
+      r.append(nodo('small', g.puesto + (t.junto.length ? ', ' + H.turnoDe(u.dia, u.clave).horas : '') + (g.cubre ? ', por el franco de ' + g.cubre : '')));
       quienes.append(r);
-    });
+    }); });
     falta.append(cuenta); cuentas.push([cuenta, t.fin]);
-    caja.append(nodo('b', a.emoji + ' Ahora: ' + a.nombre.toLowerCase() + ', ' + a.horas), quienes, falta,
-      nodo('p', b.emoji + ' Después, ' + b.horas + ': ' + (q ? H.gente(q, s.dia, s.clave).map(function (g) { return g.nombre || 'sin cubrir'; }).join(' y ') : 'sin horarios cargados'), 'sigue'));
+    caja.append(nodo('b', t.cerrado ? '🔒 Ahora: local cerrado' : t.junto.length ? '⭐ Ahora: ' + (t.junto.length + 1) + ' turnos a la vez' : a.emoji + ' Ahora: ' + a.nombre.toLowerCase() + ', ' + a.horas), quienes, falta,
+      nodo('p', b.emoji + ' Después, ' + (H.especiales(t.dia, t.dia).length && s.dia !== t.dia || t.cerrado ? larga(s.dia) + ', ' : '') + b.horas + ': ' + (q ? H.gente(q, s.dia, s.clave).map(function (g) { return g.nombre || 'sin cubrir'; }).join(' y ') : 'sin horarios cargados'), 'sigue'));
     if (libres.length) caja.append(nodo('p', '🌴 Hoy de franco: ' + libres.join(', '), 'libres'));
   }
 
   // ---- La semana de la persona elegida ----
   function miSemana(ms) {
-    var caja = id('yo'), nombres = H.nombres(), hoy = H.diaDe(ms), t = H.turnoEn(ms);
+    var caja = id('yo'), nombres = H.nombres(), hoy = H.diaDe(ms);
     if (yo && nombres.indexOf(yo) < 0) yo = nombres.filter(function (n) { return simple(n) === simple(yo).split(' ')[0]; })[0] || yo;   // Tareas guarda nombre y apellido
     var figura = nombres.indexOf(yo) >= 0;
     caja.hidden = !nombres.length || encargado;
@@ -162,15 +165,16 @@
       caja.append(nodo('h2', '👋 ¿Quién sos?'), nodo('p', 'Tocá tu nombre una sola vez. Este celular lo recuerda y te muestra cuándo trabajás y cuándo tenés franco.', 'elegir'), lista);
       return;
     }
-    var estado = nodo('p', '', 'estado'), ya = H.leToca(yo, t.dia), proximo = null, franco = '', dia, n;
+    var estado = nodo('p', '', 'estado'), ya = 0, proximo = null, franco = '', dia, n;
     for (n = -1; n < 21; n++) {
       dia = H.sumar(hoy, n);
       var x = H.leToca(yo, dia);
       if (x && x.franco && n >= 0 && !franco) franco = dia;
+      if (x && x.clave && H.empieza(dia, x.clave) <= ms && ms < H.termina(dia, x.clave)) ya = H.termina(dia, x.clave);
       if (x && x.clave && !proximo && H.empieza(dia, x.clave) > ms) proximo = { dia: dia, clave: x.clave, cuando: H.empieza(dia, x.clave) };
     }
-    if (ya && ya.clave === t.clave) { var c1 = nodo('b'); estado.append('💪 Estás de turno. Salís en ', c1); cuentas.push([c1, t.fin]); }
-    else if (proximo) { var c2 = nodo('b'); estado.append(H.TURNOS[proximo.clave].emoji + ' Tu próximo turno: ' + larga(proximo.dia) + ', ' + H.TURNOS[proximo.clave].horas + '. Entrás en ', c2); cuentas.push([c2, proximo.cuando]); }
+    if (ya) { var c1 = nodo('b'); estado.append('💪 Estás de turno. Salís en ', c1); cuentas.push([c1, ya]); }
+    else if (proximo) { var c2 = nodo('b'); estado.append(H.TURNOS[proximo.clave].emoji + ' Tu próximo turno: ' + larga(proximo.dia) + ', ' + H.turnoDe(proximo.dia, proximo.clave).horas + '. Entrás en ', c2); cuentas.push([c2, proximo.cuando]); }
     else estado.append('Todavía no están cargados tus próximos turnos.');
     if (franco) estado.append(nodo('br'), '🌴 ' + (franco === hoy ? 'Hoy tenés franco' : 'Tu próximo franco: ' + larga(franco)));
     caja.append(estado);
@@ -179,8 +183,8 @@
       if (i && ![0, 1, 2, 3, 4, 5, 6].some(function (k) { return H.planillaDe(H.sumar(l, k)); })) return;
       var ul = nodo('ul', '', 'semana');
       DIAS.forEach(function (d, k) {
-        var dia = H.sumar(l, k), x = H.leToca(yo, dia), T = x && x.clave && H.TURNOS[x.clave], li = nodo('li'), que = nodo('span');
-        li.className = (T ? T.clase : x ? 'franco' : '') + (dia === hoy ? ' hoy' : '') + ((T ? H.empieza(dia, x.clave) + 8 * 3600000 <= ms : dia < hoy) ? ' paso' : '');
+        var dia = H.sumar(l, k), x = H.leToca(yo, dia), T = x && x.clave && H.turnoDe(dia, x.clave), li = nodo('li'), que = nodo('span');
+        li.className = (T ? T.clase : x ? 'franco' : '') + (dia === hoy ? ' hoy' : '') + ((T ? H.termina(dia, x.clave) <= ms : dia < hoy) ? ' paso' : '');
         if (T) que.append(nodo('b', T.emoji + ' ' + T.horas), nodo('small', x.puesto + (x.cubre ? ', cubrís a ' + x.cubre : '')));
         else que.textContent = x ? '🌴 FRANCO' : H.planillaDe(dia) ? 'No figurás en la planilla' : 'Sin horarios cargados';
         li.append(nodo('span', d + ' ' + corta(dia)), que);
@@ -299,6 +303,7 @@
       });
       corre.append(t);
     });
+    H.especiales(p.desde, p.hasta).forEach(function (e) { h.append(nodo('p', '⭐ ' + larga(e.dia) + ': ' + e.nota + '.', 'alerta')); });
     h.append(corre, nodo('p', 'Asegúrese de respetar los horarios asignados. Ante cualquier eventualidad, avisar con anticipación.', 'guia'));
     return h;
   }

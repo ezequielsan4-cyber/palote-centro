@@ -31,7 +31,7 @@ window.imagenPlanilla = (function () {
         g.fillStyle = color; g.fillText(t, x, y);
       }
       function caja(x, y, an, al, color) { g.fillStyle = color; g.fillRect(x, y, an, al); }
-      c.width = ANCHO; c.height = 1500;
+      c.width = ANCHO; c.height = 1700;
       g.textAlign = 'center'; g.textBaseline = 'middle';
       caja(0, 0, ANCHO, c.height, '#fff');
       if (marca) g.drawImage(marca, ANCHO / 2 - 110, 10);
@@ -62,6 +62,11 @@ window.imagenPlanilla = (function () {
           y += 60;
         });
         y += 28;
+      });
+      H.especiales(p.desde, p.hasta).forEach(function (e) {
+        caja(X, y - 14, ANCHO - 2 * X, 44, '#ffd23f');
+        texto(DIAS[H.semana(e.dia)] + ' ' + corta(e.dia) + ': ' + e.nota, ANCHO / 2, y + 9, 24, '#3d2a00', 700, ANCHO - 2 * X - 20);
+        y += 52;
       });
       texto('Asegúrese de respetar los horarios asignados. Ante cualquier eventualidad, avisar con anticipación.', ANCHO / 2, y + 22, 20, '#4a5268', 400);
       var final = document.createElement('canvas');   // recortada al alto justo
