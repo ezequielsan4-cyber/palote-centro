@@ -138,7 +138,7 @@
     var q = fila(pie, ['Quedaría'].concat(F.map(function (f) { return f.queda === null ? '–' : num(Math.max(0, f.queda)); })));
     F.forEach(function (f, k) { if (f.pedir) q.children[k + 1].className = 'poco'; });
     t.append(cab, cuerpo, pie);
-    $('fiambre').replaceChildren(t, crear('p', '"Quedaría" (hoy) es lo que entró, o lo último que se contó, menos lo usado en sanguches desde ese momento. No descuenta lo que se venda suelto. En amarillo: menos de 3 kg (bondiola, menos de 0,8 kg).' + (F.some(function (f) { return f.queda === null; }) ? ' Con – todavía no hay ingreso cargado.' : ''), 'nota2'), crear('p', 'Son los kilos que pesaron en la balanza.' + (sin ? ' * Ese día hubo un turno sin pesar: ahí va lo que dice la receta.' : '') + ' "Por día" es el promedio de los últimos ' + datos.diasPromedio + ' días terminados con planilla. "Entró" sale de las boletas de Recepción de esa semana.', 'nota2'));
+    $('fiambre').replaceChildren(t, crear('p', '"Quedaría" (hoy) es lo que entró, o lo último que se contó, menos lo usado en sanguches desde ese momento. La paleta y el salame milán son solo para sanguches; en los demás no descuenta lo que se venda suelto. En amarillo: menos de 3 kg (bondiola, menos de 0,8 kg).' + (F.some(function (f) { return f.queda === null; }) ? ' Con – todavía no hay ingreso cargado.' : ''), 'nota2'), crear('p', 'Son los kilos que pesaron en la balanza.' + (sin ? ' * Ese día hubo un turno sin pesar: ahí va lo que dice la receta.' : '') + ' "Por día" es el promedio de los últimos ' + datos.diasPromedio + ' días terminados con planilla. "Entró" sale de las boletas de Recepción de esa semana.', 'nota2'));
   }
 
   /** Renglón por pieza sin kilos: se escriben acá y quedan en la boleta. */
