@@ -1,4 +1,7 @@
 [
+  { "v": 80,
+    "cambios": ["Horarios: ya están los del jueves 31 (tarde de 12 a 20, noche de 14 a 20, se cierra a las 20) y los del viernes 1 (se abre a las 12)"],
+    "encargado": [] },
   { "v": 79,
     "cambios": [],
     "encargado": ["Mis tareas: los domingos ya no te muestra nada. Los pagos y los cierres que quedan de ese día te salen el lunes"] },
