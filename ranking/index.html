@@ -80,6 +80,7 @@
     cab.append(a);
     if (t.turnos) cab.append(medida('🧹 Tareas', t.cumple, 'Envió ' + t.enviados + ' de ' + cuantos(t.turnos, 'informe', 'informes') + '. Hizo ' + String(t.hechas).replace('.', ',') + ' de ' + t.total + ' tareas y ' + t.fotos + ' de ' + t.totalFotos + ' puntos con fotos.'));
     if (p.turnos) cab.append(medida('🥪 Producción', p.cumple, 'Terminó ' + p.completas + ' de ' + cuantos(p.turnos, 'turno', 'turnos') + '.'));
+    if (g.ideas) cab.append(crear('small', '💡 ' + g.ideas + ' puntos por ideas aprobadas'));
     x.append(cab);
     if (!hay) return x;
     cab.type = 'button'; cab.setAttribute('aria-expanded', 'false');
@@ -100,6 +101,7 @@
       'Tareas: las hechas y las fotos sacadas, sobre todas las del turno. Una tarea a medias vale la mitad. Si no envió el informe, lo que hizo vale la mitad.',
       'Desde la noche del 27/12 cada punto lleva tres fotos (antes, durante y después) y cuenta solo si están las tres. La de al llegar, la de sector limpio al finalizar y las de temperatura cuentan con una; desde el 29/12, las de temperatura del cajero también llevan las tres.',
       'Producción: terminada vale entero, empezada sin terminar vale la mitad y sin cargar vale cero. Cuenta desde el ' + E.corto(d.produccionDesde) + '.',
+      'Las ideas que aprobás suman puntos aparte: se ven en cada uno, pero no cambian el porcentaje ni el puesto.',
       'Si cambiaron turno, cuenta para el que lo hizo. Si nadie cargó nada, vale el que figura en la planilla de horarios.',
       'A quien es nuevo, las tareas le cuentan desde el día en que tuvo acceso.',
       'No cuentan los francos, los turnos en curso ni los turnos en que no hay nada cargado de nadie, como cuando el local cierra.',
