@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diferencias de caja</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  .cajero { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 14px; }
+  .cajero b { font-size: 18px; } .cajero strong { font-size: 18px; } .cajero small { grid-column: 1 / -1; font-size: 14px; color: var(--suave); }
+  .puntos { display: flex; gap: 5px; grid-column: 1 / -1; } .puntos i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #1fa855; color: #06240f; font: 700 15px/1 Roboto, Arial, sans-serif; } .puntos i.MAL { background: #fff; color: #b3140f; }
+  .ficha { display: grid; gap: 8px; margin-bottom: 8px; padding: 14px; border-radius: 14px; background: #fff; color: #2b0616; }
+  .ficha header { display: flex; justify-content: space-between; gap: 10px; align-items: start; } .ficha header b { line-height: 1.3; } .ficha p { margin: 0; } .ficha a { color: #6d1a2b; font-weight: 700; }
+  .ficha .chip { flex: none; } .chip.MAL { background: #b3140f; } .chip.BIEN { background: #1fa855; color: #06240f; } .chip.REVISAR { background: #ffc94d; color: #3b2600; } .chip.ESPERA, .chip.ANULADO { background: #e8dade; color: #4d2f3c; }
+  .montos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .montos span { padding: 8px 10px; border-radius: 10px; background: #f9f1f4; font-size: 14px; } .montos b { display: block; font-size: 18px; } .montos .pasa b { color: #b3140f; }
+  .botones { display: grid; gap: 8px; } .ficha .nota { margin: 0; }
+  details { margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--oscuro); } summary { min-height: 28px; font-weight: 700; cursor: pointer; } details ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; }
+  #hora { margin: 18px 0 0; text-align: center; font-size: 14px; color: var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <h1>💵 Diferencias de caja</h1>
+  <form id="puerta" class="hoja" autocomplete="off">
+    <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
+    <button class="principal">Entrar</button>
+    <p id="puertaAviso" class="aviso" role="status"></p>
+  </form>
+  <div id="app" hidden>
+    <p id="estado" role="status"></p>
+    <div id="lista"></div>
+    <details><summary>Cómo funciona</summary><ul id="reglas"></ul></details>
+    <p id="hora"></p>
+  </div>
+</main>
+<script src="/palote-centro/encargado.js"></script>
+<script>
+(function () {
+  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); }, ocupado = false, planilla = '';
+  var CHIP = { MAL: 'CON DIFERENCIA', BIEN: 'BIEN', REVISAR: 'CONFIRMAR', ESPERA: 'FALTA UN DATO', ANULADO: 'ANULADO' };
+  function nombre(t) { return t ? t.charAt(0) + t.slice(1).toLowerCase() : 'Sin nombre'; }
+  function boton(texto, hacer) { var b = crear('button', texto, 'claro'); b.type = 'button'; b.addEventListener('click', hacer); return b; }
+
+  function decidir(c, decision, detalle) {
+    if (ocupado) return;
+    ocupado = true; $('lista').inert = true; $('estado').textContent = 'Guardando...';
+    E.pedir('decidirCierre', [c.clave, decision, detalle || '']).then(function (d) { $('estado').textContent = ''; mostrar(d); }, function (e) { $('estado').textContent = '❌ ' + e.message; window.scrollTo(0, 0); })
+      .then(function () { ocupado = false; $('lista').inert = false; });
+  }
+
+  function cajero(g) {
+    var x = crear('div', '', 'tarjeta cajero'), p = crear('div', '', 'puntos'), bien = g.cierres - g.mal;
+    g.ultimos.forEach(function (u) { var i = crear('i', u === 'MAL' ? '✕' : '✓', u); i.setAttribute('role', 'img'); i.setAttribute('aria-label', u === 'MAL' ? 'Con diferencia' : 'Bien'); p.append(i); });
+    x.append(crear('b', nombre(g.quien)), crear('strong', bien + ' de ' + g.cierres + ' bien'), p);
+    if (g.mal) x.append(crear('small', 'Con diferencia: ' + [g.efectivo && g.efectivo + ' en efectivo', g.tarjeta && g.tarjeta + ' en tarjeta'].filter(Boolean).join(' y ') + '. El más nuevo está a la derecha.'));
+    return x;
+  }
+
+  function monto(titulo, n, pasa) {
+    var s = crear('span', titulo, pasa ? 'pasa' : ''); s.append(crear('b', n === null ? 'Sin dato' : (n > 0 ? '+' : '') + E.plata(n))); return s;
+  }
+  function ficha(c) {
+    var x = crear('article', '', 'ficha'), h = crear('header'), m = crear('div', '', 'montos'), b = crear('div', '', 'botones'), a;
+    h.append(crear('b', nombre(c.cajero) + ' · ' + E.largo(c.fecha).replace(/ de (\S+)$/, '/' + Number(c.fecha.slice(5, 7))) + ', ' + c.turno.toLowerCase()), crear('span', CHIP[c.estado], 'chip ' + c.estado));
+    m.append(monto('Efectivo', c.efectivo, c.mal.indexOf('efectivo') >= 0), monto('Tarjeta', c.tarjeta, c.mal.indexOf('tarjeta') >= 0));
+    x.append(h, m);
+    if (c.motivo) x.append(crear('p', c.motivo.replace(/\.?$/, '.')));
+    if (c.mal.length === 2 && Math.abs(c.efectivo + c.tarjeta) <= 2000) x.append(crear('p', 'Las dos diferencias se compensan: puede ser una venta cobrada de una forma y cargada de la otra.', 'nota'));
+    if (c.estado === 'ESPERA') { a = crear('a', 'Abrir la planilla para completarlo'); a.href = planilla; a.target = '_blank'; a.rel = 'noopener'; x.append(a); }
+    if (c.estado === 'REVISAR') c.opciones.forEach(function (q) { b.append(boton('Está bien leído, lo cerró ' + nombre(q), function () { decidir(c, 'CONFIRMADO', q); })); });
+    if (c.estado === 'MAL') x.append(crear('p', c.visto ? '👀 Vio el aviso el ' + E.corto(c.visto).slice(0, 5) + ' a las ' + c.visto.slice(11) : 'Todavía no vio el aviso.', 'nota'));
+    if (c.estado === 'MAL' || c.estado === 'REVISAR') b.append(boton('Anular: no fue error del cajero', function () { anular(c, b); }));
+    if (c.estado === 'ANULADO') b.append(boton('Volver a contarlo', function () { decidir(c, ''); }));
+    if (b.children.length) x.append(b);
+    return x;
+  }
+  function anular(c, b) {
+    var l = crear('label', 'Motivo (opcional)'), i = crear('input');
+    i.maxLength = 120; i.style.cssText = 'display:block;width:100%;min-height:48px;margin-top:4px;padding:8px 12px;border:1px solid #a98795;border-radius:12px;font-size:16px'; l.append(i);
+    b.replaceChildren(l, boton('Anular este cierre', function () { decidir(c, 'ANULADO', i.value.trim()); }), boton('Volver', function () { b.replaceWith(ficha(c).querySelector('.botones')); }));
+    i.focus();
+  }
+
+  function grupo(titulo, l) { return l.length ? [crear('h2', titulo)].concat(l.map(ficha)) : []; }
+  function mostrar(d) {
+    planilla = d.planilla;
+    var ver = d.cierres.filter(function (c) { return c.estado === 'REVISAR' || c.estado === 'ESPERA'; }), mal = d.cierres.filter(function (c) { return c.estado === 'MAL'; }), otros = d.cierres.filter(function (c) { return c.estado === 'BIEN' || c.estado === 'ANULADO'; });
+    var partes = d.cierres.length ? [].concat(grupo('Para revisar (' + ver.length + ')', ver), d.cajeros.length ? [crear('h2', 'Por cajero')].concat(d.cajeros.map(cajero)) : [], grupo('Con diferencia', mal), grupo('Bien y anulados', otros)) : [crear('p', 'Todavía no hay cierres para mirar. Empieza con el próximo que cargues.', 'tarjeta cajero')];
+    $('lista').replaceChildren.apply($('lista'), partes);
+    $('reglas').replaceChildren.apply($('reglas'), [
+      'Un cierre está mal si la diferencia pasa de ' + E.plata(d.limite) + ', de más o de menos, en efectivo o en tarjeta.',
+      'Al cajero le sale el aviso al entrar a Tareas, hasta que toca Entendido. No ve importes y los demás no se enteran.',
+      'No se le avisa nada mientras falte el EFECTIVO REAL u otro dato, ni cuando la lectura es dudosa: eso te espera arriba, en Para revisar.',
+      'Si corregís la planilla o anulás un cierre, el aviso y el descuento se van solos.',
+      'En el ranking, cada turno con el cierre mal pierde ' + d.resta + ' puntos.'
+    ].map(function (t) { return crear('li', t); }));
+    $('hora').textContent = 'Datos de las ' + d.hora + '. Esto lo ves solo vos.';
+  }
+  E.empezar(function () { return E.pedir('verCierresCaja', []).then(mostrar); });
+})();
+</script>
+</body>
+</html>
