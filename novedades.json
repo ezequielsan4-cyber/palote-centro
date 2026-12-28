@@ -1,4 +1,7 @@
 [
+  { "v": 89,
+    "cambios": [],
+    "encargado": ["Heladeras y Precios: el aviso del menú sigue hasta que tocás OK 🆗. Vale para esa vez: si vuelve a pasar, te avisa de nuevo"] },
   { "v": 88,
     "cambios": [],
     "encargado": ["Cierres de caja: si un cierre da con más de $2.000 de diferencia, en efectivo o en tarjeta, al cajero le sale un aviso en Tareas y le baja el ranking. Ves todo en Cierre de caja > Diferencias de cada cajero, y ahí podés anular uno"] },
