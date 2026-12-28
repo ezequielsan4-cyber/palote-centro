@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pedido ideal</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  .datos { margin: 0 0 14px; font-size: 14px; color: var(--suave); }
+  .alerta { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: #ffc94d; color: #2b0616; font-weight: 600; } .alerta small { display: block; margin-top: 4px; font-weight: 400; font-size: 14px; }
+  #buscar { width: 100%; min-height: 48px; margin: 0 0 12px; padding: 8px 14px; border: 0; border-radius: 12px; background: #fff; color: #2b0616; font-size: 16px; }
+  .prov { margin-bottom: 10px; border-radius: 16px; background: #fff; color: #2b0616; overflow: hidden; }
+  .ir { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; width: 100%; min-height: 68px; padding: 10px 12px; border: 0; background: none; color: inherit; text-align: left; }
+  .ir .logo { width: 56px; height: 56px; } .ir b { display: block; line-height: 1.2; overflow-wrap: anywhere; } .ir small { display: block; font-size: 14px; color: #6b4a58; } .ir .sin { color: #b3140f; font-weight: 600; } .ir i { font-style: normal; font-size: 26px; color: #a98795; }
+  .ajuste { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 12px 10px; border-top: 1px solid #eadbe0; }
+  .cada { display: flex; align-items: center; gap: 3px; font-size: 14px; white-space: nowrap; } .cada button { width: 44px; height: 44px; border: 1px solid #a98795; border-radius: 12px; background: #fff; color: #6d1a2b; font-size: 22px; font-weight: 700; line-height: 1; }
+  .cada input { width: 32px; height: 44px; padding: 0; border: 0; background: none; color: #2b0616; font-size: 19px; font-weight: 700; text-align: center; } .cada.xrp input { color: #8a6675; }
+  .veinte { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1.5px solid #a98795; border-radius: 12px; background: #fff; color: #6d1a2b; font-weight: 700; white-space: nowrap; } .veinte[aria-pressed=true] { border-color: #1fa855; background: #1fa855; color: #06240f; }
+  .titulo { display: flex; align-items: center; gap: 12px; margin: 14px 0; } .titulo h2 { margin: 0; font-size: 21px; } .titulo .logo { width: 60px; height: 60px; }
+  #detalle .ajuste { margin-bottom: 14px; padding: 10px 12px; border: 0; border-radius: 16px; background: #fff; color: #2b0616; }
+  .atras { min-height: 44px; padding: 0 14px 0 8px; border: 0; border-radius: 12px; background: var(--oscuro); color: #fff; font-weight: 700; }
+  .renglon { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid #eadbe0; } .renglon b { display: block; line-height: 1.25; overflow-wrap: anywhere; } .renglon small { display: block; margin-top: 2px; font-size: 14px; color: #4d2f3c; } .renglon .falta { color: #b3140f; font-weight: 600; }
+  .cant { text-align: center; } .hoja .renglon .cant input { width: 78px; padding: 4px; min-height: 48px; border: 1.5px solid #6d1a2b; border-radius: 12px; background: #fff; color: #2b0616; font-size: 20px; font-weight: 700; text-align: center; } .cant small { margin: 0; } .hoja .renglon .cero input { border-color: #cdb5bf; color: #8a6675; }
+  #detalle .hoja { padding: 2px 16px 14px; } .hoja .claro { width: 100%; margin-top: 12px; } .hoja h3 { margin: 12px 0 0; font-size: 17px; }
+  .botones { display: grid; gap: 10px; margin-top: 14px; } .wsp { min-height: 54px; border: 0; border-radius: 14px; background: #1fa855; color: #06240f; font-weight: 700; font-size: 18px; } .copiar { min-height: 50px; border: 1.5px solid #fff; border-radius: 14px; background: none; color: #fff; font-weight: 700; }
+  #reglas { margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--oscuro); } #reglas summary { min-height: 28px; font-weight: 700; cursor: pointer; } #reglas ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; }
+  .alerta summary { min-height: 40px; padding-top: 8px; cursor: pointer; text-decoration: underline; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🧮 Pedido ideal</h1>
+  <form id="puerta" class="hoja" autocomplete="off">
+    <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
+    <button class="principal">Entrar</button>
+    <p id="puertaAviso" class="aviso" role="status"></p>
+  </form>
+  <div id="app" hidden>
+    <p id="estado" role="status"></p>
+    <div id="avisos"></div>
+    <section id="todos">
+      <p id="datos" class="datos"></p>
+      <input id="buscar" type="search" placeholder="Buscar proveedor o producto" aria-label="Buscar proveedor o producto" autocomplete="off">
+      <div id="lista"></div>
+      <details id="reglas"><summary>Cómo se calcula</summary><ul>
+        <li>Pedir = lo que se vende por día × cada cuántos días llega (más 20% si lo elegís) − lo que hay.</li>
+        <li>Lo que hay es el stock de XRP más las boletas de Recepción que entraron después de guardar TODOS.xls. Las anteriores ya están en ese stock.</li>
+        <li>Los días en gris son un cálculo con las entradas de XRP de noviembre y diciembre. Cuando los cambiás, queda lo que pusiste vos.</li>
+        <li>Si el producto siempre entró de a la misma cantidad (12, 24), el pedido se redondea a esa cantidad. Si ese bulto alcanza para más de 45 días, no se redondea y te lo aclara.</li>
+        <li>En panes, bandejas y fiambres se suma lo que usan los fiambreros en los sánguches.</li>
+        <li>Con el stock en negativo se toma como que no hay nada. Conviene contarlo.</li>
+        <li>Si algo estuvo sin stock, vendió menos de lo que podía: ahí el pedido queda corto.</li>
+      </ul></details>
+    </section>
+    <section id="detalle" hidden></section>
+  </div>
+</main>
+<script src="/palote-centro/encargado.js"></script>
+<script src="/palote-centro/ideal/cuenta.js"></script>
+<script>
+(function () {
+  var E = window.Encargado, C = window.PedidoIdeal, crear = E.crear, $ = function (i) { return document.getElementById(i); }, datos = null, abierto = null, todos = false, puestas = {}, relojes = {}, lugar = 0;
+  var SIN = 'Sin proveedor';
+
+  function n3(x) { return x.toLocaleString('es-AR', { maximumFractionDigits: 2 }); }
+  function boton(texto, clase, hacer) { var b = crear('button', texto, clase); b.type = 'button'; b.addEventListener('click', hacer); return b; }
+  function cuando(b) { return (b.fecha === E.hoy() ? 'hoy' : 'el ' + E.corto(b.fecha).slice(0, 5)) + ' a las ' + b.hora; }
+  function productos(n) { return n + (n === 1 ? ' producto' : ' productos'); }
+  function cantidad(p, i) { var k = p.nombre + '|' + i.cod; return puestas[k] === undefined ? C.pedir(i, p.dias, p.mas).n : puestas[k]; }
+
+  // ---------- Cada cuánto llega y 20% ----------
+  function ajuste(p, cambio) {
+    var x = crear('div', '', 'ajuste'), c = crear('div', '', 'cada' + (p.puesto ? '' : ' xrp')), campo = crear('input'), v = boton('+20%', 'veinte', function () { p.mas = !p.mas; ver(); guardar(p); cambio(); });
+    function poner(d) { d = Math.min(90, Math.max(1, Math.round(d) || p.dias)); if (d !== p.dias || !p.puesto) { p.dias = d; p.puesto = true; guardar(p); cambio(); } ver(); }
+    function ver() { campo.value = p.dias; c.classList.toggle('xrp', !p.puesto); v.setAttribute('aria-pressed', !!p.mas); v.textContent = p.mas ? '✓ +20%' : '+20%'; }
+    var menos = boton('−', '', function () { poner(p.dias - 1); }), mas = boton('+', '', function () { poner(p.dias + 1); });
+    menos.setAttribute('aria-label', 'Un día menos'); mas.setAttribute('aria-label', 'Un día más');
+    campo.type = 'text'; campo.inputMode = 'numeric'; campo.maxLength = 2; campo.setAttribute('aria-label', 'Cada cuántos días llega ' + (p.nombre || SIN));
+    campo.addEventListener('focus', function () { campo.select(); }); campo.addEventListener('change', function () { poner(Number(campo.value)); });
+    v.setAttribute('aria-label', 'Sumar 20% al pedido de ' + p.nombre);
+    c.append(crear('span', 'Llega cada'), menos, campo, mas, crear('span', 'días')); x.append(c, v); ver();
+    return x;
+  }
+  // Espera a que termine de tocar + y −, y guarda una sola vez. Si falla, queda en pantalla y se avisa.
+  function guardar(p) {
+    clearTimeout(relojes[p.nombre]);
+    relojes[p.nombre] = setTimeout(function () {
+      E.pedir('ponerIdeal', [p.nombre, p.dias, p.mas]).then(function () { $('estado').textContent = ''; }, function (e) { $('estado').textContent = '❌ No se guardó el cambio de ' + p.nombre + ': ' + e.message; $('estado').scrollIntoView({ block: 'center' }); });
+    }, 900);
+  }
+
+  // ---------- Todos los proveedores ----------
+  function resumen(p, info) {
+    var pide = p.items.filter(function (i) { return C.pedir(i, p.dias, p.mas).n > 0; }), sin = pide.filter(function (i) { return i.hay <= 0; }).length;
+    info.replaceChildren(crear('b', p.nombre || SIN), crear('small', pide.length ? productos(pide.length) + ' para pedir' : 'Alcanza: no hace falta pedir'));
+    if (sin) info.append(crear('small', sin + ' sin stock', 'sin'));
+    if (p.llego.length) info.append(crear('small', '🚚 Llegó ' + cuando(p.llego[p.llego.length - 1])));
+  }
+  function tarjeta(p) {
+    var x = crear('div', '', 'prov'), ir = boton('', 'ir', function () { abrir(p); }), info = crear('span');
+    resumen(p, info); ir.append(E.logo(p.nombre || SIN), info, crear('i', '›')); x.append(ir);
+    if (p.nombre) x.append(ajuste(p, function () { resumen(p, info); }));
+    return x;
+  }
+  function listar() {
+    var t = E.sinTildes($('buscar').value), l = datos.provs.filter(function (p) { return !t || E.sinTildes(p.nombre || SIN).indexOf(t) >= 0 || (t.length > 2 && p.items.some(function (i) { return E.sinTildes(i.nombre).indexOf(t) >= 0; })); });
+    if (t) l.sort(function (a, b) { return (E.sinTildes(b.nombre).indexOf(t) >= 0) - (E.sinTildes(a.nombre).indexOf(t) >= 0); });
+    $('lista').replaceChildren.apply($('lista'), l.length ? l.map(tarjeta) : [crear('p', 'No hay ninguno con ese nombre.', 'vacio')]);
+  }
+
+  // ---------- Un proveedor ----------
+  function abrir(p) { lugar = window.scrollY; abierto = p; todos = false; history.pushState({ ideal: 1 }, ''); pintar(); window.scrollTo(0, 0); }
+  function cerrar() { abierto = null; $('detalle').hidden = true; $('todos').hidden = false; listar(); window.scrollTo(0, lugar); }
+  window.addEventListener('popstate', function () { if (abierto) cerrar(); });
+
+  function pintar() {
+    var p = abierto, d = $('detalle'), cab = crear('div', '', 'titulo'), hoja = crear('div', '', 'hoja'), total = crear('p', '', 'datos'), partes;
+    $('todos').hidden = true; d.hidden = false;
+    cab.append(E.logo(p.nombre || SIN), crear('h2', p.nombre || SIN));
+    partes = [boton('‹ Todos', 'atras', function () { history.back(); }), cab];
+    if (p.nombre) partes.push(ajuste(p, function () { p.items.forEach(function (i) { delete puestas[p.nombre + '|' + i.cod]; }); lineas(); }));
+    else partes.push(crear('p', 'Se vendieron en diciembre, pero en XRP no entraron desde el 1 de noviembre. No sé quién los trae.', 'datos'));
+    p.llego.forEach(function (b) {
+      if (!b.sin.length) return;
+      var a = crear('div', 'La boleta de ' + cuando(b) + ' trajo ' + productos(b.sin.length) + ' que no pude descontar solo. Fijate antes de pedir, o volvé a guardar TODOS.xls cuando esté cargada en XRP.', 'alerta');
+      var ver = crear('details'); ver.append(crear('summary', 'Ver cuáles'), crear('small', b.sin.join(' · '))); a.append(ver); partes.push(a);
+    });
+    function lineas() {
+      var orden = p.items.slice().sort(function (a, b) { return Math.max(0, a.hay) / a.porDia - Math.max(0, b.hay) / b.porDia || b.porDia - a.porDia; }), l = orden.filter(function (i) { return todos || cantidad(p, i) !== 0 || C.pedir(i, p.dias, p.mas).n; });
+      hoja.replaceChildren(crear('h3', l.length ? productos(l.length) + (todos ? '' : ' para pedir') : 'No hace falta pedir: alcanza para ' + p.dias + (p.dias === 1 ? ' día.' : ' días.')));
+      l.forEach(function (i) { hoja.append(renglon(p, i, sumar)); });
+      hoja.append(boton(todos ? 'Ver solo lo que falta' : 'Ver todos los productos', 'claro', function () { todos = !todos; lineas(); }));
+      sumar();
+    }
+    function sumar() {
+      var s = 0, falta = false;
+      p.items.forEach(function (i) { var n = Number(cantidad(p, i)) || 0; s += n * i.costo; if (n && !i.costo) falta = true; });
+      total.textContent = s ? 'Pedido de unos ' + E.plata(Math.round(s)) + ' al último costo de XRP, sin IVA' + (falta ? ' (algunos no tienen costo cargado).' : '.') : '';
+    }
+    var bot = crear('div', '', 'botones');
+    bot.append(boton('Mandar por WhatsApp', 'wsp', function () { var t = texto(p); if (t) window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); }),
+      boton('Copiar el pedido', 'copiar', function () { var b = this, t = texto(p); if (t) navigator.clipboard.writeText(t).then(function () { b.textContent = '✓ Copiado'; }, function () { b.textContent = 'No se pudo copiar'; }).then(function () { setTimeout(function () { b.textContent = 'Copiar el pedido'; }, 2500); }); }));
+    lineas(); d.replaceChildren.apply(d, partes.concat([hoja, total, bot]));
+  }
+
+  function renglon(p, i, sumar) {
+    var x = crear('div', '', 'renglon'), info = crear('div'), der = crear('div'), campo = crear('input'), u = i.kg ? ' kg' : ' u', c = C.pedir(i, p.dias, p.mas), k = p.nombre + '|' + i.cod, alcanza = i.porDia ? Math.floor(Math.max(0, i.hay) / i.porDia) : 0;
+    info.append(crear('b', i.nombre), crear('small', i.hay < 0 ? 'XRP en negativo (' + n3(i.hay) + u + '): contalo' : i.hay === 0 ? 'Sin stock' : 'Hay ' + n3(i.hay) + u + ', alcanza ' + alcanza + (alcanza === 1 ? ' día' : ' días'), i.hay <= 0 ? 'falta' : ''));
+    info.append(crear('small', (i.uso ? 'Se usa o vende ' : 'Se vende ') + (i.porDia >= 1 ? n3(i.porDia) + u + ' por día' : n3(i.porDia * 7) + u + ' por semana') + (i.llego ? ' · incluye ' + n3(i.llego) + u + ' de la boleta nueva' : '')));
+    if (i.bulto > 1) info.append(crear('small', c.suelto ? 'Suele venir de a ' + i.bulto + ': te alcanzaría ' + Math.round(i.bulto / i.porDia) + ' días' : 'Viene de a ' + i.bulto));
+    campo.type = 'text'; campo.inputMode = 'decimal'; campo.setAttribute('aria-label', 'Cuánto pedir de ' + i.nombre); campo.value = String(cantidad(p, i)).replace('.', ',');
+    function color() { der.className = 'cant' + (Number(cantidad(p, i)) ? '' : ' cero'); }
+    campo.addEventListener('focus', function () { campo.select(); });
+    campo.addEventListener('input', function () { var t = campo.value.trim().replace(',', '.'); puestas[k] = t === '' ? 0 : /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN; campo.setAttribute('aria-invalid', isNaN(puestas[k])); color(); sumar(); });
+    der.append(campo, crear('small', i.kg ? 'kg' : 'unidades')); color(); x.append(info, der);
+    return x;
+  }
+
+  function texto(p) {
+    var l = [], mal = '';
+    p.items.forEach(function (i) { var n = cantidad(p, i); if (isNaN(n)) mal = i.nombre; else if (n > 0) l.push('- ' + n3(n) + (i.kg ? ' kg' : '') + ' ' + i.nombre); });
+    if (mal || !l.length) { $('estado').textContent = mal ? '❌ Revisá la cantidad de ' + mal : '❌ No hay nada para pedir: están todas en 0'; $('estado').scrollIntoView({ block: 'center' }); return ''; }
+    $('estado').textContent = '';
+    return 'Hola! Pedido de Palote Centro:\n' + l.sort().join('\n') + '\nGracias!';
+  }
+
+  function mostrar(d, insumos) {
+    var a = [], dia = function (f) { return f.slice(8, 10) + '/' + f.slice(5, 7); };
+    datos = C.preparar(d, insumos);
+    $('datos').textContent = 'Stock de XRP del ' + dia(d.stock) + ' a las ' + d.stock.slice(11) + ' y ventas del ' + dia(d.ventas.ini) + ' al ' + dia(d.ventas.fin) + (d.ventas.conAnterior ? ', completadas con las del mes anterior' : '') + '.';
+    if (d.stock.slice(0, 10) < E.mover(E.hoy(), -1)) a.push('El stock es del ' + dia(d.stock) + '. Guardá TODOS.xls y VENTAS.xls de hoy para que el pedido salga bien.');
+    if (d.error) a.push('No pude actualizar con los últimos archivos: ' + d.error);
+    if (d.avisoRecepcion) a.push('No pude leer Recepción: lo que llegó después de guardar el stock no está descontado. ' + d.avisoRecepcion);
+    if (!insumos) a.push('No pude leer lo que usan los fiambreros: los panes, bandejas y fiambres pueden quedar cortos.');
+    $('avisos').replaceChildren.apply($('avisos'), a.map(function (t) { return crear('p', t, 'alerta'); }));
+    if (abierto) { abierto = datos.provs.filter(function (p) { return p.nombre === abierto.nombre; })[0] || null; if (abierto) return pintar(); cerrar(); } else listar();
+  }
+
+  $('buscar').addEventListener('input', listar);
+  E.empezar(function () {
+    var ins = E.pedirProduccion('verInsumos', ['']).catch(function () { return null; });
+    return E.pedir('verIdeal', []).then(function (d) { return ins.then(function (i) { mostrar(d, i); }); });
+  });
+})();
+</script>
+</body>
+</html>
