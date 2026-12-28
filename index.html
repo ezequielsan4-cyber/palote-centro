@@ -57,12 +57,10 @@
   main nav .ico, main nav .ico svg { width: calc(54 * var(--u)); height: calc(54 * var(--u)); } main nav .ico { border-radius: calc(15 * var(--u)); }
   nav b { font-size: clamp(14.5px, calc(17.5 * var(--u)), 4.8vw); padding-top: calc(7 * var(--u)); line-height: 1.15; }
   .sub { font-size: clamp(12px, calc(13 * var(--u)), 3.5vw); line-height: 1.25; margin-top: calc(2 * var(--u)); }
-  /* Barras del equipo, abajo de las apps: Avisar a Mati y Cuándo cobro, una al lado de la otra */
-  #barras { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: calc(10 * var(--u)); margin-top: calc(6 * var(--u)); }
-  #barras a { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: calc(5 * var(--u)) 9px; border-radius: 16px; background: #ffcf4a; color: #3b2600; text-decoration: none; transition: transform .12s; } #barras a:active { transform: scale(.98); } #barras a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; } #barras #cobro { background: #c9f0d8; color: #0b3d22; }
-  #barras svg { flex: none; width: calc(38 * var(--u)); height: calc(38 * var(--u)); border-radius: calc(11 * var(--u)); background: linear-gradient(145deg, #c42a66, #5c0a2e); } #barras #cobro svg { background: linear-gradient(145deg, #2fae6d, #0b4f2d); } #barras b { display: block; font-size: clamp(13.5px, calc(15.5 * var(--u)), 17px); line-height: 1.15; } #barras small { display: block; font-size: clamp(12px, calc(12.5 * var(--u)), 14px); line-height: 1.2; }
-  main:not(.enc) { --alto: calc(100dvh * .915); } main:not(.enc):has(#actualizar span:not(:empty)) { --alto: calc((100dvh - 54px) * .915); }   /* le hace lugar a las barras */
-  .enc #barras { display: none; }
+  #avisar { display: flex; align-items: center; gap: 12px; margin-top: calc(6 * var(--u)); padding: calc(5 * var(--u)) 14px; border-radius: 16px; background: #ffcf4a; color: #3b2600; text-decoration: none; transition: transform .12s; } #avisar:active { transform: scale(.98); } #avisar:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #avisar svg { flex: none; width: calc(42 * var(--u)); height: calc(42 * var(--u)); border-radius: calc(12 * var(--u)); background: linear-gradient(145deg, #c42a66, #5c0a2e); } #avisar b { display: block; font-size: clamp(15px, calc(17.5 * var(--u)), 19px); line-height: 1.15; } #avisar small { display: block; font-size: clamp(12px, calc(13 * var(--u)), 14px); line-height: 1.25; }
+  main:not(.enc):has(#avisar:not([hidden])) { --alto: calc(100dvh * .915); }   /* le hace lugar a Avisar a Mati */
+  .enc #avisar { display: none; }
   #soy { min-height: max(36px, calc(42 * var(--u))); font-size: 14px; }
   .firma { margin: 0; line-height: 1.2; }
   #puerta { width: calc(100% - 40px); max-width: 340px; border: 0; border-radius: 20px; padding: 22px; background: #fff; color: #2b0616; } #puerta::backdrop { background: rgba(43,6,22,.7); } #puerta form { display: grid; gap: 12px; } #puerta label { font-size: 19px; font-weight: 700; }
@@ -143,10 +141,7 @@
     </a>
   </nav>
   <!-- Para el equipo. DESDE: el día y la hora en que aparece -->
-  <div id="barras">
-    <a id="avisar" href="/palote-centro/avisar/" data-desde="2026-12-29T07:00:00-03:00" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><g class="m sacude suenaA"><path d="M10 26v12h9l19 12V14L19 26z" fill="#fff"/><path d="M17 38h8l3 14h-8z" fill="#ffcf4a"/></g><path class="m lateM" d="M45 24c4 4 4 12 0 16M51 18c7 7 7 21 0 28" fill="none" stroke="#ffcf4a" stroke-width="4.500" stroke-linecap="round"/></svg><span><b>Avisar a Mati</b><small>Qué falta o ideas</small></span></a>
-    <a id="cobro" href="/palote-centro/cobro/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="14" width="38" height="38" rx="6" fill="#fff"/><path d="M9 26v-6a6 6 0 0 1 6-6h26a6 6 0 0 1 6 6v6z" fill="#2fae6d"/><path d="M19 10v8M37 10v8" stroke="#fff" stroke-width="4" stroke-linecap="round"/><g class="m voltea"><circle cx="43" cy="43" r="14" fill="#ffcf4a" stroke="#b06f00" stroke-width="2.500"/><path d="M47.500 38c-1.300-2-8.600-2.400-8.600 1.500 0 4.200 8.900 2.400 8.900 6.700 0 4.200-8.200 3.800-9.400 1.400M43 34v18" fill="none" stroke="#7a4a00" stroke-width="2.600" stroke-linecap="round"/></g></svg><span><b>Cuándo cobro</b><small>Tu fecha de pago</small></span></a>
-  </div>
+  <a id="avisar" href="/palote-centro/avisar/" data-desde="2026-12-29T07:00:00-03:00" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><g class="m sacude suenaA"><path d="M10 26v12h9l19 12V14L19 26z" fill="#fff"/><path d="M17 38h8l3 14h-8z" fill="#ffcf4a"/></g><path class="m lateM" d="M45 24c4 4 4 12 0 16M51 18c7 7 7 21 0 28" fill="none" stroke="#ffcf4a" stroke-width="4.500" stroke-linecap="round"/></svg><span><b>Avisar a Mati</b><small>Qué falta o una idea</small></span></a>
   <!-- Menú del encargado (menu-encargado.css): entra entero en la pantalla. Para sumar un panel, copiar un <a> dentro de su grupo (hasta 5), con un nombre corto y un dibujo de 64 x 64 -->
   <section id="encargado" aria-label="Encargado" hidden>
     <a id="cobraHoy" href="/palote-centro/cobros/" hidden></a>
