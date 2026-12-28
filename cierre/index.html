@@ -35,6 +35,9 @@
   .efectivo input { width: 100%; min-height: 52px; padding: 8px 12px; border: 1px solid #a98795; border-radius: 12px; background: #fff; color: #2b0616; font: 700 20px Roboto, "Segoe UI", Arial, sans-serif; }
   .efectivo button { width: 100%; min-height: 50px; border: 0; border-radius: 12px; background: #6d1a2b; color: #fff; font: 700 17px Roboto, "Segoe UI", Arial, sans-serif; } .efectivo button:disabled { opacity: .5; }
   .efectivo .nota { font-size: 14px; color: #6b4a58; } .efectivo .dif { font-weight: 700; color: #11653a; } .efectivo .dif.pasa { color: #b3140f; }
+  #aMano > button { width: 100%; min-height: 54px; margin: 0 0 14px; border: 0; border-radius: 14px; background: #ffe08a; color: #3d2a00; font: 700 17px Roboto, "Segoe UI", Arial, sans-serif; }
+  .aMano { margin: 0 0 16px; padding: 14px; border-radius: 16px; background: #fff; color: #2b0616; } .aMano h3 { margin: 0; font-size: 19px; } .aMano h4 { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid #e3d3d9; font-size: 17px; }
+  .aMano select { width: 100%; min-height: 52px; padding: 8px 12px; border: 1px solid #a98795; border-radius: 12px; background: #fff; color: #2b0616; font: 700 20px Roboto, "Segoe UI", Arial, sans-serif; } .aMano summary { background: #f5e9ed; } .aMano details label { margin-top: 8px; }
   .guardado { margin: 10px 0; padding: 12px; border-radius: 12px; background: #d9f5df; color: #0c3d1f; font-weight: 600; }
   #cajeros { display: block; margin-top: 16px; padding: 14px; border: 2px solid #fff; border-radius: 16px; color: #fff; font-weight: 700; text-align: center; text-decoration: none; }
   h2 { margin: 26px 0 10px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.3); font-size: 18px; }
@@ -64,6 +67,7 @@
   <label class="foto" id="posnet"><i class="mp" role="img" aria-label="Mercado Pago"></i><span><b>Cierre de posnet</b><small>Tocá para sacar la foto</small></span><img alt="" hidden><input type="file" accept="image/*" capture="environment"></label>
   <button id="enviar" type="button" disabled>Enviar cierre</button>
   <p id="estado" role="status"></p>
+  <div id="aMano"></div>
   <div id="efectivos"></div>
   <a id="cajeros" href="/palote-centro/cajeros/">💵 Diferencias de cada cajero</a>
   <h2>Cierres enviados</h2>
@@ -79,13 +83,14 @@
 </dialog>
 <script src="/palote-centro/encargado.js"></script>
 <script src="/palote-centro/efectivo-real.js"></script>
+<script src="/palote-centro/cierre/a-mano.js"></script>
 <script>
 (function () {
   // App "Administración Palote" (proyecto FOTO TICKET): lee los tickets y completa INGRESOS - PDV CENTRO
   var URL_APP = 'https://script.google.com/macros/s/AKfycbxrLLt1LvU9pFBeM38VBvR-sd9N0v8uC-tZb1WI0vSYU7gTR-M-9HwvMkOSxmt3qQ-LXA/exec';
   // Lista completa y fotos guardadas: las da el puente de Vencimientos, que controla el PIN de encargado
   var URL_CIERRES = 'https://script.google.com/macros/s/AKfycbyvsWO52OXnhhgAKl9dRHUgiiPRYHQ9U2uEckssgEblSapCAhSx1cUePQkAiH30Op8kTQ/exec';
-  var fotos = {}, paraMandar = null, boton = document.getElementById('enviar'), mandar = document.getElementById('mandar'), estado = document.getElementById('estado'), lista = document.getElementById('lista');
+  var fotos = {}, cajeros = [], aMano = document.getElementById('aMano'), paraMandar = null, boton = document.getElementById('enviar'), mandar = document.getElementById('mandar'), estado = document.getElementById('estado'), lista = document.getElementById('lista');
 
   // Lo manda solo Matias (pedido del 28-12): sin el PIN de encargado en este celular no se ve nada, y la planilla también lo controla al enviar
   function pinGuardado(v) { try { if (v === undefined) return localStorage.getItem('pinVenc'); if (v) localStorage.setItem('pinVenc', v); else localStorage.removeItem('pinVenc'); } catch (e) { return null; } }   // el mismo del panel de Vencimientos
@@ -132,7 +137,7 @@
     });
     try {
       var g = JSON.parse(localStorage.getItem(clave(tipo)));
-      if (g && Date.now() - g.t < 3600000) poner(tipo, g.foto); else guardar(tipo, null);
+      if (g && Date.now() - g.t < 12 * 3600000) poner(tipo, g.foto); else guardar(tipo, null);
     } catch (e) {}
   });
 
@@ -171,25 +176,48 @@
     }).catch(function (e) { boton.disabled = false; decir('❌ ' + e.message, 'mal'); });
   });
 
-  function enviar() {
-    var entradas = document.querySelectorAll('.foto input');
-    function trabar(si) { boton.disabled = si; document.body.classList.toggle('quieto', si); entradas.forEach(function (i) { i.disabled = si; }); }
-    trabar(true);
-    decir('⏳ Leyendo los tickets... puede tardar un minuto. No cierres la app.');
-    fetch(URL_APP, { method: 'POST', credentials: 'omit', body: JSON.stringify({ accion: 'enviar', f: 'enviar', pin: pinGuardado(), caja: fotos.caja.split(',')[1], posnet: fotos.posnet.split(',')[1] }) })
+  // Manda las dos fotos. Con mano, los importes van escritos y la planilla no usa el lector.
+  function mandarCierre(mano, pisar) {
+    return fetch(URL_APP, { method: 'POST', credentials: 'omit', body: JSON.stringify({ accion: 'enviar', f: 'enviar', pin: pinGuardado(), caja: fotos.caja.split(',')[1], posnet: fotos.posnet.split(',')[1], mano: mano, pisar: pisar }) })
       .then(function (r) { return r.json(); })
       .catch(function () { throw new Error('No hubo respuesta. Antes de mandarlo de nuevo, fijate si aparece en Cierres enviados.'); })
     .then(function (r) {
-      if (!r.ok) throw new Error(r.error || 'No se pudo cargar el cierre.');
+      if (r.ok) return r;
+      var e = new Error(r.error || 'No se pudo cargar el cierre.');
+      e.respondio = true; e.yaEsta = r.yaEsta; e.sinLector = r.sinLector;
+      throw e;
+    });
+  }
+  function trabar(si) { boton.disabled = si; document.body.classList.toggle('quieto', si); document.querySelectorAll('.foto input').forEach(function (i) { i.disabled = si; }); }
+  function listo(r) {
+    aMano.replaceChildren();
+    poner('caja', null); poner('posnet', null);
+    decir('✅ Cierre cargado: ' + r.turno + (r.cajero ? ' — ' + r.cajero : '') + ' (' + dia(r.fecha) + ')', 'ok');
+    cargar(true);
+  }
+
+  function enviar() {
+    trabar(true); aMano.replaceChildren();
+    decir('⏳ Leyendo los tickets... puede tardar un par de minutos. No cierres la app.');
+    mandarCierre().then(function (r) { trabar(false); listo(r); }, function (e) {
       trabar(false);
-      poner('caja', null); poner('posnet', null);
-      decir('✅ Cierre cargado: ' + r.turno + (r.cajero ? ' — ' + r.cajero : '') + ' (' + dia(r.fecha) + ')', 'ok');
-      cargar(true);
-    }).catch(function (e) {
-      trabar(false);
-      decir('❌ ' + e.message, 'mal');
+      decir('❌ ' + e.message + (e.sinLector ? ' Las fotos siguen acá: tocá Enviar cierre en unos minutos o cargá los importes a mano.' : ''), 'mal');
+      if (e.respondio && !/PIN|Bloqueado/.test(e.message)) ofrecerAMano();
       cargar();
     });
+  }
+
+  // Si el lector no pudo, se copian los importes de los tickets
+  function ofrecerAMano() {
+    var b = linea('button', '✍️ Cargar los importes a mano');
+    b.type = 'button';
+    b.addEventListener('click', function () {
+      window.cierreAMano(aMano, cajeros, function (datos, pisar) {
+        trabar(true);
+        return mandarCierre(datos, pisar).then(function (r) { trabar(false); listo(r); estado.scrollIntoView({ block: 'center' }); }, function (e) { trabar(false); throw e; });
+      });
+    });
+    aMano.replaceChildren(b);
   }
 
   function linea(etiqueta, texto, clase) { var x = document.createElement(etiqueta); x.textContent = texto; if (clase) x.className = clase; return x; }
@@ -219,6 +247,7 @@
     window.EfectivoReal.cargar(pedir, ir);
     pedir('listarCierres', []).then(function (items) {
       var meses = {}, orden = [];
+      cajeros = items.map(function (i) { return i.cajero; }).filter(function (n, k, l) { return n && l.indexOf(n) === k; });
       lista.replaceChildren.apply(lista, items.length ? items.slice(0, 3).map(tarjeta) : [linea('div', 'Todavía no hay cierres enviados.', 'vacio')]);
       items.slice(3).forEach(function (i) {
         var m = i.fecha.slice(0, 7);
