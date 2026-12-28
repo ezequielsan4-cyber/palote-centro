@@ -12,10 +12,13 @@ main.enc { --u: clamp(.76px, var(--alto) / 800, 1.14px); padding-left: 12px; pad
 .enc #reloj { grid-column: 3; grid-row: 1; font-size: calc(19 * var(--u)); }
 .enc:has(#actualizar:not([hidden]) span:empty) header { padding-right: 46px; }
 
-/* Mis tareas: una franja arriba de los grupos, con lo que queda para hoy */
-#misTareas { display: flex; align-items: center; gap: 10px; min-height: calc(46 * var(--u)); padding: 0 14px 0 10px; border-radius: 16px; background: #fff; color: #2b0616; text-decoration: none; transition: transform .16s; }
-#misTareas:active { transform: scale(.97); } #misTareas:focus-visible { outline: 3px solid #ffd1e1; outline-offset: 2px; }
-#misTareas svg { width: calc(30 * var(--u)); height: calc(30 * var(--u)); } #misTareas b { flex: 1; font-size: calc(17 * var(--u)); } #misTareas span { font-size: 14px; font-weight: 600; color: #11653a; } #misTareas .faltan { color: #a5164a; }
+/* Arriba de los grupos: Mis tareas, con lo que queda para hoy, y Avisos, lo que mandó el equipo */
+#franjas { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+#franjas a { position: relative; display: flex; align-items: center; gap: 9px; min-height: calc(46 * var(--u)); padding: 0 14px 0 10px; border-radius: 16px; background: #fff; color: #2b0616; text-decoration: none; transition: transform .16s; }
+#franjas a:active { transform: scale(.97); } #franjas a:focus-visible { outline: 3px solid #ffd1e1; outline-offset: 2px; }
+#franjas svg { flex: none; width: calc(30 * var(--u)); height: calc(30 * var(--u)); } #franjas b { display: block; font-size: calc(16 * var(--u)); line-height: 1.15; }
+.quedan { display: block; font-size: max(12px, calc(13 * var(--u))); font-weight: 600; line-height: 1.2; color: #11653a; } .quedan.faltan { color: #a5164a; }
+#franjas .globo { top: -7px; right: -3px; }
 
 /* Grupos: un panel traslúcido con los íconos sueltos, sin cuadros blancos */
 #encargado { display: grid; gap: calc(8 * var(--u)); margin: auto 0; }

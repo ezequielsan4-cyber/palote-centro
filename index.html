@@ -57,6 +57,10 @@
   main nav .ico, main nav .ico svg { width: calc(54 * var(--u)); height: calc(54 * var(--u)); } main nav .ico { border-radius: calc(15 * var(--u)); }
   nav b { font-size: clamp(14.5px, calc(17.5 * var(--u)), 4.8vw); padding-top: calc(7 * var(--u)); line-height: 1.15; }
   .sub { font-size: clamp(12px, calc(13 * var(--u)), 3.5vw); line-height: 1.25; margin-top: calc(2 * var(--u)); }
+  #avisar { display: flex; align-items: center; gap: 12px; margin-top: calc(6 * var(--u)); padding: calc(5 * var(--u)) 14px; border-radius: 16px; background: #ffcf4a; color: #3b2600; text-decoration: none; transition: transform .12s; } #avisar:active { transform: scale(.98); } #avisar:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #avisar svg { flex: none; width: calc(42 * var(--u)); height: calc(42 * var(--u)); border-radius: calc(12 * var(--u)); background: linear-gradient(145deg, #c42a66, #5c0a2e); } #avisar b { display: block; font-size: clamp(15px, calc(17.5 * var(--u)), 19px); line-height: 1.15; } #avisar small { display: block; font-size: clamp(12px, calc(13 * var(--u)), 14px); line-height: 1.25; }
+  main:not(.enc):has(#avisar:not([hidden])) { --alto: calc(100dvh * .915); }   /* le hace lugar a Avisar a Mati */
+  .enc #avisar { display: none; }
   #soy { min-height: max(36px, calc(42 * var(--u))); font-size: 14px; }
   .firma { margin: 0; line-height: 1.2; }
   #puerta { width: calc(100% - 40px); max-width: 340px; border: 0; border-radius: 20px; padding: 22px; background: #fff; color: #2b0616; } #puerta::backdrop { background: rgba(43,6,22,.7); } #puerta form { display: grid; gap: 12px; } #puerta label { font-size: 19px; font-weight: 700; }
@@ -135,9 +139,14 @@
       <b>Horarios</b><span class="sub">Turnos y francos</span>
     </a>
   </nav>
+  <!-- Para el equipo. DESDE: el día y la hora en que aparece -->
+  <a id="avisar" href="/palote-centro/avisar/" data-desde="2026-12-29T07:00:00-03:00" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><g class="m sacude suenaA"><path d="M10 26v12h9l19 12V14L19 26z" fill="#fff"/><path d="M17 38h8l3 14h-8z" fill="#ffcf4a"/></g><path class="m lateM" d="M45 24c4 4 4 12 0 16M51 18c7 7 7 21 0 28" fill="none" stroke="#ffcf4a" stroke-width="4.500" stroke-linecap="round"/></svg><span><b>Avisar a Mati</b><small>Qué falta o una idea</small></span></a>
   <!-- Menú del encargado (menu-encargado.css): entra entero en la pantalla. Para sumar un panel, copiar un <a> dentro de su grupo (hasta 5), con un nombre corto y un dibujo de 64 x 64 -->
   <section id="encargado" aria-label="Encargado" hidden>
-    <a id="misTareas" href="/palote-centro/mis-tareas/"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="#2fc46f"/><path class="m lateM" d="M20 33l8.500 8.500 16-18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Mis tareas</b><span role="status"></span></a>
+    <div id="franjas">
+      <a id="misTareas" href="/palote-centro/mis-tareas/"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="#2fc46f"/><path class="m lateM" d="M20 33l8.500 8.500 16-18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="dos"><b>Mis tareas</b><span class="quedan" role="status"></span></span></a>
+      <a id="avisosEquipo" href="/palote-centro/avisos/"><svg viewBox="0 0 64 64" aria-hidden="true"><g class="m sacude suenaA"><path d="M10 26v12h9l19 12V14L19 26z" fill="#b3194f"/><path d="M17 38h8l3 14h-8z" fill="#ffcf4a"/></g><path class="m lateM" d="M45 24c4 4 4 12 0 16M51 18c7 7 7 21 0 28" fill="none" stroke="#ffcf4a" stroke-width="4.500" stroke-linecap="round"/></svg><b>Avisos</b><span id="avisosNuevos" class="globo" hidden></span></a>
+    </div>
     <div class="panel"><h2>Control del día</h2><div class="grupo">
       <a href="/palote-centro/resumen/" style="--a:#ff6b8b;--b:#b3194f"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="13" y="12" width="38" height="42" rx="6" fill="#fff"/><rect x="23" y="8" width="18" height="9" rx="4" fill="#ffcf4a"/><rect class="m crece" x="20" y="35" width="6" height="12" rx="2" fill="#2fae6d"/><rect class="m crece d1" x="29" y="28" width="6" height="19" rx="2" fill="#f28a1c"/><rect class="m crece d2" x="38" y="23" width="6" height="24" rx="2" fill="#d1235c"/></svg></span><b>Resumen</b></a>
       <a href="/palote-centro/vencimientos/?encargado" style="--a:#ffae3d;--b:#c2500a"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="13" width="38" height="38" rx="6" fill="#fff"/><path d="M10 25v-6a6 6 0 0 1 6-6h26a6 6 0 0 1 6 6v6z" fill="#d62828"/><path d="M20 9v8M38 9v8" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M18 33h5M28 33h5M18 41h5" stroke="#e8b99a" stroke-width="4.500" stroke-linecap="round"/><g class="m sacude"><path d="M45 32.500L57 53a1.500 1.500 0 0 1-1.300 2.300H34.300A1.500 1.500 0 0 1 33 53z" fill="#ffcf4a" stroke="#7a2c04" stroke-width="2.500" stroke-linejoin="round"/><path d="M45 41v6M45 51v.1" stroke="#7a2c04" stroke-width="3.500" stroke-linecap="round"/></g></svg></span><b>Vencimientos</b></a>
@@ -204,6 +213,12 @@
   saludar();
   window.addEventListener('pageshow', saludar);
 
+  // "Avisar a Mati" aparece solo cuando llega su día
+  function mostrarAvisar() { var a = document.getElementById('avisar'); a.hidden = Date.now() < Date.parse(a.dataset.desde); }
+  mostrarAvisar();
+  window.addEventListener('pageshow', mostrarAvisar);
+  document.addEventListener('visibilitychange', mostrarAvisar);
+
   // El encargado saca o cambia el nombre guardado en este celular. Pide tener una clave guardada: si no, serviría para saltear el franco.
   var elegir = document.getElementById('quien');
   function nombreGuardado() { return (localStorage.getItem('palote_soy_tareas') || localStorage.getItem('palote_soy') || '').trim().split(' ')[0]; }
@@ -250,11 +265,11 @@
     soy.textContent = si ? 'Salir de encargado en este celular' : 'Soy el encargado';
     empleados();
     document.dispatchEvent(new Event('palote-encargado'));   // lo escucha bloqueo.js
-    if (si) { misTareas(); insumos(); precios(); heladeras(); }
+    if (si) { misTareas(); avisos(); insumos(); precios(); heladeras(); }
   }
   // Cuántas de sus tareas quedan para hoy. Las de "ver" que ya abrió (visitas.js) cuentan como hechas.
   function misTareas() {
-    var aviso = document.querySelector('#misTareas span');
+    var aviso = document.querySelector('#misTareas .quedan');
     if (!leer('pinVenc')) return;
     if (!window.paloteRed) { window.addEventListener('load', function () { if (window.paloteRed && pinGuardado()) misTareas(); }); return; }
     window.paloteRed.pedir('vencimientos', VENCIMIENTOS, 'verMisTareas', [leer('pinVenc')]).then(function (d) {
@@ -265,6 +280,16 @@
       n = l.filter(function (t) { return !t.hecha && !(t.alAbrir && !t.destildada && v['/palote-centro/' + t.abre.toLowerCase() + '/']); }).length;
       aviso.textContent = !l.length ? '' : n ? (n === 1 ? 'Queda 1 para hoy' : 'Quedan ' + n + ' para hoy') : 'Todo hecho';
       aviso.classList.toggle('faltan', !!n);
+    }).catch(function () {});
+  }
+  // Lo que avisó el equipo y todavía no vio. En rojo si hay algo urgente.
+  function avisos() {
+    var globo = document.getElementById('avisosNuevos');
+    if (!leer('pinVenc')) return;
+    if (!window.paloteRed) { window.addEventListener('load', function () { if (window.paloteRed && pinGuardado()) avisos(); }); return; }
+    window.paloteRed.pedir('vencimientos', VENCIMIENTOS, 'verAvisos', [leer('pinVenc')]).then(function (d) {
+      globo.textContent = d.nuevos; globo.hidden = !d.nuevos; globo.classList.toggle('grave', !!d.urgentes);
+      globo.setAttribute('aria-label', d.nuevos + ' sin ver' + (d.urgentes ? ', ' + d.urgentes + ' urgentes' : ''));
     }).catch(function () {});
   }
   // Avisa en el menú cuántas bandejas y panes hay que pedir. Si no se puede leer, no muestra nada.

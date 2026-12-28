@@ -93,6 +93,7 @@
       fin: function (r) { return r.ok || /ya fue enviado/i.test(r.msg) ? '' : r.msg; } },
     'vencimientos.guardarVencimiento': { que: 'Vencimiento', r: function () { return {}; },
       fin: function (r, a) { return !r || !r.duplicado || r.quien === a[0].empleado ? '' : a[0].producto + ' con esa fecha ya lo había cargado ' + (r.quien || 'otra persona') + '.'; } },
+    'vencimientos.enviarAvisos': { que: 'Aviso para Mati', r: function () { return { guardado: true, espera: true }; }, fin: nada },
     'produccion.appGuardarFoto': { que: 'Producción: foto de la balanza', foto: true },
     'produccion.appAvance': { que: '', c: function (a) { return 'avance|' + a[0].nombre + '|' + a[0].fecha; }, r: function () { return true; }, fin: nada, mal: nada },
     'produccion.appGuardar': { que: 'Producción del turno', c: function (a) { return 'guardar|' + a[0].nombre + '|' + a[0].fecha; }, quita: function (a) { return ['avance|' + a[0].nombre + '|' + a[0].fecha]; },
