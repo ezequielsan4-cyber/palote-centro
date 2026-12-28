@@ -21,6 +21,8 @@
   .cuerpo a.claro { display: grid; place-items: center; text-align: center; text-decoration: none; }
   .chip.SUBIO { background: #fff; color: #b3140f; } .chip.BAJO { background: #1fa855; color: #06240f; } .chip.REVISAR { background: #ffc94d; color: #3b2600; }
   .cabeza small .chip { margin: 2px 4px 0 0; }
+  .visto { display: block; width: calc(100% - 28px); min-height: 50px; margin: 0 14px 14px; border: 0; border-radius: 12px; background: #1fa855; color: #06240f; font-size: 17px; font-weight: 700; } .visto:disabled { opacity: .6; } .todas { width: 100%; margin: 0 0 14px; }
+  .tarjeta > .aviso { margin: 0 14px 14px; color: #ffd1e1; }
   #reglas { margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--oscuro); } #reglas summary { min-height: 28px; font-weight: 700; cursor: pointer; } #reglas ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; }
   #hora { margin: 18px 0 0; text-align: center; font-size: 14px; color: var(--suave); }
 </style>
@@ -37,6 +39,7 @@
     <p id="leyendo" role="status" hidden></p>
     <div class="solapas" role="group" aria-label="Qué ver"><button id="verCambios" type="button" aria-pressed="true">Con cambios</button><button id="verTodas" type="button" aria-pressed="false">Todas las boletas</button></div>
     <p id="estado" role="status"></p>
+    <div id="todas"></div>
     <div id="lista"></div>
     <details id="reglas"><summary>Cómo se compara</summary><ul>
       <li>Cada producto se compara con la última vez que se lo compraste al mismo proveedor, aunque no haya sido en la boleta anterior.</li>
@@ -61,11 +64,24 @@
 
   function mostrar(d) {
     datos = d;
+    d.boletas.forEach(function (b) { b.sinVer = b.sinVer || []; });   // lo guardado en el celular puede ser de antes del OK
+    var conAviso = d.boletas.filter(function (b) { return b.sinVer.length; });
+    $('todas').replaceChildren.apply($('todas'), conAviso.length > 1 ? botonOk('OK 🆗 a las ' + conAviso.length + ' boletas', conAviso.reduce(function (l, b) { return l.concat(b.sinVer); }, []), ' todas') : []);
     var l = d.boletas.filter(function (b) { return todas || b.error || b.items.some(function (i) { return /SUBIO|BAJO|REVISAR/.test(i.que); }); });
     $('verCambios').setAttribute('aria-pressed', String(!todas)); $('verTodas').setAttribute('aria-pressed', String(todas));
     $('lista').replaceChildren.apply($('lista'), l.length ? l.map(tarjeta) : [crear('p', todas ? 'Todavía no hay boletas.' : 'Ningún precio cambió en las boletas cargadas.', 'vacio')]);
     $('hora').textContent = 'Datos de las ' + d.hora + '. Esto lo ves solo vos.';
-    if (!d.pendientes) try { localStorage.setItem('precios_visto', d.boletas.length ? d.boletas[0].id : ''); } catch (e) {}
+  }
+
+  // El aviso del menú sigue hasta que toca OK. Marca solo las subas que están en pantalla.
+  function botonOk(texto, avisos, clase) {
+    var g = crear('button', texto, 'visto' + (clase || '')), p = crear('p', '', 'aviso');
+    g.type = 'button'; p.setAttribute('role', 'status');
+    g.addEventListener('click', function () {
+      g.disabled = true; g.textContent = 'Guardando...'; p.textContent = '';
+      E.pedir('marcarVisto', ['PRECIO', avisos.map(function (v) { return v.clave; })]).then(mostrar, function (e) { g.disabled = false; g.textContent = texto; p.textContent = '❌ ' + e.message; });
+    });
+    return [g, p];
   }
 
   function tarjeta(b) {
@@ -76,6 +92,7 @@
     info.append(crear('b', b.proveedor), crear('small', E.largo(b.fecha)), s);
     if (Math.abs(extra) >= 1) t.append((extra > 0 ? '+' : '') + E.plata(Math.round(extra)), crear('small', extra > 0 ? 'pagaste de más' : 'pagaste de menos'));
     cab.append(E.logo(b.proveedor), info, t); x.append(cab);
+    if (b.sinVer.length) x.append.apply(x, botonOk('OK 🆗 Ya lo vi', b.sinVer)); else if (son(b, 'SUBIO').length) s.append(crear('span', '🆗 Ya lo viste', 'chip BAJO'));
     function abrir(si) { if (cuerpo) { cuerpo.remove(); cuerpo = null; } if (si) x.append(cuerpo = detalle(b)); abiertas[b.id] = si; cab.setAttribute('aria-expanded', String(si)); }
     cab.addEventListener('click', function () { abrir(!cuerpo); });
     abrir(!!abiertas[b.id]);
