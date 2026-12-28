@@ -25,8 +25,17 @@
       }
       if (funcion === 'verificarPin' && r && r.ok) window.paloteRed.planes(datos[0], datos[1]);   // deja las listas de los turnos en el celular
       quienEntro(funcion, datos, r);
+      if (funcion === 'verificarPin' && r && r.ok && !panel && APP.clave === 'tareas') avisoCierre(datos[0], datos[1]);
       return r;
     });
+  }
+
+  // Si el último cierre de caja de quien entra dio con diferencia, se lo avisa solo a él. Si algo falla, Tareas sigue igual
+  function avisoCierre(quien, pin) {
+    if (window.paloteAvisoCierre) return window.paloteAvisoCierre(quien, pin);
+    var s = document.createElement('script');
+    s.src = '/palote-centro/aviso-cierre.js'; s.onload = function () { window.paloteAvisoCierre(quien, pin); };
+    document.head.append(s);
   }
 
   // Recuerda el nombre (nunca el PIN) de quien entró a Tareas en este celular, para saludarlo en el inicio y en Horarios
