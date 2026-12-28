@@ -187,6 +187,7 @@
 </main>
 <script src="actualizar.js"></script>
 <script src="visitas.js"></script>
+<script src="notificaciones.js"></script>
 <script src="entradas.js" defer></script>
 <script src="sinred.js" defer></script>
 <script src="horarios.js" defer></script>
@@ -349,6 +350,7 @@
   function heladeras(yaLeidas) {
     var aviso = document.getElementById('avisoHeladeras');
     if (!leer('pinVenc')) return;
+    if (!yaLeidas && window.paloteAvisos && window.paloteRed) window.paloteAvisos.revisar(function (f, a) { return window.paloteRed.pedir('vencimientos', VENCIMIENTOS, f, [leer('pinVenc')].concat(a)); });
     if (!window.paloteRed) { window.addEventListener('load', function () { if (window.paloteRed && pinGuardado()) heladeras(); }); return; }
     window.paloteRed.pedir('vencimientos', VENCIMIENTOS, 'verTemperaturas', [leer('pinVenc')]).then(function (d) {
       var mal = d.heladeras.filter(function (h) { return h.sinVer.some(function (v) { return v.que === 'MAL'; }); }).length, n = d.heladeras.filter(function (h) { return h.sinVer.length; }).length;   // sigue hasta que toca OK en la pantalla
