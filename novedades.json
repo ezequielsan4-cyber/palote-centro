@@ -1,4 +1,7 @@
 [
+  { "v": 72,
+    "cambios": [],
+    "encargado": ["Heladeras: jugos figura como rota y no cuenta como alerta. Desde el martes 29 a las 7 el cajero de cada turno tiene que mandar la temperatura tres veces, y la pantalla muestra cuál falta"] },
   { "v": 71,
     "cambios": [],
     "encargado": ["Mis tareas: tu lista de hoy, de la semana y del mes, arriba de todo en el menú. Lo que ya está hecho se tilda solo y podés agregar, cambiar o sacar tareas"] },
