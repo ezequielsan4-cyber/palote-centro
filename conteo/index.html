@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Conteo de stock</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  main { padding-bottom: 110px; }
+  #semana { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; align-items: center; margin-bottom: 12px; text-align: center; font-weight: 700; }
+  #semana button { min-height: 48px; border: 0; border-radius: 12px; background: var(--oscuro); color: #fff; font-size: 24px; } #semana button:disabled { opacity: .35; }
+  .repartir { margin-bottom: 16px; padding: 14px 16px; border-radius: 16px; background: #fff; color: #2b0616; }
+  .repartir > p { margin: 0 0 10px; } .repartir select { width: 100%; min-height: 48px; margin: 4px 0 10px; padding: 8px 10px; border: 1px solid #a98795; border-radius: 12px; background: #fff; color: #2b0616; font-size: 16px; } .repartir label { font-weight: 600; font-size: 15px; }
+  .dia { margin-bottom: 12px; border-radius: 16px; background: #fff; color: #2b0616; overflow: hidden; }
+  .dia h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0; padding: 9px 14px; background: #f3d9de; font-size: 17px; } .dia h2 small { font-size: 13px; font-weight: 400; }
+  .lugar { display: grid; grid-template-columns: 84px 44px 1fr 20px; gap: 10px; align-items: center; width: 100%; min-height: 60px; padding: 7px 12px 7px 14px; border: 0; border-top: 1px solid #eadbe0; background: none; color: inherit; text-align: left; }
+  .lugar:first-of-type { border-top: 0; } .lugar:disabled { cursor: default; } .lugar small { display: block; font-size: 13px; line-height: 1.25; color: #6b4a58; } .lugar b { display: block; line-height: 1.2; overflow-wrap: anywhere; }
+  .lugar .logo { width: 44px; height: 44px; font-size: 15px; } .lugar .nadie { display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px dashed #a98795; border-radius: 10px; color: #6b4a58; font-size: 22px; }
+  .lugar .flecha { color: #a98795; font-size: 22px; text-align: right; } .lugar.cambio { background: #fff6dc; } .lugar.libre span:nth-of-type(3) b { font-weight: 400; color: #6b4a58; }
+  .fijo { margin: 0; padding: 9px 14px; border-top: 1px solid #eadbe0; font-size: 14px; color: #6b4a58; }
+  .chip.HECHO { background: #1fa855; color: #06240f; } .chip.FALTO { background: #fff; color: #b3140f; box-shadow: inset 0 0 0 1.5px #b3140f; } .chip.SIN { background: #ffc94d; color: #3b2600; } .chip.TOCA { background: #f3d9de; color: #6d1a2b; }
+  .prov { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; width: 100%; min-height: 66px; margin-bottom: 8px; padding: 8px 12px 8px 8px; border: 0; border-radius: 14px; background: #fff; color: #2b0616; text-align: left; }
+  .prov b { display: block; line-height: 1.2; overflow-wrap: anywhere; } .prov small { display: block; font-size: 14px; line-height: 1.3; color: #6b4a58; } .prov .chip { justify-self: end; font-size: 13px; }
+  .cuenta { margin: 0 0 12px; font-weight: 600; }
+  dialog { width: calc(100% - 24px); max-width: 480px; max-height: 86vh; max-height: 86dvh; margin: auto auto 12px; padding: 0; border: 0; border-radius: 20px; background: #6d1a2b; color: #fff; } dialog::backdrop { background: rgba(43,6,22,.7); }
+  dialog .arriba { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 1fr 48px; gap: 8px; align-items: center; padding: 14px 12px 10px 16px; background: #6d1a2b; } dialog h2 { margin: 0; font-size: 19px; line-height: 1.2; outline: 0; } dialog h2 small { display: block; font-size: 14px; font-weight: 400; color: var(--suave); } dialog .cerrar { width: 48px; height: 48px; border: 0; border-radius: 12px; background: var(--oscuro); color: #fff; font-size: 20px; }
+  dialog .adentro { padding: 0 12px 14px; } dialog h3 { margin: 12px 4px 8px; font-size: 15px; color: var(--suave); }
+  .nada { width: 100%; min-height: 50px; margin-bottom: 4px; border: 1.5px solid rgba(255,255,255,.5); border-radius: 14px; background: none; color: #fff; font-weight: 700; }
+  #barra { position: fixed; inset: auto 0 0; z-index: 2; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); background: #43101b; box-shadow: 0 -4px 14px rgba(30,0,14,.35); } #barra > div { display: grid; grid-template-columns: auto 1fr; gap: 10px; max-width: 488px; margin: 0 auto; } #barra .principal { background: #ffc94d; color: #3b2600; } #barra .aviso { grid-column: 1 / -1; margin: 0; text-align: center; } #barra .mal { color: #ffd0cd; } #barra .bien { color: #b9f5cf; }
+  #barra .claro { border: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>📋 Conteo de stock</h1>
+  <form id="puerta" class="hoja" autocomplete="off">
+    <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
+    <button class="principal">Entrar</button>
+    <p id="puertaAviso" class="aviso" role="status"></p>
+  </form>
+  <div id="app" hidden>
+    <div class="solapas"><button id="verSemana" type="button" aria-pressed="true">Por día</button><button id="verTodos" type="button" aria-pressed="false">Todos los proveedores</button></div>
+    <div id="semana"><button id="antes" type="button" aria-label="Semana anterior">‹</button><span id="titulo"></span><button id="despues" type="button" aria-label="Semana siguiente">›</button></div>
+    <div id="cuerpo"></div>
+  </div>
+</main>
+<div id="barra" hidden><div><button id="deshacer" type="button" class="claro">Deshacer</button><button id="guardar" type="button" class="principal">Guardar</button><p id="barraAviso" class="aviso" role="status"></p></div></div>
+<dialog id="elegir" aria-labelledby="elegirTitulo"><div class="arriba"><h2 id="elegirTitulo" tabindex="-1"></h2><button type="button" class="cerrar" aria-label="Cerrar">✕</button></div><div class="adentro"></div></dialog>
+<script src="/palote-centro/encargado.js"></script>
+<script src="reparto.js"></script>
+<script>
+(function () {
+  var E = window.Encargado, R = window.Reparto, crear = E.crear, $ = function (i) { return document.getElementById(i); };
+  var datos, plan, guardadoPlan, porTurno = 'UNA', vista = 'dia', lunes = lunesDe(E.hoy());
+  var TURNO = { MANANA: 'Mañana', TARDE: 'Tarde', NOCHE: 'Noche' }, PUESTO = { CAJERO: 'Caja', FIAMBRERIA: 'Fiambrería' };
+
+  function lunesDe(f) { return E.mover(f, -((new Date(f + 'T12:00:00Z').getUTCDay() + 6) % 7)); }
+  function dia(f) { return E.largo(f).split(' ').slice(0, 2).join(' '); }
+  function lindo(t) { return t.charAt(0) + t.slice(1).toLowerCase(); }
+  function quien(l) { return l.quien ? lindo(l.quien) : PUESTO[l.puesto] || lindo(l.puesto); }
+  function pieza(id) { return datos.piezas.filter(function (p) { return p.id === id; })[0]; }
+  function parte(p) { return p.parte ? 'Parte ' + p.parte : ''; }
+  function lugares() { return datos.lugares; }
+  function deLaSemana() { var fin = E.mover(lunes, 6); return lugares().filter(function (l) { return l.fecha >= lunes && l.fecha <= fin; }); }
+  function abierto(l) { return !l.hecho && !l.paso; }
+  function cambiado() { return lugares().some(function (l) { return plan[l.id] !== guardadoPlan[l.id]; }); }
+  function donde(id) { return lugares().filter(function (l) { return abierto(l) && plan[l.id] === id; })[0]; }
+
+  function mostrar(d) {
+    datos = d; porTurno = d.porTurno || 'UNA'; plan = {}; guardadoPlan = {};
+    d.lugares.forEach(function (l) { if (l.pieza) plan[l.id] = l.pieza; });
+    guardadoPlan = JSON.parse(JSON.stringify(plan));
+    pintar();
+  }
+
+  function pintar() {
+    var fin = E.mover(lunes, 6), primera = lunesDe(datos.hoy), ultima = lunesDe(datos.lugares[datos.lugares.length - 1].fecha);
+    $('verSemana').setAttribute('aria-pressed', String(vista === 'dia')); $('verTodos').setAttribute('aria-pressed', String(vista !== 'dia'));
+    $('semana').hidden = vista !== 'dia';
+    $('titulo').textContent = (lunes === primera ? 'Esta semana, ' : lunes === E.mover(primera, 7) ? 'La que viene, ' : '') + E.corto(lunes).slice(0, 5) + ' al ' + E.corto(fin).slice(0, 5);
+    $('antes').disabled = lunes <= primera; $('despues').disabled = lunes >= ultima;
+    if (vista === 'dia') pintarSemana(); else pintarTodos();
+    $('barra').hidden = !cambiado();
+  }
+
+  function pintarSemana() {
+    var caja = $('cuerpo'), semana = deLaSemana(), libres = semana.filter(function (l) { return abierto(l) && !plan[l.id] && R.cuenta(l, porTurno); }).length, r = crear('div', '', 'repartir'), b, sel, rot;
+    r.append(crear('p', libres ? (libres === 1 ? 'Queda 1 turno' : 'Quedan ' + libres + ' turnos') + ' sin proveedor en esta semana.' : 'Tocá un turno para cambiar qué se cuenta.'));
+    rot = crear('label', 'En cada turno cuenta'); sel = crear('select'); rot.append(sel);
+    sel.add(new Option('Una persona, día por medio', 'UNA')); sel.add(new Option('Las dos personas del turno', 'DOS')); sel.value = porTurno;
+    sel.addEventListener('change', function () { porTurno = sel.value; repartir(); });
+    b = crear('button', 'Repartir solo, sin repetir', 'principal'); b.type = 'button'; b.addEventListener('click', repartir);
+    r.append(rot, b, crear('p', R.duracion(datos.piezas.length, porTurno), 'nota'));
+    caja.replaceChildren(r);
+    var fechas = []; semana.forEach(function (l) { if (fechas.indexOf(l.fecha) < 0) fechas.push(l.fecha); });
+    fechas.forEach(function (f) {
+      var d = crear('section', '', 'dia'), h = crear('h2', (f === datos.hoy ? 'Hoy, ' + dia(f).toLowerCase() : dia(f)));
+      d.append(h);
+      semana.filter(function (l) { return l.fecha === f && (plan[l.id] || R.cuenta(l, porTurno)); }).forEach(function (l) { d.append(fila(l)); });
+      (datos.fijos[f] || []).forEach(function (x) { d.append(crear('p', '📌 Fijo: ' + x, 'fijo')); });
+      var otros = semana.filter(function (l) { return l.fecha === f && abierto(l) && !plan[l.id] && !R.cuenta(l, porTurno); });
+      if (otros.length) { var mas = crear('button', '+ Que cuente alguien más', 'sumar'); mas.type = 'button'; mas.style.padding = '0 14px'; mas.addEventListener('click', function () { elegirPersona(f, otros); }); d.append(mas); }
+      caja.append(d);
+    });
+  }
+
+  function fila(l) {
+    var p = pieza(plan[l.id]), b = crear('button', '', 'lugar'), t = crear('span'), n = crear('span');
+    b.type = 'button'; b.disabled = !abierto(l);
+    t.append(crear('b', quien(l)), crear('small', TURNO[l.turno]));
+    n.append(crear('b', p ? p.nombre : 'Nadie cuenta'));
+    if (p && (parte(p) || p.productos)) n.append(crear('small', [parte(p), p.productos ? p.productos + ' productos' : ''].filter(Boolean).join(' · ')));
+    if (l.hecho) n.append(crear('span', '✓ CONTADO', 'chip HECHO')); else if (l.paso && p) n.append(crear('span', 'NO SE CONTÓ', 'chip FALTO'));
+    b.append(t, p ? E.logo(p.nombre) : crear('span', '+', 'nadie'), n, crear('span', abierto(l) ? '›' : '', 'flecha'));
+    if (!p) b.classList.add('libre');
+    if (plan[l.id] !== guardadoPlan[l.id]) b.classList.add('cambio');
+    b.addEventListener('click', function () { elegirProveedor(l); });
+    return b;
+  }
+
+  /** Cómo está cada uno: a quién le toca, o cuándo se contó. */
+  function situacion(p) { var l = donde(p.id); return l ? 'Le toca a ' + quien(l) + ', ' + dia(l.fecha).toLowerCase() + ' a la ' + TURNO[l.turno].toLowerCase() : ''; }
+  function ultima(p) { return p.fecha ? 'Se contó el ' + E.corto(p.fecha).slice(0, 5) + (p.conto ? ', ' + lindo(p.conto) : '') : 'Todavía no se contó'; }
+  function tarjeta(p, tocar) {
+    var b = crear('button', '', 'prov'), n = crear('span'), l = donde(p.id);
+    b.type = 'button';
+    n.append(crear('b', p.nombre), crear('small', [parte(p), ultima(p)].filter(Boolean).join(' · ')), l ? crear('small', situacion(p)) : '');
+    b.append(E.logo(p.nombre), n, crear('span', l ? dia(l.fecha).replace(/^(...)\S*/, '$1') : 'SIN DÍA', 'chip ' + (l ? 'TOCA' : 'SIN')));
+    b.addEventListener('click', tocar);
+    return b;
+  }
+
+  function pintarTodos() {
+    var sin = datos.piezas.filter(function (p) { return !donde(p.id); }), caja = $('cuerpo');
+    caja.replaceChildren(crear('p', datos.piezas.length + ' conteos en total. ' + (sin.length ? sin.length + ' todavía sin día.' : 'Todos tienen día.') + ' Tocá uno para elegir quién lo cuenta.', 'cuenta'));
+    datos.piezas.slice().sort(function (a, b) { return !!donde(a.id) - !!donde(b.id) || a.nombre.localeCompare(b.nombre) || a.parte.localeCompare(b.parte); })
+      .forEach(function (p) { caja.append(tarjeta(p, function () { elegirLugar(p); })); });
+  }
+
+  function abrir(titulo, chico, llenar) {
+    var d = $('elegir'), t = $('elegirTitulo'), a = d.querySelector('.adentro');
+    t.replaceChildren(document.createTextNode(titulo), crear('small', chico)); a.replaceChildren(); llenar(a);
+    if (!d.open) d.showModal(); d.scrollTop = 0; t.focus();
+  }
+  function cerrar() { $('elegir').close(); }
+
+  /** Pone un proveedor en un turno. Si ya estaba en otro, los dos turnos se cambian entre sí: así no se repite. */
+  function poner(l, id) {
+    var otro = id && donde(id), antes = plan[l.id];
+    if (otro && otro !== l) { if (antes) plan[otro.id] = antes; else delete plan[otro.id]; }
+    if (id) plan[l.id] = id; else delete plan[l.id];
+    cerrar(); pintar();
+  }
+  function elegirProveedor(l) {
+    abrir('¿Qué cuenta ' + quien(l) + '?', dia(l.fecha) + ', turno ' + TURNO[l.turno].toLowerCase(), function (a) {
+      if (plan[l.id]) { var n = crear('button', 'Que no cuente nada', 'nada'); n.type = 'button'; n.addEventListener('click', function () { poner(l, ''); }); a.append(n); }
+      var otros = datos.piezas.filter(function (p) { return p.id !== plan[l.id]; });
+      [['Sin día asignado', otros.filter(function (p) { return !donde(p.id); })], ['Ya tienen día: si elegís uno, se cambian entre ellos', otros.filter(function (p) { return donde(p.id); })]].forEach(function (g) {
+        if (!g[1].length) return;
+        a.append(crear('h3', g[0]));
+        R.enOrden(g[1]).forEach(function (p) { a.append(tarjeta(p, function () { poner(l, p.id); })); });
+      });
+    });
+  }
+  function filaLugar(l, tocar) { var b = fila(l), c = b.cloneNode(true); c.style.cssText = 'margin-bottom:8px;border:0;border-radius:14px;background:#fff;color:#2b0616'; c.disabled = false; c.addEventListener('click', tocar); return c; }
+  function elegirLugar(p) {
+    abrir(p.nombre + (p.parte ? ', parte ' + p.parte : ''), '¿Quién lo cuenta?', function (a) {
+      var l = donde(p.id), f = '';
+      if (l) { var n = crear('button', 'Sacarle el día', 'nada'); n.type = 'button'; n.addEventListener('click', function () { poner(l, ''); }); a.append(n); }
+      lugares().filter(function (x) { return abierto(x) && x !== l; }).forEach(function (x) {
+        if (x.fecha !== f) { f = x.fecha; a.append(crear('h3', dia(f) + E.corto(f).slice(2, 5))); }
+        a.append(filaLugar(x, function () { poner(x, p.id); }));
+      });
+    });
+  }
+  function elegirPersona(f, l) { abrir('¿Quién más cuenta?', dia(f), function (a) { l.forEach(function (x) { a.append(filaLugar(x, function () { elegirProveedor(x); })); }); }); }
+
+  /** Reparte de nuevo los turnos que faltan de la semana que se está viendo. */
+  function repartir() {
+    deLaSemana().filter(abierto).forEach(function (l) { delete plan[l.id]; });
+    R.completar(datos.piezas, lugares(), plan, deLaSemana().filter(function (l) { return abierto(l) && R.cuenta(l, porTurno); }));
+    pintar();
+  }
+
+  function decir(t, c) { $('barraAviso').textContent = t; $('barraAviso').className = 'aviso ' + (c || ''); }
+  $('guardar').addEventListener('click', function () {
+    var b = $('guardar'); b.disabled = $('deshacer').disabled = true; decir('Guardando...');
+    // Se guardan completas las semanas hasta la última que cambió: así lo que ves es lo que queda, aunque la fila automática se mueva
+    var fechas = [], fin = '';
+    lugares().forEach(function (l) { if (plan[l.id] !== guardadoPlan[l.id]) fin = E.mover(lunesDe(l.fecha), 6); });
+    lugares().forEach(function (l) { if (abierto(l) && l.fecha <= fin && fechas.indexOf(l.fecha) < 0) fechas.push(l.fecha); });
+    E.pedir('guardarConteo', [fechas, lugares().filter(function (l) { return fechas.indexOf(l.fecha) >= 0 && plan[l.id]; }).map(function (l) { return [l.id, plan[l.id]]; }), porTurno]).then(function (d) { mostrar(d); decir(''); }, function (e) { decir('❌ ' + e.message, 'mal'); })
+      .then(function () { b.disabled = $('deshacer').disabled = false; });
+  });
+  $('deshacer').addEventListener('click', function () { plan = JSON.parse(JSON.stringify(guardadoPlan)); porTurno = datos.porTurno || 'UNA'; decir(''); pintar(); });
+  $('elegir').querySelector('.cerrar').addEventListener('click', cerrar);
+  $('elegir').addEventListener('click', function (e) { if (e.target === this) cerrar(); });
+  $('verSemana').addEventListener('click', function () { vista = 'dia'; pintar(); });
+  $('verTodos').addEventListener('click', function () { vista = 'todos'; pintar(); });
+  $('antes').addEventListener('click', function () { lunes = E.mover(lunes, -7); pintar(); });
+  $('despues').addEventListener('click', function () { lunes = E.mover(lunes, 7); pintar(); });
+  window.addEventListener('beforeunload', function (e) { if (datos && cambiado()) e.preventDefault(); });
+
+  E.empezar(function () { return E.pedir('verConteo', []).then(mostrar); });
+})();
+</script>
+</body>
+</html>
