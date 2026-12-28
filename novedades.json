@@ -1,4 +1,7 @@
 [
+  { "v": 93,
+    "cambios": [],
+    "encargado": ["Resumen: te avisa cuando un vencimiento no coincide con el stock, o cuando algo se retiró y falta descontarlo en la merma. Tocás el aviso y decidís vos: nada se saca solo"] },
   { "v": 92,
     "cambios": [],
     "encargado": ["Cierre de caja: si el lector de fotos está saturado, la app reintenta sola. Si igual no puede, no perdés las fotos y podés cargar los importes a mano"] },
