@@ -1,4 +1,7 @@
 [
+  { "v": 92,
+    "cambios": [],
+    "encargado": ["Cierre de caja: si el lector de fotos está saturado, la app reintenta sola. Si igual no puede, no perdés las fotos y podés cargar los importes a mano"] },
   { "v": 91,
     "cambios": [],
     "encargado": ["Heladeras: podés activar una notificación en tu celular, con la app cerrada, para cuando una esté fuera de temperatura. Lácteos y sánguches ahora avisan recién si pasan de 6°"] },
