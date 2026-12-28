@@ -1,4 +1,7 @@
 [
+  { "v": 83,
+    "cambios": [],
+    "encargado": ["Conteo de stock: Repartir solo ya no les pone proveedor a los turnos que dejaste sin conteo"] },
   { "v": 82,
     "cambios": [],
     "encargado": ["Quién entró: ahora es como la última vez de WhatsApp, con la hora y si entró desde la app o el navegador. Arriba, quien entró último"] },
