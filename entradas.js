@@ -27,8 +27,9 @@
 
   // Lo mandado sale de la cola solo cuando la planilla contesta que sí
   function enviar() {
-    if (navigator.onLine === false || !navigator.locks || !sacar(COLA, []).length) return;
-    navigator.locks.request('palote_entradas', { ifAvailable: true }, function (libre) {
+    if (navigator.onLine === false || !sacar(COLA, []).length) return;
+    // Los celulares viejos no tienen locks: mandan igual, y si algo sale dos veces la planilla lo saltea
+    (navigator.locks ? function (hacer) { return navigator.locks.request('palote_entradas', { ifAvailable: true }, hacer); } : function (hacer) { return Promise.resolve(true).then(hacer); })(function (libre) {
       var l = sacar(COLA, []).filter(function (x) { return Date.now() - x.t < 14 * DIA; }).slice(0, 40);
       if (!libre) return;
       if (!l.length) return guardar(COLA, []);
@@ -41,8 +42,9 @@
   }
 
   var aca = !/[?&]encargado/.test(location.search) && opcion(location.pathname), abierta = Date.now(), anotado = null;
+  function cuenta() { return aca && !encargado() && !document.getElementById('cerrada') && !document.getElementById('franco'); }   // tapada: no entró
   function anotar() {
-    if (!aca || encargado() || document.getElementById('cerrada') || document.getElementById('franco')) return;   // tapada: no entró
+    if (!cuenta()) return;
     var n = nombre();
     if (anotado === n) return;
     sumar(anotado === null ? abierta : Date.now(), n, aca);
@@ -55,6 +57,14 @@
     window.addEventListener('palote-soy', anotar);   // avisa puente.js; si en el mismo celular entra otra persona, es otra entrada
     window.addEventListener('pagehide', function () { if (anotado === null) anotar(); });
   }
+  // La app quedó abierta de fondo y la vuelven a mirar: también es entrar
+  var oculta = 0;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { oculta = Date.now(); return; }
+    if (!oculta || Date.now() - oculta < SEGUIDO || anotado === null || !cuenta()) return;
+    sumar(Date.now(), nombre(), aca);
+    enviar();
+  });
   window.addEventListener('online', enviar);
   setTimeout(enviar, 4000);
 

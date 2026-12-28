@@ -1,4 +1,7 @@
 [
+  { "v": 87,
+    "cambios": [],
+    "encargado": ["Quién entró: si alguien cargó Tareas o Producción y su celular no mandó la entrada, igual te aparece con la hora de lo que cargó"] },
   { "v": 86,
     "cambios": [],
     "encargado": ["Cobros: ahora lo ves solo vos. Se sacó Cuándo cobro del inicio del equipo y ya no se pide para enviar Tareas"] },
