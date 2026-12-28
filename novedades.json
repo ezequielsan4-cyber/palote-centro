@@ -1,4 +1,7 @@
 [
+  { "v": 75,
+    "cambios": ["Tareas, fiambreros: desde el martes 29 a las 7, en cada turno hay que sacar una foto de la verdulería y otra de la heladera de jugos. La app ayuda a marcar qué falta"],
+    "encargado": ["Avisos: arriba de todo está Verdulería y jugos, con lo que falta para el próximo pedido según la última foto. Se puede copiar y marcar como pedido"] },
   { "v": 74,
     "cambios": ["Tareas: desde el martes 29 a las 7:00, el cajero saca las fotos de temperatura de las heladeras tres veces por turno: en la primera hora, a mitad del turno y en la última hora. Si marca fuera de lo normal, hay que avisar para seguir"],
     "encargado": ["Quién entró: en las apps del equipo, el ojito dice quién entró último y a qué hora. Tocalo para ver los últimos 14 días", "Por empleado: quién tiene la app instalada, quién entra por el navegador y quién todavía no entró"] },

@@ -107,6 +107,7 @@
     'recepcion.appFoto': { que: 'Recepción: foto', foto: true },
     'recepcion.appGuardar': { que: 'Recepción de mercadería', c: function (a) { return 'guardar|' + a[0].id; }, r: function () { return { ok: true }; }, fin: function (r) { return r.duplicada || ''; } },
     'recepcion.anotarVisor': { que: 'Temperatura de heladera', c: function (a) { return 'visor|' + a[0].id + '|' + a[0].etiqueta + '|' + a[0].momento; }, r: function () { return true; }, fin: nada },
+    'recepcion.anotarLleno': { que: 'Verdulería y jugos: lo que falta', c: function (a) { return 'lleno|' + a[0].id + '|' + a[0].sector; }, r: function () { return true; }, fin: nada },
     // Cierre de caja: la planilla no reconoce un cierre repetido, así que se manda una sola vez
     'cierre.enviar': { que: 'Cierre de caja', unaVez: true, fin: nada }
   };
