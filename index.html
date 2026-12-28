@@ -62,6 +62,8 @@
   main:not(.enc):has(#avisar:not([hidden])) { --alto: calc(100dvh * .915); }   /* le hace lugar a Avisar a Mati */
   .enc #avisar { display: none; }
   #soy { min-height: max(36px, calc(42 * var(--u))); font-size: 14px; }
+  #pie { display: flex; align-items: center; } #pie #soy { flex: 1; width: auto; padding: 0 4px; } #guia { flex: none; display: grid; place-items: center; min-height: 40px; padding: 0 4px; font-size: 14px; font-weight: 600; color: #ecd3de; text-decoration: underline; text-underline-offset: 4px; }
+  #guia.abierta { padding: 0 12px; border-radius: 12px; background: #ffcf4a; color: #3b2600; font-weight: 700; text-decoration: none; min-height: 34px; margin-top: 4px; } .enc #guia { min-height: 0; margin: 0; font-size: 13.5px; } .enc #guia span { display: none; } #guia:focus-visible { outline: 3px solid #ffd1e1; outline-offset: 2px; }
   .firma { margin: 0; line-height: 1.2; }
   #puerta { width: calc(100% - 40px); max-width: 340px; border: 0; border-radius: 20px; padding: 22px; background: #fff; color: #2b0616; } #puerta::backdrop { background: rgba(43,6,22,.7); } #puerta form { display: grid; gap: 12px; } #puerta label { font-size: 19px; font-weight: 700; }
   #puerta input { width: 100%; min-height: 52px; margin-top: 8px; padding: 0 14px; border: 1px solid #a98795; border-radius: 12px; font: 24px Roboto, Arial, sans-serif; } #puerta .si { background: #5c0a2e; } #puerta .no { border-color: #5c0a2e; color: #5c0a2e; } #puerta p { margin: 0; } #puerta p:empty { display: none; }
@@ -182,7 +184,7 @@
     </div></div>
   </section>
   <dialog id="puerta"><form autocomplete="off"><label>PIN de encargado<input type="password" inputmode="numeric" autocomplete="off" required></label><button class="si">Entrar</button><button class="no" type="button">Cancelar</button><p role="status"></p></form></dialog>
-  <button id="soy" type="button" class="chico">Soy el encargado</button>
+  <div id="pie"><button id="soy" type="button" class="chico">Soy el encargado</button><a id="guia" href="/palote-centro/guia/">Guía<span> del puesto</span></a></div>
   <button id="instalar" type="button" hidden>Instalar en el celular</button>
   <p class="firma">App by matias</p>
 </main>
@@ -219,6 +221,16 @@
   }
   saludar();
   window.addEventListener('pageshow', saludar);
+
+  // La guía del empleado nuevo queda destacada mientras está abierta en este celular (guia/guia.js)
+  function mostrarGuia() {
+    var a = document.getElementById('guia'), t = null;
+    try { t = localStorage.getItem('palote_guia'); } catch (e) {}
+    a.classList.toggle('abierta', !!t);
+    if (t) a.textContent = '📖 Tu guía'; else a.innerHTML = 'Guía<span> del puesto</span>';
+  }
+  mostrarGuia();
+  window.addEventListener('pageshow', mostrarGuia);
 
   // "Avisar a Mati" aparece solo cuando llega su día
   function mostrarAvisar() { var a = document.getElementById('avisar'); a.hidden = Date.now() < Date.parse(a.dataset.desde); }
