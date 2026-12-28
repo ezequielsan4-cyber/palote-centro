@@ -1,4 +1,7 @@
 [
+  { "v": 99,
+    "cambios": [],
+    "encargado": ["Pagos: lo que anotes a mano en la hoja de pagos ahora también se descuenta solo del saldo, en unos minutos. Y si ya pagaste una boleta, no vuelve a aparecer pendiente cuando la cargan en Recepción"] },
   { "v": 98,
     "cambios": ["Tareas: ahora es una sola foto por sector, con el sector ya limpio. Se saca desde la mitad del turno hasta el final. Las de temperatura siguen siendo tres"],
     "encargado": [] },
