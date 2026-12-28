@@ -1,6 +1,6 @@
 /* Menú del encargado (main.enc en index.html): todo entra en la pantalla sin deslizar. Los tamaños se miden en --u, que se achica con el alto. */
 body:has(main.enc) { background: radial-gradient(120% 60% at 50% 0, #8a1c4c, #5c0a2e 60%, #43061f) fixed; }
-main.enc { --u: clamp(.76px, var(--alto) / 800, 1.14px); padding-left: 12px; padding-right: 12px; }
+main.enc { --u: clamp(.76px, var(--alto) / 822, 1.14px); padding-left: 12px; padding-right: 12px; }
 
 /* Encabezado en una fila */
 .enc header { display: grid; grid-template-columns: auto 1fr auto; column-gap: 12px; align-items: center; text-align: left; }
@@ -44,6 +44,11 @@ main.enc { --u: clamp(.76px, var(--alto) / 800, 1.14px); padding-left: 12px; pad
 .enc nav a:active { background: rgba(255,255,255,.2); transform: scale(.95); }
 .enc nav b { padding: 0; font-size: clamp(10.6px, 2.95vw, 13px); font-weight: 600; line-height: 1.15; letter-spacing: -.25px; }
 .enc nav .sub { display: none; }
+/* El ojito: quién entró último a cada app. Ocupa toda la mitad de abajo, para tocarlo fácil */
+.enc nav a:not(#quienEntro) { display: grid; grid-template: 1fr auto / auto minmax(0, 1fr); gap: 0 5px; padding-bottom: 0; } .enc nav .ico { grid-row: 1; } .enc nav b { align-self: center; }
+.ojo { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; min-height: 24px; margin: 0 -4px; padding: 0 6px; border-top: 1px solid rgba(255,255,255,.1); color: #ffd9e6; font-size: 11.5px; line-height: 1.2; white-space: nowrap; }
+.ojo svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; } .ojo span { overflow: hidden; text-overflow: ellipsis; }
+.enc nav #quienEntro { position: absolute; top: 0; right: 0; min-height: 0; padding: calc(9 * var(--u)) 8px 4px; background: none; box-shadow: none; font-size: calc(13 * var(--u)); font-weight: 600; line-height: 1.2; text-decoration: underline; text-underline-offset: 3px; } .enc nav { position: relative; }
 main.enc nav .ico, main.enc nav .ico svg { width: calc(28 * var(--u)); height: calc(28 * var(--u)); }
 main.enc nav .ico { flex: none; border-radius: calc(9 * var(--u)); box-shadow: none; }
 .enc nav .ico * { animation: none !important; }   /* en chico queda el dibujo terminado */

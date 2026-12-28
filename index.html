@@ -86,6 +86,7 @@
   </header>
   <!-- Para sumar otra app: copiar un <a> completo y cambiarle el link, el dibujo y los textos -->
   <nav aria-label="Apps">
+    <a id="quienEntro" href="/palote-centro/entradas/" hidden>Quién entró</a>
     <a class="stock" href="/stock-palote/">
       <span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true">
         <g class="cae" style="--n:0"><rect x="10" y="36" width="21" height="18" rx="2.5" fill="#f6bd6a"/><path d="M18 36h5v7h-5z" fill="#c67a22"/></g>
@@ -183,6 +184,7 @@
 </main>
 <script src="actualizar.js"></script>
 <script src="visitas.js"></script>
+<script src="entradas.js" defer></script>
 <script src="sinred.js" defer></script>
 <script src="horarios.js" defer></script>
 <script src="franco.js" defer></script>
@@ -265,6 +267,7 @@
     soy.textContent = si ? 'Salir de encargado en este celular' : 'Soy el encargado';
     empleados();
     document.dispatchEvent(new Event('palote-encargado'));   // lo escucha bloqueo.js
+    ojitos(si);
     if (si) { misTareas(); avisos(); insumos(); precios(); heladeras(); }
   }
   // Cuántas de sus tareas quedan para hoy. Las de "ver" que ya abrió (visitas.js) cuentan como hechas.
@@ -290,6 +293,29 @@
     window.paloteRed.pedir('vencimientos', VENCIMIENTOS, 'verAvisos', [leer('pinVenc')]).then(function (d) {
       globo.textContent = d.nuevos; globo.hidden = !d.nuevos; globo.classList.toggle('grave', !!d.urgentes);
       globo.setAttribute('aria-label', d.nuevos + ' sin ver' + (d.urgentes ? ', ' + d.urgentes + ' urgentes' : ''));
+    }).catch(function () {});
+  }
+  // El ojito: en cada app del equipo, quién entró último. Tocarlo abre el historial de esa opción; el resto del botón abre la app.
+  var OJO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>', apps = document.querySelectorAll('nav a:not(#quienEntro)');
+  function ojitos(si) {
+    document.getElementById('quienEntro').hidden = !si;
+    apps.forEach(function (a) {
+      var o = a.querySelector('.ojo');
+      if (!si) { if (o) o.remove(); return; }
+      if (o) return;
+      o = document.createElement('span'); o.className = 'ojo'; o.innerHTML = OJO + '<span></span>';
+      o.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); location.href = '/palote-centro/entradas/#' + encodeURIComponent(window.paloteEntradas.opcion(new URL(a.href).pathname) || ''); });
+      a.append(o);
+    });
+    if (!si || !leer('pinVenc')) return;
+    if (!window.paloteRed || !window.paloteEntradas) { window.addEventListener('load', function () { if (window.paloteRed && window.paloteEntradas && pinGuardado()) ojitos(true); }); return; }
+    window.paloteRed.pedir('vencimientos', VENCIMIENTOS, 'verEntradas', [leer('pinVenc')]).then(function (d) {
+      var hoy = new Date().toLocaleDateString('en-CA', { timeZone: ZONA });
+      apps.forEach(function (a) {
+        var o = a.querySelector('.ojo span'), que = window.paloteEntradas.opcion(new URL(a.href).pathname), e = d.entradas.filter(function (x) { return x[2] === que; })[0], f = e && new Date(e[0]);
+        if (!o) return;
+        o.textContent = !e ? 'Nadie aún' : !e[1] ? 'Sin nombre' : e[1].charAt(0) + e[1].slice(1).toLowerCase() + ' ' + (f.toLocaleDateString('en-CA', { timeZone: ZONA }) === hoy ? f.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: ZONA }) : f.toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', timeZone: ZONA }));
+      });
     }).catch(function () {});
   }
   // Avisa en el menú cuántas bandejas y panes hay que pedir. Si no se puede leer, no muestra nada.

@@ -54,7 +54,7 @@
       '#pcAviso button.si{background:#5c0a2e;color:#fff}' +
       'body[data-p="pantallaPin"] main{min-height:calc(100dvh - 45px)!important}';
     document.head.appendChild(estilo);
-    ['sinred', 'franco', 'bloqueo'].forEach(function (n) {
+    ['sinred', 'franco', 'bloqueo', 'entradas'].forEach(function (n) {
       var s = document.createElement('script');
       s.src = '/palote-centro/' + n + '.js';
       document.head.appendChild(s);

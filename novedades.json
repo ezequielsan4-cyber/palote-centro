@@ -1,4 +1,7 @@
 [
+  { "v": 74,
+    "cambios": ["Tareas: desde el martes 29 a las 7:00, el cajero saca las fotos de temperatura de las heladeras tres veces por turno: en la primera hora, a mitad del turno y en la última hora. Si marca fuera de lo normal, hay que avisar para seguir"],
+    "encargado": ["Quién entró: en las apps del equipo, el ojito dice quién entró último y a qué hora. Tocalo para ver los últimos 14 días", "Por empleado: quién tiene la app instalada, quién entra por el navegador y quién todavía no entró"] },
   { "v": 73,
     "cambios": ["Avisar a Mati: desde el martes 29 a las 7 podés avisar qué falta y mandar ideas para mejorar el minimarket, y ver qué te contestaron"],
     "encargado": ["Avisos: lo que el equipo avisa que falta y las ideas que manda, con el número de los que todavía no viste. A cada uno le ponés visto, pedido o resuelto, y a las ideas si van o no", "Ranking: muestra los puntos por ideas aprobadas, aparte del porcentaje"] },
