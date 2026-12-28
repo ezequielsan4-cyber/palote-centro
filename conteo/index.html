@@ -68,6 +68,8 @@
   function deLaSemana() { var fin = E.mover(lunes, 6); return lugares().filter(function (l) { return l.fecha >= lunes && l.fecha <= fin; }); }
   function abierto(l) { return !l.hecho && !l.paso; }
   function cambiado() { return lugares().some(function (l) { return plan[l.id] !== guardadoPlan[l.id]; }); }
+  /** Turno que quedó guardado sin que cuente nadie (la fila automática siempre pone a alguien): "Repartir solo" no lo toca. */
+  function dejadoLibre(l) { return !lugares().some(function (x) { return x.fecha === l.fecha && x.turno === l.turno && guardadoPlan[x.id]; }); }
   function donde(id) { return lugares().filter(function (l) { return abierto(l) && plan[l.id] === id; })[0]; }
 
   function mostrar(d) {
@@ -88,13 +90,13 @@
   }
 
   function pintarSemana() {
-    var caja = $('cuerpo'), semana = deLaSemana(), libres = semana.filter(function (l) { return abierto(l) && !plan[l.id] && R.cuenta(l, porTurno); }).length, r = crear('div', '', 'repartir'), b, sel, rot;
+    var caja = $('cuerpo'), semana = deLaSemana(), libres = semana.filter(function (l) { return abierto(l) && !plan[l.id] && R.cuenta(l, porTurno) && !dejadoLibre(l); }).length, r = crear('div', '', 'repartir'), b, sel, rot;
     r.append(crear('p', libres ? (libres === 1 ? 'Queda 1 turno' : 'Quedan ' + libres + ' turnos') + ' sin proveedor en esta semana.' : 'Tocá un turno para cambiar qué se cuenta.'));
     rot = crear('label', 'En cada turno cuenta'); sel = crear('select'); rot.append(sel);
     sel.add(new Option('Una persona, día por medio', 'UNA')); sel.add(new Option('Las dos personas del turno', 'DOS')); sel.value = porTurno;
     sel.addEventListener('change', function () { porTurno = sel.value; repartir(); });
     b = crear('button', 'Repartir solo, sin repetir', 'principal'); b.type = 'button'; b.addEventListener('click', repartir);
-    r.append(rot, b, crear('p', R.duracion(datos.piezas.length, porTurno), 'nota'));
+    r.append(rot, b, crear('p', R.duracion(datos.piezas.length, porTurno) + (semana.some(function (l) { return abierto(l) && dejadoLibre(l); }) ? ' Los turnos que dejaste sin conteo quedan así.' : ''), 'nota'));
     caja.replaceChildren(r);
     var fechas = []; semana.forEach(function (l) { if (fechas.indexOf(l.fecha) < 0) fechas.push(l.fecha); });
     fechas.forEach(function (f) {
@@ -181,8 +183,9 @@
 
   /** Reparte de nuevo los turnos que faltan de la semana que se está viendo. */
   function repartir() {
-    deLaSemana().filter(abierto).forEach(function (l) { delete plan[l.id]; });
-    R.completar(datos.piezas, lugares(), plan, deLaSemana().filter(function (l) { return abierto(l) && R.cuenta(l, porTurno); }));
+    var tocan = deLaSemana().filter(function (l) { return abierto(l) && !dejadoLibre(l); });
+    tocan.forEach(function (l) { delete plan[l.id]; });
+    R.completar(datos.piezas, lugares(), plan, tocan.filter(function (l) { return R.cuenta(l, porTurno); }));
     pintar();
   }
 
