@@ -1,7 +1,7 @@
 // Service worker mínimo: lo pide Chrome para ofrecer "Instalar app". Guarda la portada y los íconos.
-var CACHE = 'palote-centro-v90';
+var CACHE = 'palote-centro-v91';
 importScripts('sinred.js');
-var ARCHIVOS = ['./', 'index.html', 'iconos.css', 'menu-encargado.css', 'puente.js', 'sinred.js', 'borrador.js', 'volver.js', 'logo-animado.js', 'mercado-pago.png', 'tareas/', 'vencimientos/', 'produccion/', 'pines/', 'cierre/', 'pagos/', 'pedidos/', 'recepcion/', 'planilla/', 'planilla/hoy/', 'agenda/', 'semanal/', 'resumen/', 'resumen/faltantes.js', 'ranking/', 'cajeros/', 'aviso-cierre.js', 'efectivo-real.js', 'insumos/', 'precios/', 'heladeras/', 'faltantes/', 'mis-tareas/', 'conteo/', 'conteo/reparto.js', 'avisar/', 'avisos/', 'cobros/', 'visitas.js', 'entradas.js', 'entradas/', 'desafio/', 'sin-venta/', 'informe/', 'actualizar.js', 'encargado.js', 'encargado.css', 'horarios.js', 'horarios/', 'horarios/imagen.js', 'horarios/fiestas.js', 'franco.js', 'bloqueo.js', 'manifest.webmanifest', 'logo.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
+var ARCHIVOS = ['./', 'index.html', 'iconos.css', 'menu-encargado.css', 'puente.js', 'sinred.js', 'borrador.js', 'volver.js', 'logo-animado.js', 'mercado-pago.png', 'tareas/', 'vencimientos/', 'produccion/', 'pines/', 'cierre/', 'pagos/', 'pedidos/', 'recepcion/', 'planilla/', 'planilla/hoy/', 'agenda/', 'semanal/', 'resumen/', 'resumen/faltantes.js', 'ranking/', 'cajeros/', 'aviso-cierre.js', 'efectivo-real.js', 'insumos/', 'precios/', 'heladeras/', 'faltantes/', 'mis-tareas/', 'conteo/', 'conteo/reparto.js', 'avisar/', 'avisos/', 'cobros/', 'visitas.js', 'notificaciones.js', 'entradas.js', 'entradas/', 'desafio/', 'sin-venta/', 'informe/', 'actualizar.js', 'encargado.js', 'encargado.css', 'horarios.js', 'horarios/', 'horarios/imagen.js', 'horarios/fiestas.js', 'franco.js', 'bloqueo.js', 'manifest.webmanifest', 'logo.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ARCHIVOS.map(function (a) { return new Request(a, { cache: 'reload' }); })); }));
@@ -18,6 +18,22 @@ self.addEventListener('activate', function (e) {
 // Volvió internet con la app cerrada: manda lo que quedó guardado en el celular
 self.addEventListener('sync', function (e) {
   if (e.tag === 'palote_red') e.waitUntil(self.paloteRed.vaciar().then(function (quedan) { if (quedan) throw new Error('Quedan envíos'); }));   // con el error, Android prueba más tarde
+});
+
+// Notificación de heladeras (notificaciones.js). El envío llega vacío: el texto se pide a Recepción con la dirección de este celular. Si tarda, sale igual con un texto general.
+self.addEventListener('push', function (e) {
+  var pedido = self.registration.pushManager.getSubscription().then(function (s) {
+    return fetch('https://script.google.com/macros/s/AKfycbykNsgRUDYXt5M4Bw-X0j9CjLofR3PIsxN_coDiJec_tK4oBUV7SzKaqi2DMw0sWm_WqA/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ f: 'textoAviso', a: [s.endpoint] }) });
+  }).then(function (r) { return r.json(); }).then(function (r) { if (!r.ok) throw new Error(r.error); return r.r; });
+  var tope = new Promise(function (bien) { setTimeout(bien, 15000); });
+  e.waitUntil(Promise.race([pedido, tope]).catch(function () {}).then(function (d) {
+    d = d || { titulo: '🌡️ Heladera fuera de temperatura', texto: 'Tocá para verla y marcar OK.' };
+    return self.registration.showNotification(d.titulo, { body: d.texto, tag: 'heladeras', renotify: true, requireInteraction: true, icon: 'icon-192.png', vibrate: [300, 150, 300] });
+  }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.openWindow('/palote-centro/heladeras/'));
 });
 
 // Abre al instante con lo guardado y se actualiza por detrás; si no hay nada guardado, va a la red
