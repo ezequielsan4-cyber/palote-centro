@@ -32,7 +32,7 @@
     <p id="puertaAviso" class="aviso" role="status"></p>
   </form>
   <div id="app" hidden>
-    <p id="intro">Tocá a una persona para poner su fecha o marcar que ya cobró. Cada uno ve solo la suya, sin importes.</p>
+    <p id="intro">Tocá a una persona para poner su fecha o marcar que ya cobró. Esto lo ves solo vos, sin importes.</p>
     <div class="solapas" role="group" aria-label="Qué ver"><button id="sFechas" type="button">Fechas</button><button id="sListado" type="button">Cuándo cobró</button></div>
     <div id="lista"></div>
     <p id="hora"></p>
@@ -59,7 +59,7 @@
 
   function estado(p) {
     var d;
-    if (!p.proximo) return ['', 'Sin fecha', 'Todavía no ve ninguna fecha'];
+    if (!p.proximo) return ['', 'Sin fecha', 'Tocá para ponerle la fecha'];
     d = dias(p.proximo.fecha);
     return [d < 0 ? 'VENCIDO' : d ? '' : 'HOY', d < 0 ? 'Pasó la fecha' : d === 0 ? 'Cobra hoy' : d === 1 ? 'Falta 1 día' : 'Faltan ' + d + ' días', E.largo(p.proximo.fecha)];
   }
