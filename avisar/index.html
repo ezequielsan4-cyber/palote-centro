@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Avisar a Mati</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  .hoja { display: grid; gap: 16px; }
+  #soyYo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -4px 0 12px; } #soyYo button { min-height: 44px; border: 0; background: none; color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+  textarea { display: block; width: 100%; min-height: 130px; padding: 12px; border: 1px solid #a98795; border-radius: 12px; background: #fff; color: #2b0616; font: inherit; font-size: 17px; resize: vertical; } textarea:focus-visible { outline: 3px solid #ffd1e1; }
+  .rapidos { display: flex; flex-wrap: wrap; gap: 8px; } .rapidos button { min-height: 44px; padding: 6px 14px; border: 1px solid #d9c3cb; border-radius: 22px; background: #f9f1f4; color: #2b0616; font-weight: 600; } .rapidos button[aria-pressed=true] { border-color: var(--cab); background: var(--cab); color: #fff; }
+  #elegidos { display: grid; } #elegidos:empty { display: none; }
+  .e { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 10px 0; border-top: 1px solid #eadbe0; } .e:last-child { border-bottom: 1px solid #eadbe0; } .e b { overflow-wrap: anywhere; line-height: 1.25; } .e .nota { grid-column: 1 / -1; margin: 0; color: #8a4300; font-weight: 600; }
+  .pasos { display: grid; grid-template-columns: 44px minmax(40px, auto) 44px; align-items: center; text-align: center; } .pasos button { min-height: 44px; border: 1px solid #a98795; border-radius: 12px; background: #fff; color: var(--cab); font-size: 22px; font-weight: 700; line-height: 1; } .pasos span { font-weight: 700; font-size: 18px; } .pasos span.sin { font-weight: 400; font-size: 13px; line-height: 1.1; color: #6b4a58; }
+  .urge:has(input:checked) { border-color: #b3140f; background: #b3140f; }
+  .wa { display: grid; place-items: center; min-height: 54px; border-radius: 14px; background: #1a7f45; color: #fff; font-weight: 700; font-size: 18px; text-decoration: none; } .wa:focus-visible { outline: 3px solid #ffd1e1; outline-offset: 2px; }
+  #listo h2 { margin: 0; font-size: 22px; } #listo p { margin: 0; }
+  .a { padding: 12px 14px; border-radius: 14px; background: var(--oscuro); margin-bottom: 8px; } .a div { display: flex; justify-content: space-between; align-items: start; gap: 10px; } .a b { overflow-wrap: anywhere; line-height: 1.3; } .a small { display: block; margin-top: 2px; font-size: 14px; color: var(--suave); } .a .dijo { color: #fff; }
+  .est { flex: none; padding: 3px 10px; border-radius: 20px; background: #7d2f41; font-size: 13px; font-weight: 700; white-space: nowrap; } .VISTO { background: #fff; color: #6d1a2b; } .PEDIDO { background: #ffc94d; color: #3b2600; } .RESUELTO, .APROBADA { background: #1fa855; color: #06240f; }
+  #premio { margin: 0 0 14px; padding: 14px 16px; border-radius: 16px; background: #ffc94d; color: #3b2600; } #premio b { display: block; font-size: 18px; } 
+</style>
+</head>
+<body>
+<main>
+  <h1>Avisar a Mati</h1>
+  <div id="soyYo" hidden><span></span><button type="button">No soy yo</button></div>
+  <div class="solapas" role="group" aria-label="Qué querés mandar"><button id="sFalta" type="button" aria-pressed="true">¿Qué falta?</button><button id="sIdea" type="button" aria-pressed="false">Tengo una idea</button></div>
+  <section id="listo" class="hoja" role="status" tabindex="-1" hidden></section>
+  <form id="falta" class="hoja" autocomplete="off">
+    <div class="cQuien" hidden><label for="quien1">¿Quién sos?</label><select id="quien1"></select></div>
+    <div><label for="busca">Producto que falta</label><input id="busca" type="search" maxlength="90" placeholder="Escribí o tocá uno de abajo" enterkeyhint="done"><div id="hay" class="sugeridos"></div></div>
+    <div id="rapidos" class="rapidos" role="group" aria-label="Los que más se piden"></div>
+    <div id="elegidos"></div>
+    <div><span class="rotulo">¿Para cuándo?</span><div class="ops"><label class="op"><input type="radio" name="urge" value="" checked>Próximo pedido</label><label class="op urge"><input type="radio" name="urge" value="1">Es urgente</label></div></div>
+    <div><button class="principal">Avisar a Mati</button><p class="aviso mal" role="status"></p></div>
+  </form>
+  <form id="idea" class="hoja" autocomplete="off" hidden>
+    <div class="cQuien" hidden><label for="quien2">¿Quién sos?</label><select id="quien2"></select></div>
+    <div><label for="texto">Tu idea para mejorar el minimarket</label><textarea id="texto" maxlength="500" placeholder="Un producto nuevo, un combo, cómo ordenar algo..."></textarea><p id="puntos" class="nota"></p></div>
+    <div><button class="principal">Mandar la idea</button><p class="aviso mal" role="status"></p></div>
+  </form>
+  <section id="abajo"></section>
+</main>
+<script src="/palote-centro/sinred.js"></script>
+<script src="/palote-centro/horarios.js"></script>
+<script src="/palote-centro/encargado.js"></script>
+<script>
+(function () {
+  var URL_APP = 'https://script.google.com/macros/s/AKfycbyvsWO52OXnhhgAKl9dRHUgiiPRYHQ9U2uEckssgEblSapCAhSx1cUePQkAiH30Op8kTQ/exec';
+  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); }, datos = null, catalogo = [], elegidos = [], yo = '', modo = 'falta', ids = E.identificador(), pedido = 0;
+  var COMUNES = ['Pan de miga', 'Pebetes', 'Pan francés', 'Bandejas', 'Paleta', 'Queso', 'Bolsas', 'Rollos de papel'];   // hasta que haya pedidos repetidos
+  var ESTADO = { NUEVO: 'Enviado', VISTO: 'Visto', PEDIDO: 'Pedido', RESUELTO: 'Resuelto', APROBADA: 'Aprobada', NO: 'Esta no va' };
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+  function pedir(f, a) { return window.paloteRed.pedir('vencimientos', URL_APP, f, a); }
+  function igual(a, b) { return E.sinTildes(a) === E.sinTildes(b); }
+  function mes(m) { return MESES[Number(m.slice(5)) - 1]; }
+  function cuando(f) { return f === E.hoy() ? 'hoy' : f === E.mover(E.hoy(), -1) ? 'ayer' : 'el ' + E.corto(f).slice(0, 5); }
+
+  // ---------- Quién avisa: el nombre que ya tiene este celular o uno de la planilla de horarios ----------
+  function guardado() { try { return (localStorage.getItem('palote_soy_tareas') || localStorage.getItem('palote_soy') || '').trim().split(' ')[0]; } catch (e) { return ''; } }
+  function quienes() {
+    $('soyYo').hidden = !yo; $('soyYo').querySelector('span').textContent = yo ? 'Avisás como ' + yo : '';
+    document.querySelectorAll('.cQuien').forEach(function (c) {
+      var s = c.querySelector('select'), l = window.Horarios.nombres();
+      c.hidden = !!yo; s.textContent = '';
+      s.add(new Option('Elegí tu nombre', '')); l.forEach(function (n) { s.add(new Option(n, n)); });
+    });
+  }
+  $('soyYo').querySelector('button').addEventListener('click', function () { yo = ''; quienes(); });
+  document.querySelectorAll('.cQuien select').forEach(function (s) { s.addEventListener('change', function () { yo = s.value; quienes(); cargar(); }); });
+
+  // ---------- Qué falta ----------
+  function sumar(t) {
+    t = t.trim().replace(/\s+/g, ' ');
+    if (t.length < 2 || elegidos.length >= 15) return;
+    if (!elegidos.some(function (e) { return igual(e.texto, t); })) elegidos.push({ texto: t, cantidad: 0 });
+    $('busca').value = ''; $('hay').textContent = '';
+    pintarElegidos();
+  }
+  function sacar(t) { elegidos = elegidos.filter(function (e) { return !igual(e.texto, t); }); pintarElegidos(); }
+  function boton(texto, dice, hacer) { var b = crear('button', texto); b.type = 'button'; if (dice) b.setAttribute('aria-label', dice); b.addEventListener('click', hacer); return b; }
+
+  function pintarElegidos() {
+    $('elegidos').replaceChildren.apply($('elegidos'), elegidos.map(function (e) {
+      var x = crear('div', '', 'e'), p = crear('div', '', 'pasos'), n = crear('span', e.cantidad ? String(e.cantidad) : 'sin cantidad', e.cantidad ? '' : 'sin');
+      var ya = datos && datos.faltan.filter(function (a) { return a.estado !== 'RESUELTO' && igual(a.texto, e.texto); })[0];
+      p.append(boton(e.cantidad ? '−' : '✕', e.cantidad ? 'Menos ' + e.texto : 'Sacar ' + e.texto, function () { if (!e.cantidad) return sacar(e.texto); e.cantidad--; pintarElegidos(); }), n, boton('+', 'Más ' + e.texto, function () { e.cantidad = Math.min(999, e.cantidad + 1); pintarElegidos(); }));
+      x.append(crear('b', e.texto), p);
+      if (ya) x.append(crear('p', 'Ya lo avisó ' + ya.quien + ' ' + cuando(ya.fecha) + ': ' + ESTADO[ya.estado].toLowerCase(), 'nota'));
+      return x;
+    }));
+    pintarRapidos();
+  }
+  function pintarRapidos() {
+    var l = (datos ? datos.frecuentes : []).slice();
+    COMUNES.forEach(function (c) { if (l.length < 8 && !l.some(function (x) { return igual(x, c); })) l.push(c); });
+    $('rapidos').replaceChildren.apply($('rapidos'), l.map(function (t) {
+      var esta = elegidos.some(function (e) { return igual(e.texto, t); }), b = boton(t, '', function () { if (esta) sacar(t); else sumar(t); });
+      b.setAttribute('aria-pressed', esta); return b;
+    }));
+  }
+  // Todas las palabras escritas, en cualquier orden. Si no está en la lista, se avisa igual con lo que escribió.
+  $('busca').addEventListener('input', function () {
+    var t = E.sinTildes($('busca').value), palabras = t.split(/\s+/), l;
+    $('hay').textContent = '';
+    if (t.length < 2) return;
+    l = catalogo.filter(function (p) { return palabras.every(function (w) { return p.indexOf(w) >= 0; }); }).sort(function (a, b) { return (b.indexOf(t) === 0) - (a.indexOf(t) === 0); }).slice(0, 5);
+    if (!l.some(function (p) { return p === t; })) l.push('');
+    l.forEach(function (p) { var libre = $('busca').value.trim(); $('hay').append(boton(p || 'Agregar "' + libre + '"', '', function () { sumar(p || libre); })); });
+  });
+  $('busca').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); sumar($('busca').value); } });
+
+  // ---------- Mandar ----------
+  function mandar(form, avisos, listo) {
+    var aviso = form.querySelector('.aviso'), b = form.querySelector('.principal'), rotulo = b.textContent, clave = ids({ q: yo, a: avisos });
+    if (!yo) { aviso.textContent = 'Elegí quién sos.'; return; }
+    aviso.textContent = ''; b.disabled = true; b.textContent = 'Enviando...';
+    avisos.forEach(function (a, i) { a.id = clave + i; });   // el mismo si se reintenta: la planilla no lo repite
+    pedir('enviarAvisos', [{ quien: yo, hora: Date.now(), avisos: avisos }]).then(function (r) {
+      ids(); listo(r); if (window.paloteGuardado) window.paloteGuardado();
+      cargar();
+    }, function (e) { aviso.textContent = '❌ ' + e.message; }).then(function () { b.disabled = false; b.textContent = rotulo; });
+  }
+  function mostrarListo(titulo, texto, enlace) {
+    var x = $('listo');
+    x.replaceChildren(crear('h2', titulo), crear('p', texto));
+    if (enlace) { var a = crear('a', 'Avisarle también por WhatsApp', 'wa'); a.href = enlace; a.target = '_blank'; a.rel = 'noopener'; x.append(a); }
+    x.append(boton(modo === 'falta' ? 'Avisar otra cosa' : 'Mandar otra idea', '', function () { x.hidden = true; $(modo).hidden = false; }));
+    x.lastChild.className = 'claro';
+    $(modo).hidden = true; x.hidden = false; window.scrollTo(0, 0); x.focus();
+  }
+  $('falta').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if ($('busca').value.trim()) sumar($('busca').value);   // lo dejó escrito sin tocar la lista
+    if (!elegidos.length) { $('falta').querySelector('.aviso').textContent = 'Escribí o tocá qué falta.'; return; }
+    var urgente = !!$('falta').querySelector('[name=urge]:checked').value, l = elegidos.map(function (x) { return { tipo: 'FALTA', texto: x.texto, cantidad: x.cantidad, urgente: urgente }; });
+    mandar($('falta'), l, function (r) {
+      var texto = '🚨 Falta urgente en Palote Centro:\n' + l.map(function (x) { return '• ' + x.texto + (x.cantidad ? ' x ' + x.cantidad : ''); }).join('\n') + '\n' + yo;
+      elegidos = []; $('falta').reset(); pintarElegidos();
+      mostrarListo(r.espera ? 'Quedó guardado' : 'Listo, avisado', r.espera ? 'No hay internet. Se le manda solo a Mati cuando vuelva.' : 'Acá abajo vas a ver cuando Mati lo vea o lo pida.', urgente ? 'https://wa.me/' + (r.whatsapp || '') + '?text=' + encodeURIComponent(texto) : '');
+    });
+  });
+  $('idea').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var t = $('texto').value.trim();
+    if (t.length < 5) { $('idea').querySelector('.aviso').textContent = 'Contá un poco más la idea.'; return; }
+    mandar($('idea'), [{ tipo: 'IDEA', texto: t }], function (r) {
+      $('texto').value = '';
+      mostrarListo(r.espera ? 'Quedó guardada' : '¡Gracias por la idea!', r.espera ? 'No hay internet. Se le manda sola a Mati cuando vuelva.' : 'Acá abajo vas a ver qué te contesta Mati.');
+    });
+  });
+
+  // ---------- Lo ya avisado ----------
+  function renglon(a, abajo) {
+    var x = crear('div', '', 'a'), c = crear('div');
+    c.append(crear('b', a.texto + (a.cantidad ? ' x ' + a.cantidad : '')), crear('span', a.premio ? '🏆 La mejor' : ESTADO[a.estado], 'est ' + a.estado));
+    x.append(c, crear('small', abajo));
+    if (a.respuesta) x.append(crear('small', 'Mati: ' + a.respuesta, 'dijo'));
+    return x;
+  }
+  function pintarAbajo() {
+    var x = $('abajo'), p;
+    x.textContent = '';
+    if (!datos) return;
+    $('puntos').textContent = 'Si Mati la aprueba, sumás ' + datos.puntos + ' puntos.';
+    if (modo === 'falta') {
+      if (datos.faltan.length) x.append(crear('h2', 'Ya avisado'));
+      datos.faltan.forEach(function (a) { x.append(renglon(a, a.quien + ', ' + cuando(a.fecha) + (a.urgente && a.estado !== 'RESUELTO' ? '. Urgente' : ''))); });
+      return;
+    }
+    if (datos.premio) {   // la planilla lo manda recién desde el 1 de enero
+      p = crear('div'); p.id = 'premio';
+      p.append(crear('b', '🏆 ' + E.plata(datos.premio) + ' a la mejor idea del mes'), document.createTextNode('La elige Mati entre las que aprobó. Si en el mes no aprueba ninguna, no hay premio.'));
+      if (datos.ganadora) p.append(crear('b', 'Ganó ' + mes(datos.ganadora.mes) + ': ' + datos.ganadora.quien), document.createTextNode(datos.ganadora.texto));
+      x.append(p); p.style.marginTop = '14px';
+    }
+    if (yo && datos.ideas.length) x.append(crear('h2', 'Tus ideas'));
+    if (yo) datos.ideas.forEach(function (a) { x.append(renglon(a, 'La mandaste ' + cuando(a.fecha) + (a.puntos ? '. Sumaste ' + a.puntos + ' puntos' : ''))); });
+  }
+  function cargar() {
+    var v = ++pedido;
+    function poner(d) { if (v === pedido) { datos = d; pintarElegidos(); pintarAbajo(); } }
+    return window.paloteRed.ultima('vencimientos', 'misAvisos', [yo]).then(poner, function () {}).then(function () { return pedir('misAvisos', [yo]); }).then(poner).catch(function () {});   // sin conexión se puede avisar igual
+  }
+  function solapa(m) {
+    modo = m; $('listo').hidden = true;
+    ['falta', 'idea'].forEach(function (f) { $(f).hidden = f !== m; });
+    $('sFalta').setAttribute('aria-pressed', m === 'falta'); $('sIdea').setAttribute('aria-pressed', m === 'idea');
+    pintarAbajo();
+  }
+  $('sFalta').addEventListener('click', function () { solapa('falta'); });
+  $('sIdea').addEventListener('click', function () { solapa('idea'); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && datos) cargar(); });
+
+  function productos(l) { catalogo = l.map(function (p) { return p[2]; }); }
+  yo = guardado(); quienes(); pintarElegidos(); cargar();
+  if (!window.Horarios.nombres().length) window.Horarios.traer().then(quienes, function () {});
+  window.paloteRed.ultima('vencimientos', 'getCatalogo', []).then(productos, function () {}).then(function () { return pedir('getCatalogo', []); }).then(productos).catch(function () {});
+})();
+</script>
+</body>
+</html>
