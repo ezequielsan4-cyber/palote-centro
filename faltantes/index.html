@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Falta para el próximo pedido</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  .sector { margin-bottom: 14px; padding: 14px 16px; border-radius: 16px; background: #fff; color: #2b0616; }
+  .sector h2 { margin: 0; font-size: 20px; } .sector > small { display: block; margin-bottom: 8px; font-size: 14px; color: #6b4a58; }
+  .sector ul { margin: 0 0 12px; padding: 0; list-style: none; }
+  .sector li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; border-top: 1px solid #eadbe0; font-weight: 600; }
+  .sector li.pedido { color: #6b4a58; font-weight: 400; }
+  .e { flex: none; padding: 3px 10px; border-radius: 20px; font-size: 13px; font-weight: 700; background: #f3d9de; color: #6d1a2b; } .e.POCO { background: #ffc94d; color: #3b2600; } .e.VACIO { background: #b3140f; color: #fff; }
+  .sector li button { min-height: 44px; padding: 0 4px; border: 0; background: none; color: #6d1a2b; font-weight: 700; text-decoration: underline; }
+  .sector .claro { width: 100%; margin-top: 8px; }
+  .foto2 { display: block; width: 100%; margin-top: 10px; border-radius: 12px; }
+  details { margin-top: 10px; } summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; color: #6d1a2b; cursor: pointer; }
+  .turno { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid #eadbe0; } .turno small { display: block; color: #6b4a58; font-size: 14px; } .turno button { min-height: 44px; padding: 0 12px; border: 1.5px solid #6d1a2b; border-radius: 10px; background: #fff; color: #6d1a2b; font-weight: 700; } .turno img { grid-column: 1 / -1; }
+  .nota2 { font-size: 14px; color: var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <h1>🥬 Falta para el pedido</h1>
+  <form id="puerta" class="hoja" autocomplete="off">
+    <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
+    <button class="principal">Entrar</button>
+    <p id="puertaAviso" class="aviso" role="status"></p>
+  </form>
+  <div id="app" hidden>
+    <p id="estado" role="status"></p>
+    <div id="lista"></div>
+    <p id="aciertos" class="nota2"></p>
+  </div>
+</main>
+<script src="/palote-centro/encargado.js"></script>
+<script>
+(function () {
+  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); };
+  var DICE = { POCO: 'Queda poco', VACIO: 'No hay', ANOTADO: 'Lo anotaron' };
+  function boton(t, c, f) { var b = crear('button', t, c); b.type = 'button'; b.addEventListener('click', function () { f(b); }); return b; }
+  function cuando(f) { return E.corto(f.fecha).slice(0, 5) + ' a las ' + f.hora + ', ' + f.quien; }
+
+  function mostrar(d) {
+    $('lista').replaceChildren.apply($('lista'), d.sectores.map(function (s) { return tarjeta(s, d); }));
+    $('aciertos').textContent = d.vistas ? 'En los últimos 7 días la app acertó ' + d.bien + ' de ' + d.vistas + ' cajones y estantes (' + Math.round(d.bien / d.vistas * 100) + '%), según lo que confirmó el fiambrero.' : '';
+  }
+
+  function tarjeta(s, d) {
+    var x = crear('section', '', 'sector'), pedir = s.falta.filter(function (i) { return !i.pedido; }), ya = s.falta.filter(function (i) { return i.pedido; }), ul = crear('ul');
+    x.append(crear('h2', s.nombre), crear('small', s.ultima ? 'Última foto: ' + cuando(s.ultima) : d.hoy < d.desde ? 'Las fotos empiezan el martes 29/12 a las 7:00.' : 'Todavía no hay fotos.'));
+    if (s.ultima && !pedir.length) x.append(crear('p', ya.length ? '✅ Ya pediste todo lo que faltaba.' : '✅ Está todo lleno.'));
+    pedir.forEach(function (i) { var li = crear('li'); li.append(crear('span', i.n), crear('span', DICE[i.e], 'e ' + i.e)); ul.append(li); });
+    ya.forEach(function (i) { var li = crear('li', '', 'pedido'); li.append(crear('span', '✔ ' + i.n + ', pedido el ' + E.corto(i.pedido).slice(0, 5)), boton('Deshacer', '', function (b) { marcar(s, [i.n], false, b); })); ul.append(li); });
+    if (s.falta.length) x.append(ul);
+    if (pedir.length) {
+      x.append(boton('Copiar el pedido', 'principal', function (b) {
+        navigator.clipboard.writeText('Pedido' + (s.aQuien ? '' : ' de jugos') + ' Palote Centro:\n' + pedir.map(function (i) { return '• ' + i.n; }).join('\n')).then(function () { b.textContent = '✅ Copiado'; }, function () { b.textContent = 'No se pudo copiar'; }).then(function () { setTimeout(function () { b.textContent = 'Copiar el pedido'; }, 2500); });
+      }), boton('✔ Ya lo pedí', 'claro', function (b) { marcar(s, pedir.map(function (i) { return i.n; }), true, b); }));
+    }
+    if (s.fotos.length) {
+      var det = crear('details'); det.append(crear('summary', '▸ Fotos de los últimos días (' + s.fotos.length + ')'));
+      s.fotos.forEach(function (f) {
+        var r = crear('div', '', 'turno'), t = crear('span', cuando(f));
+        t.append(crear('small', f.sinFoto ? 'Sin foto: ' + f.sinFoto : f.falta ? 'Faltaban ' + f.falta : 'Todo lleno')); r.append(t);
+        if (!f.sinFoto) r.append(boton('Ver foto', '', function (b) {
+          var ya = r.querySelector('img'); if (ya) { ya.remove(); b.textContent = 'Ver foto'; return; }
+          b.disabled = true; b.textContent = 'Abriendo...';
+          E.pedir('fotoLleno', [f.clave]).then(function (u) { var i = crear('img', '', 'foto2'); i.alt = s.nombre + ', ' + cuando(f); i.src = u; r.append(i); b.textContent = 'Cerrar'; }, function (e) { t.lastChild.textContent = '❌ ' + e.message; b.textContent = 'Ver foto'; }).then(function () { b.disabled = false; });
+        }));
+        det.append(r);
+      });
+      x.append(det);
+    }
+    return x;
+  }
+
+  function marcar(s, items, si, b) {
+    b.disabled = true; $('estado').textContent = '';
+    E.pedir('pedidoLlenos', [s.s, items, si]).then(mostrar, function (e) { b.disabled = false; $('estado').textContent = '❌ ' + e.message; window.scrollTo(0, 0); });
+  }
+
+  E.empezar(function () { return E.pedir('verLlenos', []).then(mostrar); });
+})();
+</script>
+</body>
+</html>
