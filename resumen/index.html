@@ -71,7 +71,7 @@
   }
   function produccion(l, aviso) {
     var p = l.produccion;
-    if (aviso || l.momento === 'antes') return null;
+    if (aviso || l.momento === 'antes' || l.sinProduccion) return null;   // sinProduccion: turnos especiales, como el 31/12 a la noche
     if (p && !p.enCurso && p.completa) return ['✅', 'Producción: ' + (p.hechos ? cuantos(p.hechos, 'sanguche hecho', 'sanguches hechos') : 'solo stock') + quien(p, l)];
     if (p && !p.enCurso) return ['⚠️', 'Producción sin terminar, se guardó sola' + quien(p, l), 1];
     if (p) return l.momento === 'paso' ? ['⚠️', 'Producción empezada y sin terminar' + quien(p, l), 1] : ['⏳', 'Producción empezada' + quien(p, l)];
