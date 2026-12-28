@@ -42,6 +42,7 @@
     <p id="rango"></p>
     <p id="estado" role="status"></p>
     <div id="lista"></div>
+    <p><a class="lineal" href="/palote-centro/cajeros/">💵 Ver los cierres de cada cajero</a></p>
     <details><summary>Cómo se cuenta</summary><ul id="reglas"></ul></details>
     <p id="hora"></p>
   </div>
@@ -69,6 +70,7 @@
     var c = crear('div', '', 'falta');
     c.append(crear('h3', dia(f.fecha) + ', ' + f.turno.toLowerCase() + ', ' + PUESTO[f.puesto].toLowerCase()));
     if (f.que === 'PRODUCCION') c.append(crear('p', f.empezada ? '🥪 Empezó la producción y no la terminó' : '🥪 No cargó la producción'));
+    else if (f.que === 'CIERRE') c.append(crear('p', '💵 Cerró la caja con diferencia: ' + f.mal.map(function (m) { return m + ' ' + E.plata(f[m]); }).join(' y ')));
     else if (!f.informe) c.append(crear('p', '❌ No cargó las tareas: ' + f.total + ' tareas y ' + f.totalFotos + ' fotos'));
     else { if (f.informe !== 'ENVIADO') c.append(crear('p', '❌ Empezó las tareas y no envió el informe')); window.faltantes(c, f, f.informe !== 'ENVIADO'); }
     return c;
@@ -80,6 +82,7 @@
     cab.append(a);
     if (t.turnos) cab.append(medida('🧹 Tareas', t.cumple, 'Envió ' + t.enviados + ' de ' + cuantos(t.turnos, 'informe', 'informes') + '. Hizo ' + String(t.hechas).replace('.', ',') + ' de ' + t.total + ' tareas y ' + t.fotos + ' de ' + t.totalFotos + ' puntos con fotos.'));
     if (p.turnos) cab.append(medida('🥪 Producción', p.cumple, 'Terminó ' + p.completas + ' de ' + cuantos(p.turnos, 'turno', 'turnos') + '.'));
+    if (g.caja && g.caja.cierres) cab.append(medida('💵 Cierres de caja', Math.round((g.caja.cierres - g.caja.mal) / g.caja.cierres * 100), 'Cerró bien ' + (g.caja.cierres - g.caja.mal) + ' de ' + cuantos(g.caja.cierres, 'cierre', 'cierres') + '.' + (g.caja.mal ? ' Por eso baja de ' + g.antes + '% a ' + g.cumple + '%.' : '')));
     if (g.ideas) cab.append(crear('small', '💡 ' + g.ideas + ' puntos por ideas aprobadas'));
     x.append(cab);
     if (!hay) return x;
@@ -96,11 +99,13 @@
     $('rango').textContent = hay ? 'Del ' + E.corto(d.desde).slice(0, 5) + ' al ' + E.corto(d.hasta).slice(0, 5) : '';
     $('lista').replaceChildren.apply($('lista'), hay ? d.lista.map(function (g, i) { if (g.cumple !== antes) { lugar = i + 1; antes = g.cumple; } return persona(g, lugar); }) : [crear('p', d.planilla && elegido[2] < d.planilla ? 'No hay datos de ese período: la planilla de horarios empieza el ' + E.corto(d.planilla) + '.' : 'Todavía no terminó ningún turno en este período.', 'tarjeta persona')]);
     if (d.avisoProduccion) $('lista').prepend(crear('p', '❌ ' + d.avisoProduccion + '. El ranking muestra solo tareas.', 'tarjeta persona'));
+    if (d.avisoCaja) $('lista').prepend(crear('p', '❌ ' + d.avisoCaja + '. El ranking no cuenta los cierres.', 'tarjeta persona'));
     $('reglas').replaceChildren.apply($('reglas'), [
       'Cada uno se mide solo por los turnos que hizo y por lo que le toca a su puesto. En caja cuentan las tareas; en fiambrería, las tareas y la producción.',
       'Tareas: las hechas y las fotos sacadas, sobre todas las del turno. Una tarea a medias vale la mitad. Si no envió el informe, lo que hizo vale la mitad.',
       'Desde la noche del 27/12 cada punto lleva tres fotos (antes, durante y después) y cuenta solo si están las tres. La de al llegar, la de sector limpio al finalizar y las de temperatura cuentan con una; desde el 29/12, las de temperatura del cajero también llevan las tres.',
       'Producción: terminada vale entero, empezada sin terminar vale la mitad y sin cargar vale cero. Cuenta desde el ' + E.corto(d.produccionDesde) + '.',
+      'Cierre de caja: el turno en que cerró con más de $2.000 de diferencia, en efectivo o en tarjeta, pierde ' + d.restaCierre + ' puntos. Los cierres anulados, sin confirmar o sin terminar de cargar no restan.',
       'Las ideas que aprobás suman puntos aparte: se ven en cada uno, pero no cambian el porcentaje ni el puesto.',
       'Si cambiaron turno, cuenta para el que lo hizo. Si nadie cargó nada, vale el que figura en la planilla de horarios.',
       'A quien es nuevo, las tareas le cuentan desde el día en que tuvo acceso.',
