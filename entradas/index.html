@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quién entró</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  .intro { margin: 0 0 12px; color: var(--suave); }
+  .op1 { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; width: 100%; min-height: 68px; padding: 12px 14px; border: 0; background: none; color: #fff; text-align: left; }
+  .op1 b { font-size: 18px; } .op1 small { grid-column: 1; font-size: 15px; color: var(--suave); } .op1 .cuantos { grid-row: 1 / 3; grid-column: 2; font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 20px; background: #fff; color: var(--cab); } .op1 .cuantos.nada { background: none; color: var(--suave); font-weight: 400; padding: 0; }
+  .persona { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; min-height: 60px; padding: 12px 14px; } .persona b { font-size: 18px; } .persona small { grid-column: 1 / -1; font-size: 15px; color: var(--suave); }
+  .como { padding: 4px 10px; border-radius: 20px; background: #ffc94d; color: #3b2600; font-size: 14px; font-weight: 700; } .como.si { background: #1fa855; color: #06240f; } .como.nada { background: #fff; color: #b3140f; }
+  .op1:disabled { cursor: default; }
+  .dia h3 { margin: 0 0 4px; font-size: 15px; color: #6b4a58; } .dia + .dia { padding-top: 12px; border-top: 1px solid #eadbe0; }
+  .dia p { display: grid; grid-template-columns: 112px 1fr; gap: 8px; margin: 0; padding: 4px 0; } .dia span { font-variant-numeric: tabular-nums; }
+  #nota { margin: 18px 0 0; font-size: 14px; color: var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <h1>👁️ Quién entró</h1>
+  <form id="puerta" class="hoja" autocomplete="off">
+    <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
+    <button class="principal">Entrar</button>
+    <p id="puertaAviso" class="aviso" role="status"></p>
+  </form>
+  <div id="app" hidden>
+    <div class="solapas"><button type="button" id="porOpcion" aria-pressed="true">Por opción</button><button type="button" id="porPersona" aria-pressed="false">Por empleado</button></div>
+    <p class="intro" id="intro"></p>
+    <div id="lista"></div>
+    <p id="nota">Sale el nombre guardado en cada celular: si lo usa otra persona, figura a nombre del primero. Tus entradas no se cuentan. Se empezó a anotar el 28/12, así que cada uno aparece recién cuando vuelve a entrar.</p>
+  </div>
+</main>
+<script src="/palote-centro/encargado.js"></script>
+<script src="/palote-centro/horarios.js"></script>
+<script src="/palote-centro/entradas.js"></script>
+<script>
+(function () {
+  var E = window.Encargado, crear = E.crear, ZONA = 'America/Argentina/Buenos_Aires', lista = document.getElementById('lista');
+  var DIBUJO = { Stock: '📦', 'Recepción': '🚚', Tareas: '✅', Vencimientos: '📅', 'Producción': '🥪', Horarios: '⏰', Avisar: '🔔' };
+  var abierta = ''; try { abierta = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+
+  function nombre(n) { return n ? n.charAt(0) + n.slice(1).toLowerCase() : 'Sin nombre'; }
+  function diaDe(t) { return new Date(t).toLocaleDateString('en-CA', { timeZone: ZONA }); }
+  function hora(t) { return new Date(t).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: ZONA }); }
+  function dia(f, hoy) { return f === hoy ? 'Hoy' : f === E.mover(hoy, -1) ? 'Ayer' : E.largo(f); }
+
+  function cuando(t, hoy) { var f = diaDe(t), d = dia(f, hoy); return (/^(Hoy|Ayer)$/.test(d) ? d.toLowerCase() : 'el ' + f.slice(8) + '/' + f.slice(5, 7)) + ' a las ' + hora(t); }
+
+  function tarjeta(o, l, hoy) {
+    var x = crear('div', '', 'tarjeta'), b = crear('button', '', 'op1'), hoyN = l.filter(function (e) { return diaDe(e[0]) === hoy; }).length, cuerpo;
+    b.type = 'button'; b.disabled = !l.length;
+    b.append(crear('b', (DIBUJO[o] || '▫️') + ' ' + o), crear('small', l.length ? 'Último: ' + nombre(l[0][1]) + ', ' + cuando(l[0][0], hoy) : 'Todavía no entró nadie'),
+      crear('span', hoyN ? hoyN + ' hoy' : l.length ? 'Hoy nadie' : '', 'cuantos' + (hoyN ? '' : ' nada')));
+    x.append(b);
+    function abrir(si) {
+      if (cuerpo) { cuerpo.remove(); cuerpo = null; }
+      b.setAttribute('aria-expanded', si);
+      if (!si) return;
+      cuerpo = crear('div', '', 'cuerpo');
+      var dias = {};
+      l.forEach(function (e) { var f = diaDe(e[0]), d = dias[f] = dias[f] || {}; (d[e[1]] = d[e[1]] || []).unshift(hora(e[0])); });   // las horas, de la primera a la última
+      Object.keys(dias).sort().reverse().forEach(function (f) {
+        var d = crear('section', '', 'dia');
+        d.append(crear('h3', dia(f, hoy)));
+        Object.keys(dias[f]).forEach(function (n) { var p = crear('p'); p.append(crear('b', nombre(n)), crear('span', dias[f][n].join(' · '))); d.append(p); });
+        cuerpo.append(d);
+      });
+      x.append(cuerpo);
+    }
+    b.addEventListener('click', function () { var si = !cuerpo; abierta = si ? o : ''; abrir(si); });
+    if (l.length) abrir(abierta === o);
+    return x;
+  }
+
+  // Los del equipo salen de la planilla de Horarios. "Juan" en el celular y "Juan P." en la planilla son la misma persona.
+  function mismo(a, b) { a = E.sinTildes(a).split(' ')[0]; b = E.sinTildes(b).split(' ')[0]; return a === b || (Math.min(a.length, b.length) > 2 && (a.indexOf(b) === 0 || b.indexOf(a) === 0)); }
+  function persona(n, l, hoy) {
+    var x = crear('div', '', 'tarjeta persona'), app = l.filter(function (e) { return e[3]; })[0], u = l[0];
+    x.append(crear('b', n), crear('span', app ? '📱 App instalada' : u ? '🌐 Navegador' : 'Todavía no entró', 'como' + (app ? ' si' : u ? '' : ' nada')));
+    if (u) x.append(crear('small', 'Última vez: ' + cuando(u[0], hoy) + (app && !u[3] ? ', desde el navegador. En la app: ' + cuando(app[0], hoy) : '')));
+    return x;
+  }
+  function personas(d) {
+    var H = window.Horarios, todos = H.todas() ? H.nombres() : [], por = {}, sin = d.entradas.filter(function (e) { return !e[1]; }), tarjetas;
+    d.entradas.forEach(function (e) {
+      if (!e[1]) return;
+      var igual = todos.filter(function (n) { return E.sinTildes(n).split(' ')[0] === e[1]; })[0] || todos.filter(function (n) { return mismo(n, e[1]); })[0] || nombre(e[1]);
+      (por[igual] = por[igual] || []).push(e);
+    });
+    Object.keys(por).forEach(function (n) { if (todos.indexOf(n) < 0) todos.push(n); });
+    // Primero los que faltan: es lo que hay para hacer
+    todos.sort(function (a, b) { function v(n) { return !por[n] ? 0 : por[n].some(function (e) { return e[3]; }) ? 2 : 1; } return v(a) - v(b) || a.localeCompare(b); });
+    tarjetas = todos.map(function (n) { return persona(n, por[n] || [], d.hoy); });
+    if (sin.length) tarjetas.push(persona('Celulares sin nombre', sin, d.hoy));
+    return tarjetas;
+  }
+
+  var datos = null, porPersona = abierta === 'empleados';
+  function pintar() {
+    document.getElementById('porOpcion').setAttribute('aria-pressed', !porPersona);
+    document.getElementById('porPersona').setAttribute('aria-pressed', porPersona);
+    document.getElementById('intro').textContent = porPersona ? 'Quién usa la app instalada, quién entra por el navegador y quién todavía no entró.' : 'Tocá una opción para ver los últimos 14 días.';
+    if (porPersona) lista.replaceChildren.apply(lista, personas(datos)); else mostrar(datos);
+  }
+  [['porOpcion', false], ['porPersona', true]].forEach(function (x) { document.getElementById(x[0]).addEventListener('click', function () { porPersona = x[1]; pintar(); }); });
+
+  function mostrar(d) {
+    var por = {}, orden = window.paloteEntradas.opciones.slice();
+    d.entradas.forEach(function (e) { if (e[2] === 'Inicio') return; (por[e[2]] = por[e[2]] || []).push(e); if (orden.indexOf(e[2]) < 0) orden.push(e[2]); });
+    lista.replaceChildren.apply(lista, orden.map(function (o) { return tarjeta(o, por[o] || [], d.hoy); }));
+  }
+  E.empezar(function () { return E.pedir('verEntradas', []).then(function (d) { datos = d; pintar(); }); });
+  if (!window.Horarios.todas()) window.Horarios.traer().then(function () { if (datos) pintar(); }, function () {});
+  window.addEventListener('load', function () { var a = lista.querySelector('[aria-expanded=true]'); if (a) a.scrollIntoView({ block: 'start' }); });
+})();
+</script>
+</body>
+</html>
