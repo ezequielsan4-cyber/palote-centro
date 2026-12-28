@@ -52,7 +52,7 @@
   function lectura(l, hoy) {
     var x = crear('div', '', 'lec'), a = crear('div', nombre(dia(l.fecha, hoy).toUpperCase()) + ' ' + l.hora), bs = crear('div', '', 'botones'), ver = crear('button', '📷 Ver foto', 'claro'), mal = crear('button', l.grados === null ? '✏️ Escribir' : '✏️ Corregir', 'claro'), aviso = crear('p', '', 'aviso'), foto, form;
     ver.type = mal.type = 'button';
-    a.append(crear('small', [nombre(l.quien), l.turno.toLowerCase(), MOMENTO[l.momento]].filter(Boolean).join(', ') + (l.aMano ? ' · escrito a mano' : '') + (l.grados === null ? ' · la foto no se pudo leer' : '')));
+    a.append(crear('small', [nombre(l.quien), l.turno.toLowerCase(), MOMENTO[l.momento]].filter(Boolean).join(', ') + (l.aMano ? ' · escrito a mano' : '') + (l.leyo == null ? '' : ' · confirmado por la persona, la app leyó ' + grados(l.leyo)) + (l.grados === null ? ' · la foto no se pudo leer' : '')));
     bs.append(ver, mal); x.append(a, crear('span', grados(l.grados), 'n' + (l.mal ? ' mal' : '')), bs, aviso);
     ver.addEventListener('click', function () {
       if (foto) { foto.remove(); foto = null; ver.textContent = '📷 Ver foto'; return; }
@@ -81,8 +81,9 @@
     var u = h.ultima, x = crear('div', '', 'tarjeta' + (u && u.mal ? ' alerta' : '')), cab = crear('button', '', 'hel'), chips = crear('span', '', 'chips'), cuerpo;
     cab.type = 'button';
     cab.append(crear('b', NOMBRE[h.nombre] || nombre(h.nombre)), crear('span', u ? grados(u.grados) : 'Sin datos', 'grados' + (u ? '' : ' nada')), crear('small', u ? nombre(dia(u.fecha, hoy).toUpperCase()) + ' a las ' + u.hora + ', ' + nombre(u.quien) : 'Sin fotos en 7 días'), chips);
-    if (u) chips.append(crear('span', u.mal ? (u.grados > h.max ? '⚠️ Alta: tendría que estar en ' + String(h.max).replace('-', '−') + '° o menos' : '⚠️ Muy baja: menos de ' + String(h.min).replace('-', '−') + '°') : '✅ Normal', u.mal ? 'alta' : 'ok'));
-    h.falta.forEach(function (f) { chips.append(crear('span', 'Falta la foto de ' + dia(f.fecha, hoy).replace(/^el /, 'l ') + ' a la ' + f.turno.toLowerCase())); });
+    if (h.rota) chips.append(crear('span', '🔧 Rota: no cuenta como alerta'));
+    else if (u) chips.append(crear('span', u.mal ? (u.grados > h.max ? '⚠️ Alta: tendría que estar en ' + String(h.max).replace('-', '−') + '° o menos' : '⚠️ Muy baja: menos de ' + String(h.min).replace('-', '−') + '°') : '✅ Normal', u.mal ? 'alta' : 'ok'));
+    h.falta.forEach(function (f) { chips.append(crear('span', 'Falta la foto de ' + dia(f.fecha, hoy).replace(/^el /, 'l ') + ' a la ' + f.turno.toLowerCase() + ((f.momentos || []).length ? ' (' + f.momentos.map(function (m) { return MOMENTO[m]; }).join(' y ') + ')' : ''))); });
     if (h.sinLeer) chips.append(crear('span', h.sinLeer === 1 ? '1 foto sin leer: escribila' : h.sinLeer + ' fotos sin leer: escribilas'));
     x.append(cab);
     function abrir(si) {
