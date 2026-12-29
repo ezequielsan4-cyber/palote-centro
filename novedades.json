@@ -1,4 +1,7 @@
 [
+  { "v": 113,
+    "cambios": [],
+    "encargado": ["Colector: versión 1.2. Arregla el error de certificado de XRP. Tocá Colector y bajala de nuevo: se instala encima"] },
   { "v": 112,
     "cambios": [],
     "encargado": ["Colector: versión 1.1. Arregla la pantalla en blanco y, si XRP no carga, dice por qué. Tocá Colector y bajala de nuevo: se instala encima"] },
