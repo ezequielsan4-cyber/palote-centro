@@ -1,4 +1,7 @@
 [
+  { "v": 119,
+    "cambios": [],
+    "encargado": ["Recepción: a lo que faltó se le descuenta el porcentaje real de percepciones de cada boleta"] },
   { "v": 118,
     "cambios": [],
     "encargado": ["Recepción: a lo que faltó se le descuenta el 21%, y el 6% solo cuando la boleta trae percepciones"] },
