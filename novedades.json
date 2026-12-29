@@ -1,4 +1,7 @@
 [
+  { "v": 108,
+    "cambios": [],
+    "encargado": ["Sin venta: botones para bajar en PDF la lista que estás mirando o armarla en una planilla"] },
   { "v": 107,
     "cambios": [],
     "encargado": ["Rentabilidad: botón para bajar en PDF la lista que estás mirando. El informe semanal suma una hoja con los 20 productos que menos dejan y a cuánto tendrían que estar"] },
