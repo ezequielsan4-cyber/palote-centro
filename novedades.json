@@ -1,4 +1,7 @@
 [
+  { "v": 109,
+    "cambios": [],
+    "encargado": ["Colector: botón nuevo en Control del día que abre el colector de XRP en Ingreso de Mercadería. Entrás con tu usuario de XRP"] },
   { "v": 108,
     "cambios": [],
     "encargado": ["Sin venta: botones para bajar en PDF la lista que estás mirando o armarla en una planilla"] },
