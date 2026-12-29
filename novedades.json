@@ -1,4 +1,7 @@
 [
+  { "v": 106,
+    "cambios": [],
+    "encargado": ["Sin venta: corregidos 50 costos que habían quedado con el IVA adentro. Ahora se saca solo"] },
   { "v": 105,
     "cambios": [],
     "encargado": ["Pedido ideal: escribís cuántos hay y te calcula cuánto pedir, en packs, cajones o bultos según cómo entra cada producto. Si de a cuánto viene está mal, lo tocás y lo corregís"] },
