@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rentabilidad</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  .alerta { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: #ffc94d; color: #2b0616; font-weight: 600; }
+  #resumen { margin: 0 0 14px; }
+  #grupos { display: grid; gap: 6px; margin: 0 0 14px; }
+  #grupos button { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; min-height: 52px; padding: 8px 14px; border: 2px solid transparent; border-radius: 14px; background: var(--oscuro); color: #fff; text-align: left; }
+  #grupos button[aria-pressed=true] { background: #fff; color: #2b0616; }
+  #grupos b { line-height: 1.25; } #grupos span { font-weight: 700; } #grupos small { grid-column: 1 / -1; font-size: 14px; color: var(--suave); } #grupos [aria-pressed=true] small { color: #4d2f3c; }
+  #explica { margin: 0 0 12px; } #explica:empty { display: none; }
+  .solapas { margin-bottom: 12px; }
+  .renglon { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 10px; align-items: start; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid #eadbe0; background: none; color: #2b0616; text-align: left; }
+  .renglon i { min-width: 26px; font-style: normal; font-weight: 700; color: #6d4a58; } .renglon b { overflow-wrap: anywhere; line-height: 1.25; } .renglon small { grid-column: 2 / -1; font-size: 14px; color: #4d2f3c; }
+  .rent { padding: 2px 9px; border-radius: 9px; background: #fbe3bd; color: #5c3400; font-weight: 700; white-space: nowrap; } .rent.grave { background: #b3140f; color: #fff; } .rent.leve { background: #ece4e7; color: #2b0616; }
+  .mas { padding: 8px 0 14px 36px; border-bottom: 1px solid #eadbe0; } .mas p { margin: 0 0 6px; font-size: 15px; }
+  #lista > .hoja { padding: 2px 16px 12px; } .hoja .claro { width: 100%; margin-top: 12px; }
+  #reglas { margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--oscuro); } #reglas summary { min-height: 28px; font-weight: 700; cursor: pointer; } #reglas ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; }
+  #hora { margin: 18px 0 0; text-align: center; font-size: 14px; color: var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <h1>📉 Menos rentabilidad</h1>
+  <form id="puerta" class="hoja" autocomplete="off">
+    <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
+    <button class="principal">Entrar</button>
+    <p id="puertaAviso" class="aviso" role="status"></p>
+  </form>
+  <div id="app" hidden>
+    <div id="avisos"></div>
+    <p id="resumen"></p>
+    <div id="grupos" role="group" aria-label="Qué ver"></div>
+    <p id="explica"></p>
+    <div class="solapas" role="group" aria-label="Cómo ordenar"><button id="porRent" type="button" aria-pressed="true">De peor a mejor</button><button id="porProveedor" type="button" aria-pressed="false">Por proveedor</button></div>
+    <p id="estado" role="status"></p>
+    <div id="lista"></div>
+    <details id="reglas"><summary>Cómo se calcula</summary><ul>
+      <li>Es la columna Rent. (%) del listado de ventas de XRP: de cada $100 que vendés sin IVA, cuánto te queda después de pagar el producto.</li>
+      <li>Solo entran productos vendidos en el período. Se actualiza cuando guardás VENTAS.xls en Drive.</li>
+      <li>El costo es el promedio del período. Si cambiaste un precio hace poco, el número tarda en reflejarlo.</li>
+      <li>Los cigarrillos van aparte porque casi todos dejan alrededor del 3% y taparían a los demás.</li>
+      <li>Si el costo es más del doble de la venta, o falta, va a "Costo para revisar": es un dato mal cargado en XRP.</li>
+    </ul></details>
+    <p id="hora"></p>
+  </div>
+</main>
+<script src="/palote-centro/encargado.js"></script>
+<script>
+(function () {
+  var E = window.Encargado, crear = E.crear, $ = function (i) { return document.getElementById(i); }, datos = null, grupo = 'MENOS', proveedor = false, todos = false, abierto = 0, cajas = {};
+  var PRIMEROS = 20;
+  var GRUPOS = [
+    ['MENOS', 'Los que menos dejan', 'Los 20 peores primero, y la lista de 100'],
+    ['CIGARRO', 'Cigarrillos', 'Aparte: casi todos dejan alrededor del 3%'],
+    ['REVISAR', 'Costo para revisar', 'El costo está mal cargado en XRP o falta']
+  ];
+  var EXPLICA = { REVISAR: 'La rentabilidad de estos no sirve hasta corregir el costo en XRP.' };
+
+  function plata(n) { return E.plata(Math.abs(n) >= 100 ? Math.round(n) : n); }
+  function dia(f) { return E.corto(f).slice(0, 5); }
+  function porciento(n) { return n.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).replace(/^-(?=0,0$)/, '') + '%'; }
+  function cantidad(i) { return i.n.toLocaleString('es-AR', { maximumFractionDigits: 3 }) + (i.kilo ? ' kg' : i.n === 1 ? ' unidad' : ' unidades'); }
+
+  function mostrar(d) {
+    datos = d;
+    $('avisos').replaceChildren.apply($('avisos'), d.atraso > 3 ? [crear('p', '⏳ Las ventas llegan hasta el ' + dia(d.fin) + '. Guardá VENTAS.xls para verlo al día.', 'alerta')] : []);
+    $('resumen').textContent = 'Todo el negocio deja ' + porciento(d.general) + ' en promedio, del ' + dia(d.ini) + ' al ' + dia(d.fin) + '.';
+    $('grupos').replaceChildren.apply($('grupos'), GRUPOS.map(function (g) {
+      var b = crear('button');
+      b.type = 'button'; b.setAttribute('aria-pressed', String(g[0] === grupo));
+      b.append(crear('b', g[1]), crear('span', String(d.grupos[g[0]].length)), crear('small', g[2]));
+      b.addEventListener('click', function () { grupo = g[0]; todos = false; abierto = 0; cajas = {}; mostrar(datos); });
+      return b;
+    }));
+    $('explica').textContent = EXPLICA[grupo] || '';
+    listar();
+    $('hora').textContent = 'Datos de XRP, sin IVA. Esto lo ves solo vos.';
+  }
+
+  function listar() {
+    var l = datos.grupos[grupo].map(function (i, n) { return Object.assign({ puesto: n + 1 }, i); }), corte = todos ? l.length : PRIMEROS, x;
+    $('porRent').setAttribute('aria-pressed', String(!proveedor)); $('porProveedor').setAttribute('aria-pressed', String(proveedor));
+    if (!l.length) { $('lista').replaceChildren(crear('p', 'No hay ninguno.', 'vacio')); return; }
+    if (proveedor) { $('lista').replaceChildren.apply($('lista'), porProveedor(l)); return; }
+    x = crear('div', '', 'hoja');
+    l.slice(0, corte).forEach(function (i) { renglon(x, i, true); });
+    if (l.length > PRIMEROS) x.append(boton(todos ? 'Ver solo los ' + PRIMEROS + ' primeros' : 'Ver los ' + l.length, function () { todos = !todos; listar(); if (!todos) $('grupos').scrollIntoView(); }));
+    $('lista').replaceChildren(x);
+  }
+
+  function porProveedor(l) {
+    var de = {};
+    l.forEach(function (i) { var n = i.proveedor || 'Sin proveedor cargado'; (de[n] = de[n] || []).push(i); });
+    return Object.keys(de).sort(function (a, b) { return de[b].length - de[a].length || de[a][0].puesto - de[b][0].puesto; }).map(function (n) {
+      var x = crear('div', '', 'tarjeta'), cab = crear('button', '', 'cabeza'), info = crear('span'), cuerpo;
+      cab.type = 'button'; info.append(crear('b', n), crear('small', de[n].length === 1 ? '1 producto' : de[n].length + ' productos'));
+      cab.append(E.logo(n), info); x.append(cab);
+      function abrir(si) {
+        if (cuerpo) { cuerpo.remove(); cuerpo = null; }
+        if (si) { cuerpo = crear('div', '', 'cuerpo'); cuerpo.style.display = 'block'; de[n].forEach(function (i) { renglon(cuerpo, i, false); }); x.append(cuerpo); }
+        cajas[n] = si; cab.setAttribute('aria-expanded', String(si));
+      }
+      cab.addEventListener('click', function () { abrir(!cuerpo); });
+      abrir(!!cajas[n]);
+      return x;
+    });
+  }
+
+  function renglon(donde, i, conProveedor) {
+    var b = crear('button', '', 'renglon'), revisar = grupo === 'REVISAR', mas;
+    b.type = 'button';
+    b.append(crear('i', String(i.puesto)), crear('b', i.producto), crear('span', i.rent === null ? 'Sin costo' : revisar ? 'Costo mal' : porciento(i.rent), 'rent' + (revisar || i.rent < 5 && grupo === 'MENOS' ? ' grave' : i.rent < 20 ? '' : ' leve')),
+      crear('small', 'Vendiste ' + cantidad(i) + (conProveedor && i.proveedor ? ' · ' + i.proveedor : '')));
+    if (!revisar && i.rent < 0) b.append(crear('small', '⚠️ Lo vendés por debajo del costo'));
+    function abrir(si) {
+      if (mas) { mas.remove(); mas = null; }
+      if (si) { mas = detalle(i, revisar); b.after(mas); }
+      b.setAttribute('aria-expanded', String(si));
+    }
+    b.addEventListener('click', function () { var si = !mas; abierto = si ? i.cod : 0; abrir(si); });
+    donde.append(b);
+    abrir(abierto === i.cod);
+  }
+
+  function detalle(i, revisar) {
+    var x = crear('div', '', 'mas'), por = i.kilo ? ' el kilo' : ' cada uno';
+    x.append(crear('p', 'Código ' + i.cod), crear('p', i.costo ? 'Te cuesta ' + plata(i.costo) + por : 'XRP no tiene el costo'), crear('p', 'Lo vendés a ' + plata(i.venta) + por));
+    if (!revisar) x.append(crear('p', (i.rent < 0 ? 'Perdiste ' : 'Te dejó ') + plata(Math.abs(i.gano)) + ' en el período'));
+    x.append(crear('p', 'Importes promedio, sin IVA.'));
+    return x;
+  }
+  function boton(t, hacer) { var b = crear('button', t, 'claro'); b.type = 'button'; b.addEventListener('click', hacer); return b; }
+
+  $('porRent').addEventListener('click', function () { proveedor = false; listar(); });
+  $('porProveedor').addEventListener('click', function () { proveedor = true; listar(); });
+  function cargar() {
+    $('estado').textContent = 'Buscando los datos...';
+    return E.pedir('verRentabilidad', []).then(function (d) { $('estado').textContent = ''; mostrar(d); });
+  }
+  E.empezar(cargar);
+})();
+</script>
+</body>
+</html>
