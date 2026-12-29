@@ -1,4 +1,7 @@
 [
+  { "v": 116,
+    "cambios": [],
+    "encargado": ["Pagos: lo que llega y se paga en el día figura para hoy, y lo que ya pagaste no se repite abajo. Pedidos: al cargar el monto queda hecho solo en la agenda semanal"] },
   { "v": 115,
     "cambios": [],
     "encargado": ["Colector: el lector con cámara también está en Etiquetas de Góndola. No hay que reinstalar nada"] },
