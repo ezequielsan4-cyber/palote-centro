@@ -18,8 +18,8 @@
   #grupos b { line-height: 1.25; } #grupos span { font-weight: 700; white-space: nowrap; } #grupos small { grid-column: 1 / -1; font-size: 14px; color: var(--suave); } #grupos [aria-pressed=true] small { color: #4d2f3c; }
   #explica { margin: 0 0 12px; } #explica:empty { display: none; }
   .solapas { margin-bottom: 12px; }
-  .renglon { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: start; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid #eadbe0; background: none; color: #2b0616; text-align: left; }
-  .renglon b { overflow-wrap: anywhere; line-height: 1.25; } .renglon .plata { font-weight: 700; white-space: nowrap; text-align: right; } .renglon small { grid-column: 1 / -1; font-size: 14px; color: #4d2f3c; }
+  .renglon { display: grid; grid-template-columns: 56px 1fr auto; gap: 2px 12px; align-items: start; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid #eadbe0; background: none; color: #2b0616; text-align: left; }
+  .renglon b { overflow-wrap: anywhere; line-height: 1.25; } .renglon .plata { font-weight: 700; white-space: nowrap; text-align: right; } .renglon .producto { grid-row: 1 / span 3; } .renglon small { grid-column: 2 / -1; font-size: 14px; color: #4d2f3c; }
   .mas { padding: 4px 0 14px; border-bottom: 1px solid #eadbe0; } .mas p { margin: 0 0 10px; font-size: 15px; }
   #lista > .hoja { padding: 2px 16px 12px; } .hoja .claro { width: 100%; margin-top: 12px; }
   #reglas { margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--oscuro); } #reglas summary { min-height: 28px; font-weight: 700; cursor: pointer; } #reglas ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; }
@@ -131,7 +131,7 @@
   function renglon(donde, i, conProveedor) {
     var b = crear('button', '', 'renglon'), mas;
     b.type = 'button';
-    b.append(crear('b', i.producto), crear('span', i.costo ? (i.aprox ? '≈ ' : '') + plata(i.plata) : 'Sin costo', 'plata'),
+    b.append(E.foto(i.cod, i.producto), crear('b', i.producto), crear('span', i.costo ? (i.aprox ? '≈ ' : '') + plata(i.plata) : 'Sin costo', 'plata'),
       crear('small', cantidad(i) + (conProveedor && i.proveedor ? ' · ' + i.proveedor : '')),
       crear('small', (i.vendio ? 'Sin ventas desde el ' : 'Sin ventas, por lo menos desde el ') + dia(i.desde) + (i.entro ? '. El stock subió el ' + dia(i.entro) + ' o unos días antes' : '')));
     function abrir(si) {
@@ -146,7 +146,7 @@
 
   function detalle(i) {
     var x = crear('div', '', 'mas'), interno = i.que === 'USO', aviso = crear('p', '', 'aviso'), g;
-    x.append(crear('p', 'Código ' + i.cod + (i.costo ? '. Cuesta ' + (i.aprox ? 'cerca de ' : '') + E.plata(i.aprox ? Math.round(i.costo) : i.costo) + (i.stock % 1 ? ' el kilo' : ' cada uno') + ', sin IVA.' : '. XRP no tiene el costo.')));
+    x.append(E.foto(i.cod, i.producto, true), crear('p', 'Código ' + i.cod + (i.costo ? '. Cuesta ' + (i.aprox ? 'cerca de ' : '') + E.plata(i.aprox ? Math.round(i.costo) : i.costo) + (i.stock % 1 ? ' el kilo' : ' cada uno') + ', sin IVA.' : '. XRP no tiene el costo.')));
     g = boton(interno ? 'Es para vender: pasarlo a la lista' : 'No es para vender: sacarlo de la cuenta', function () {
       g.disabled = true; aviso.className = 'aviso'; aviso.textContent = 'Guardando...';
       E.pedir('usoSinVenta', [i.cod, !interno]).then(function (d) { abierto = 0; mostrar(d); }, function (e) { g.disabled = false; aviso.className = 'aviso mal'; aviso.textContent = '❌ ' + e.message; });
