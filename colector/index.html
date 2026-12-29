@@ -25,10 +25,10 @@
 <main>
   <h1>Colector XRP</h1>
   <section class="hoja">
-    <h2 style="margin-top:0">Instalá la app del colector</h2>
-    <p style="margin:0 0 14px">Es una sola vez. Trae el lector de cámara adentro y no usa Firefox.</p>
+    <h2 style="margin-top:0">Instalá la app del colector (1.1)</h2>
+    <p style="margin:0 0 14px">Trae el lector de cámara adentro y no usa Firefox. Si ya tenías la anterior, esta se instala encima: no hace falta borrar nada.</p>
     <ol>
-      <li><b>Bajala</b><p>Si el celular avisa que el archivo puede ser dañino, es porque no viene de Play Store. Es nuestra: tocá Descargar igual.</p><a href="colector-xrp.apk" download>Bajar la app</a></li>
+      <li><b>Bajala</b><p>Si el celular avisa que el archivo puede ser dañino, es porque no viene de Play Store. Es nuestra: tocá Descargar igual.</p><a href="colector-xrp.apk?v=2" download="colector-xrp-1.1.apk">Bajar la app</a></li>
       <li><b>Abrí el archivo y tocá Instalar</b><p>Está en la notificación de la descarga. Si te lleva a Ajustes, activá Permitir de esta fuente y volvé para atrás.</p></li>
       <li><b>Abrila y entrá con tu usuario de XRP</b><p>La primera vez que toques el ícono del lector, permití la cámara.</p><a id="abrir" href="https://m.xrp.com.ar/home.asp">Abrir el colector</a></li>
     </ol>
@@ -37,7 +37,7 @@
   <a class="ir sin" href="https://m.xrp.com.ar/home.asp">Abrir XRP sin lector</a>
 </main>
 <script>
-if (/Android/i.test(navigator.userAgent)) document.getElementById('abrir').href = 'intent://abrir#Intent;scheme=palotecolector;package=ar.palote.colector;end';
+if (/Android/i.test(navigator.userAgent)) document.getElementById('abrir').href = 'intent://abrir2#Intent;scheme=palotecolector;package=ar.palote.colector;end';
 </script>
 </body>
 </html>
