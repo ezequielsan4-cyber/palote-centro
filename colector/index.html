@@ -1,37 +1,49 @@
 <!DOCTYPE html>
 <html lang="es">
-<!-- Abre el colector de XRP (XRP Mobile) en Ingreso de Mercadería. Es la página de XRP: cada uno entra con su usuario de XRP, acá no se guarda ni se manda nada.
-     No poner nunca una dirección con sid o psid: son los de la sesión de una persona. -->
+<!-- Colector de XRP (XRP Mobile). Es la página de XRP: cada uno entra con su usuario de XRP, acá no se guarda ni se manda nada.
+     No poner nunca una dirección con sid o psid: son los de la sesión de una persona.
+     Va a home.asp porque ingreso_mercaderia.asp directo a veces contesta "Contenido no soportado". -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Colector XRP</title>
-<meta name="theme-color" content="#5c0a2e">
-<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
 <style>
-  body { margin: 0; min-height: 100dvh; display: grid; place-content: center; gap: 14px; padding: 24px; box-sizing: border-box; background: #5c0a2e; color: #fff; font: 17px/1.45 system-ui, sans-serif; text-align: center; }
-  h1 { margin: 0; font-size: 22px; } p { margin: 0; max-width: 34ch; }
-  a { display: block; padding: 14px 20px; border-radius: 14px; font-weight: 700; text-decoration: none; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.45); }
-  #abrir { background: #ffcf4a; color: #3b2600; box-shadow: none; } a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .ir { display: grid; place-content: center; min-height: 60px; margin: 0 0 6px; padding: 10px 16px; border-radius: 14px; font-weight: 700; font-size: 18px; text-align: center; text-decoration: none; }
+  .con { background: #ffcf4a; color: #3b2600; } .sin { border: 1.5px solid #fff; color: #fff; }
+  .bajo { margin: 0 0 18px; font-size: 15px; color: var(--suave); } a:focus-visible { outline: 3px solid #ffd1e1; outline-offset: 2px; }
+  details { margin-top: 8px; } summary { min-height: 32px; font-weight: 700; font-size: 18px; cursor: pointer; }
+  ol { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 16px; counter-reset: p; } li { counter-increment: p; } li b::before { content: counter(p) ". "; } li p { margin: 4px 0 8px; font-size: 15px; color: #4d2f3c; }
+  li a { display: grid; place-content: center; min-height: 48px; padding: 8px 14px; border-radius: 12px; background: var(--cab); color: #fff; font-weight: 700; text-align: center; text-decoration: none; }
 </style>
 </head>
 <body>
-<h1>Colector XRP</h1>
-<p id="texto" role="status">Abriendo Ingreso de Mercadería...</p>
-<a id="abrir" href="https://m.xrp.com.ar/ingreso_mercaderia.asp">Abrir el colector</a>
-<a href="/palote-centro/">Volver a Palote Centro</a>
+<main>
+  <h1>Colector XRP</h1>
+  <a class="ir con" data-firefox href="https://m.xrp.com.ar/home.asp">📷 Abrir con lector de cámara</a>
+  <p class="bajo">Se abre en Firefox. Tocá Ingreso de Mercadería y vas a ver el ícono del lector al lado del código.</p>
+  <a class="ir sin" href="https://m.xrp.com.ar/home.asp">Abrir sin lector</a>
+  <p class="bajo">Como hasta ahora, escribiendo el código.</p>
+  <details class="hoja" id="instalar"><summary>Instalar el lector (una sola vez)</summary>
+    <ol>
+      <li><b>Instalá Firefox</b><p>Si ya lo tenés, seguí con el 2.</p><a href="https://play.google.com/store/apps/details?id=org.mozilla.firefox">Firefox en Play Store</a></li>
+      <li><b>Agregale Violentmonkey</b><p>Es el complemento que hace andar el lector. Tocá Agregar a Firefox y aceptá. Firefox avisa que puede ver los datos de todos los sitios: usá ese Firefox solo para el colector.</p><a data-firefox href="https://addons.mozilla.org/es-AR/android/addon/violentmonkey/">Abrir Violentmonkey</a></li>
+      <li><b>Instalá nuestro lector</b><p>Se abre una pantalla con el código del lector. Tocá Instalar.</p><a data-firefox href="https://ezequielsan4-cyber.github.io/palote-centro/colector/lector-xrp.user.js">Instalar el lector</a></li>
+      <li><b>Entrá con tu usuario de XRP</b><p>La primera vez que toques el ícono, permití la cámara.</p><a data-firefox href="https://m.xrp.com.ar/home.asp">Abrir el colector</a></li>
+    </ol>
+  </details>
+</main>
 <script>
-(function () {
-  var texto = document.getElementById('texto');
-  function abrir() {
-    if (navigator.onLine === false) { texto.textContent = 'No hay internet. El colector de XRP necesita conexión.'; return; }
-    location.replace(document.getElementById('abrir').href);   // replace: con Atrás se vuelve al menú y no a esta pantalla
-  }
-  // Si vuelven y esta pantalla quedó abierta, no los manda de nuevo a XRP
-  window.addEventListener('pageshow', function (e) { if (e.persisted) texto.textContent = '¿Seguís con el ingreso de mercadería?'; });
-  window.addEventListener('online', function () { texto.textContent = 'Ya hay internet.'; });
-  abrir();
-})();
+// En Android, estos botones abren Firefox aunque la app esté instalada desde Chrome. Dentro de Firefox son links comunes.
+if (/Android/i.test(navigator.userAgent) && !/Firefox/i.test(navigator.userAgent)) {
+  document.querySelectorAll('a[data-firefox]').forEach(function (a) {
+    a.href = 'intent://' + a.href.replace(/^https:\/\//, '') + '#Intent;scheme=https;action=android.intent.action.VIEW;package=org.mozilla.firefox;S.browser_fallback_url=' + encodeURIComponent('https://play.google.com/store/apps/details?id=org.mozilla.firefox') + ';end';
+  });
+}
 </script>
 </body>
 </html>

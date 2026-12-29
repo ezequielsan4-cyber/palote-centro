@@ -1,0 +1,384 @@
+// ==UserScript==
+// @name         Lector para el colector XRP
+// @namespace    https://ezequielsan4-cyber.github.io/palote-centro/
+// @version      1.0
+// @description  Agrega un ícono de cámara al lado del código en Ingreso de Mercadería de XRP Mobile. Lee el código de barras y lo escribe en ese campo.
+// @match        https://m.xrp.com.ar/ingreso_mercaderia.asp*
+// @grant        none
+// @inject-into  page
+// @noframes
+// @run-at       document-end
+// @updateURL    https://ezequielsan4-cyber.github.io/palote-centro/colector/lector-xrp.user.js
+// @downloadURL  https://ezequielsan4-cyber.github.io/palote-centro/colector/lector-xrp.user.js
+// ==/UserScript==
+/* Solo toca el campo del código: lo escribe y hace lo mismo que Enter (XRP busca el producto).
+   No toca Ingresar, Agregar ni Finalizar, no lee la sesión ni los datos de la página y no manda nada a ningún lado. */
+(function () {
+'use strict';
+/* Lector de códigos de barras: el mismo de la app de conteo de stock. */
+var Escaner = (function () {
+  /* DECODIFICADOR EAN: lee códigos EAN-13 / UPC-A / EAN-8 desde una imagen en grises, sin librerías externas */
+  var EAN_L = [[3,2,1,1],[2,2,2,1],[2,1,2,2],[1,4,1,1],[1,1,3,2],[1,2,3,1],[1,1,1,4],[1,3,1,2],[1,2,1,3],[3,1,1,2]];
+  var EAN_G = EAN_L.map(function (p) { return p.slice().reverse(); });
+  var EAN_PARIDAD = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
+
+  function eanDistancia(r, patron) {
+    var total = r[0] + r[1] + r[2] + r[3];
+    if (total < 7) return 9;
+    var u = total / 7, err = 0;
+    for (var i = 0; i < 4; i++) {
+      var d = Math.abs(r[i] / u - patron[i]);
+      if (d > 0.9) return 9;
+      err += d;
+    }
+    return err / 4;
+  }
+
+  function eanDigito(r, usarG) {
+    var mejor = null, mejorE = 0.55;
+    for (var d = 0; d < 10; d++) {
+      var e = eanDistancia(r, EAN_L[d]);
+      if (e < mejorE) { mejorE = e; mejor = { d: d, tag: 'L' }; }
+      if (usarG) {
+        var e2 = eanDistancia(r, EAN_G[d]);
+        if (e2 < mejorE) { mejorE = e2; mejor = { d: d, tag: 'G' }; }
+      }
+    }
+    return mejor;
+  }
+
+  function eanGuardia(a) {
+    var u = 0, i;
+    for (i = 0; i < a.length; i++) u += a[i];
+    u /= a.length;
+    for (i = 0; i < a.length; i++) if (Math.abs(a[i] - u) / u > 0.65) return false;
+    return true;
+  }
+
+  function eanChecksum(d) {
+    var n = d.length, s = 0;
+    for (var i = 0; i < n - 1; i++) s += d[i] * (((n - 2 - i) % 2 === 0) ? 3 : 1);
+    return (10 - (s % 10)) % 10 === d[n - 1];
+  }
+
+  function eanDesde(runs, i, n) {
+    var necesito = 3 + 4 * n + 5 + 4 * n + 3;
+    if (i + necesito > runs.length) return null;
+    if (!eanGuardia(runs.slice(i, i + 3))) return null;
+    var p = i + 3, izq = [], tags = '', k, m;
+    for (k = 0; k < n; k++) {
+      m = eanDigito(runs.slice(p, p + 4), true);
+      if (!m) return null;
+      izq.push(m.d); tags += m.tag; p += 4;
+    }
+    if (!eanGuardia(runs.slice(p, p + 5))) return null;
+    p += 5;
+    var der = [];
+    for (k = 0; k < n; k++) {
+      m = eanDigito(runs.slice(p, p + 4), false);
+      if (!m) return null;
+      der.push(m.d); p += 4;
+    }
+    if (!eanGuardia(runs.slice(p, p + 3))) return null;
+    // zona de silencio: espacio claro y ancho antes y después del código
+    var u = (runs[i] + runs[i + 1] + runs[i + 2]) / 3;
+    if (i < 1 || runs[i - 1] < 4 * u) return null;
+    if (p + 3 >= runs.length || runs[p + 3] < 4 * u) return null;
+    var digitos;
+    if (n === 6) {
+      var primero = EAN_PARIDAD.indexOf(tags);
+      if (primero < 0) return null;
+      digitos = [primero].concat(izq, der);
+    } else {
+      if (tags !== 'LLLL') return null;
+      digitos = izq.concat(der);
+    }
+    return eanChecksum(digitos) ? digitos.join('') : null;
+  }
+
+  // Convierte una línea de luminosidad en corridas (anchos de barras y espacios)
+  function eanCorridas(sig, modo) {
+    var n = sig.length, i;
+    if (n < 60) return null;
+    var th = new Float32Array(n);
+    if (modo === 0) {
+      var cant = new Uint32Array(256), lo = -1, hi = -1, acum = 0;
+      for (i = 0; i < n; i++) cant[sig[i]]++;
+      for (i = 0; hi < 0; i++) {
+        acum += cant[i];
+        if (lo < 0 && acum > Math.floor(n * 0.08)) lo = i;
+        if (acum > Math.floor(n * 0.92)) hi = i;
+      }
+      if (hi - lo < 35) return null;
+      for (i = 0; i < n; i++) th[i] = (lo + hi) / 2;
+    } else {
+      var ventana = Math.max(20, Math.floor(n / 6)), pref = new Float64Array(n + 1);
+      pref[0] = 0;
+      for (i = 0; i < n; i++) pref[i + 1] = pref[i] + sig[i];
+      for (i = 0; i < n; i++) {
+        var a = Math.max(0, i - ventana), b = Math.min(n, i + ventana);
+        th[i] = (pref[b] - pref[a]) / (b - a) * 0.92;
+      }
+    }
+    var runs = [], oscura = sig[0] < th[0], primeraOscura = oscura, largo = 0;
+    for (i = 0; i < n; i++) {
+      var o = sig[i] < th[i];
+      if (o === oscura) largo++; else { runs.push(largo); oscura = o; largo = 1; }
+    }
+    runs.push(largo);
+    return { runs: runs, primeraOscura: primeraOscura };
+  }
+
+  function eanEnCorridas(c) {
+    var variantes = [c.runs, c.runs.slice().reverse()];
+    var paridades = [c.primeraOscura, ((c.runs.length - 1) % 2 === 0) ? c.primeraOscura : !c.primeraOscura];
+    for (var v = 0; v < 2; v++) {
+      var runs = variantes[v], oscuraEnPar = paridades[v];
+      for (var i = oscuraEnPar ? 0 : 1; i <= runs.length - 43; i += 2) {
+        var r = eanDesde(runs, i, 6) || eanDesde(runs, i, 4);
+        if (r) return r;
+      }
+    }
+    return null;
+  }
+
+  function eanLinea(sig) {
+    for (var modo = 0; modo < 2; modo++) {
+      var c = eanCorridas(sig, modo);
+      if (c) { var r = eanEnCorridas(c); if (r) return r; }
+    }
+    return null;
+  }
+
+  // Recorre la imagen con líneas (derechas e inclinadas), en horizontal y en vertical.
+  // Devuelve un código solo si lo leen "minimo" líneas distintas (evita lecturas falsas).
+  function eanBarrer(g, w, h, vertical, paso, minimo, debil) {
+    var W = vertical ? h : w, H = vertical ? w : h;
+    var pendientes = [0, 0.12, -0.12, 0.25, -0.25, 0.4, -0.4];
+    var cuenta = {};
+    for (var pi = 0; pi < pendientes.length; pi++) {
+      var s = pendientes[pi];
+      var desde = s === 0 ? 0.05 : 0.25, hasta = s === 0 ? 0.95 : 0.75, salto = s === 0 ? paso : paso * 2;
+      var vueltas = Math.floor((hasta - desde) / salto);
+      for (var n = 0; n <= vueltas; n++) {          // del centro hacia los bordes: el código suele estar en el medio
+        var f = 0.5 + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * salto;
+        var y0 = f * H, sig = [];
+        for (var x = 0; x < W; x++) {
+          var y = Math.round(y0 + s * (x - W / 2));
+          if (y < 0 || y >= H) continue;
+          sig.push(vertical ? g[x * w + y] : g[y * w + x]);
+        }
+        var r = eanLinea(sig);
+        if (r) {
+          cuenta[r] = (cuenta[r] || 0) + 1;
+          if (cuenta[r] >= minimo) return r;
+          if (debil) debil.r = r;
+        }
+      }
+    }
+    return null;
+  }
+
+  // paso: separación entre líneas (0.02 = fino, para fotos; 0.05 = rápido, para video); minimo: aciertos necesarios
+  function decodificarGris(g, w, h, paso, minimo, debil) {
+    paso = paso || 0.02;
+    minimo = minimo || 2;
+    return eanBarrer(g, w, h, false, paso, minimo, debil) || eanBarrer(g, w, h, true, paso, minimo, debil);
+  }
+  // Agranda la imagen (interpolación bilineal): ayuda con códigos chicos en fotos grandes
+  function ampliarGris(g, w, h, k) {
+    var W = Math.round(w * k), H = Math.round(h * k), out = new Uint8Array(W * H);
+    for (var y = 0; y < H; y++) {
+      var sy = y / k, y0 = Math.floor(sy), y1 = Math.min(h - 1, y0 + 1), fy = sy - y0;
+      for (var x = 0; x < W; x++) {
+        var sx = x / k, x0 = Math.floor(sx), x1 = Math.min(w - 1, x0 + 1), fx = sx - x0;
+        var a = g[y0 * w + x0] * (1 - fx) + g[y0 * w + x1] * fx;
+        var b = g[y1 * w + x0] * (1 - fx) + g[y1 * w + x1] * fx;
+        out[y * W + x] = a * (1 - fy) + b * fy;
+      }
+    }
+    return { g: out, w: W, h: H };
+  }
+
+  // Para fotos: lectura normal o, si ya falló, la misma imagen agrandada al doble
+  function decodificarFoto(g, w, h, agrandada) {
+    if (!agrandada) return decodificarGris(g, w, h, 0.02, 2);
+    var a = ampliarGris(g, w, h, 2);
+    return decodificarGris(a.g, a.w, a.h, 0.02, 2);
+  }
+  /* FIN DECODIFICADOR EAN */
+
+  function aGris(d) {
+    var n = d.length / 4, g = new Uint8Array(n);
+    for (var i = 0, j = 0; i < n; i++, j += 4) g[i] = (d[j] * 299 + d[j + 1] * 587 + d[j + 2] * 114) / 1000;
+    return g;
+  }
+
+  // p: { d: píxeles, w, h, modo: 'video' | 'foto' | 'grande' }
+  function decodificarPedido(p) {
+    var g = aGris(p.d), debil = {};
+    // video: con dos líneas iguales alcanza; si lo vio una sola, va con '?' para confirmarlo en otro cuadro
+    if (p.modo === 'video') return decodificarGris(g, p.w, p.h, 0.04, 2, debil) || (debil.r ? '?' + debil.r : null);
+    return decodificarFoto(g, p.w, p.h, p.modo === 'grande');
+  }
+
+  // La lectura corre en segundo plano (Worker): la cámara y los botones no se traban mientras busca el código
+  var lector = null, lectorPedidos = {}, lectorNro = 0;
+
+  function lectorArrancar() {
+    if (lector !== null) return;
+    try {
+      var partes = [eanDistancia, eanDigito, eanGuardia, eanChecksum, eanDesde, eanCorridas, eanEnCorridas, eanLinea, eanBarrer, decodificarGris, ampliarGris, decodificarFoto, aGris, decodificarPedido];
+      var codigo = 'var EAN_L=' + JSON.stringify(EAN_L) + ',EAN_G=' + JSON.stringify(EAN_G) + ',EAN_PARIDAD=' + JSON.stringify(EAN_PARIDAD) + ';' +
+        partes.map(String).join(';') +
+        ';onmessage=function(e){var r=null;try{r=decodificarPedido(e.data)}catch(x){}postMessage({id:e.data.id,r:r})};';
+      lector = new Worker(URL.createObjectURL(new Blob([codigo], { type: 'text/javascript' })));
+      lector.onmessage = function (e) {
+        var f = lectorPedidos[e.data.id];
+        delete lectorPedidos[e.data.id];
+        if (f) f(e.data.r);
+      };
+      lector.onerror = function () {          // si el navegador no lo permite, se lee en la página
+        var p = lectorPedidos;
+        lector = false; lectorPedidos = {};
+        Object.keys(p).forEach(function (k) { p[k](null); });
+      };
+    } catch (e) { lector = false; }
+  }
+
+  function leerPixeles(img, modo, listo) {
+    lectorArrancar();
+    var p = { id: ++lectorNro, d: img.data, w: img.width, h: img.height, modo: modo };
+    if (lector) { lectorPedidos[p.id] = listo; lector.postMessage(p, [p.d.buffer]); return; }
+    setTimeout(function () { var r = null; try { r = decodificarPedido(p); } catch (e) {} listo(r); }, 0);
+  }
+
+  function lectorDelTelefono() {
+    if (!('BarcodeDetector' in window)) return null;
+    try { return new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'itf'] }); } catch (e) {}
+    try { return new BarcodeDetector(); } catch (e) { return null; }
+  }
+
+  var stream = null, turno = 0;
+  function cerrar(v) { turno++; if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; v.srcObject = null; }
+  function luz(on) { var p = stream && stream.getVideoTracks()[0]; return p ? p.applyConstraints({ advanced: [{ torch: on }] }) : Promise.reject(); }
+  function tieneLuz() { try { return !!stream.getVideoTracks()[0].getCapabilities().torch; } catch (e) { return false; } }
+  /** Abre la cámara y llama a listo(codigo) con el primero que lee. La promesa falla si no deja usar la cámara. */
+  function abrir(v, listo) {
+    cerrar(v); var mio = turno;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('sin cámara'));
+    return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }).then(function (s) {
+      if (mio !== turno) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+      stream = s; v.srcObject = s; var p = v.play(); if (p && p.catch) p.catch(function () {});
+      try { if ((s.getVideoTracks()[0].getCapabilities().focusMode || []).indexOf('continuous') >= 0) s.getVideoTracks()[0].applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {}); } catch (e) {}
+      mirar(v, mio, listo);
+    });
+  }
+  function mirar(v, mio, listo) {
+    var det = lectorDelTelefono(), c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), n = 0, antes = '', cuando = 0;
+    function seguir() { if (mio === turno) setTimeout(paso, 25); }
+    function fin(r) { if (mio !== turno) return; cerrar(v); listo(r); }
+    function propio() {
+      if (mio !== turno) return;
+      // un cuadro mira la franja entera y el otro el centro con más detalle
+      var vw = v.videoWidth, vh = v.videoHeight, cerca = n++ % 2 === 1, a = cerca ? Math.min(vw, 960) : vw, h = Math.round(cerca ? Math.min(vh * 0.4, 540) : vh * 0.6), k = Math.min(1, 960 / a);
+      try {
+        c.width = Math.round(a * k); c.height = Math.round(h * k); x.drawImage(v, (vw - a) / 2, (vh - h) / 2, a, h, 0, 0, c.width, c.height);
+        leerPixeles(x.getImageData(0, 0, c.width, c.height), 'video', function (r) {
+          if (!r) { seguir(); return; }
+          if (r[0] !== '?') { fin(r); return; }
+          r = r.slice(1);  // lectura floja: vale si se repite en menos de 2 segundos
+          if (r === antes && Date.now() - cuando < 2000) { fin(r); return; }
+          antes = r; cuando = Date.now(); seguir();
+        });
+      } catch (e) { seguir(); }
+    }
+    function paso() {
+      if (mio !== turno) return;
+      if (!v.videoWidth) { seguir(); return; }
+      if (!det) { propio(); return; }
+      det.detect(v).then(function (r) { if (r && r.length) fin(r[0].rawValue); else propio(); }).catch(propio);
+    }
+    paso();
+  }
+  /** Código de una foto, o '' si no se pudo leer. */
+  function foto(file) {
+    return new Promise(function (bien) {
+      var u = URL.createObjectURL(file), im = new Image(), det = lectorDelTelefono(), pruebas = [[1100, 'foto'], [1800, 'foto'], [1100, 'grande'], [2800, 'foto'], [1800, 'grande']];
+      im.onerror = function () { URL.revokeObjectURL(u); bien(''); };
+      im.onload = function () { URL.revokeObjectURL(u); probar(0); };
+      im.src = u;
+      function probar(i) {
+        if (i >= pruebas.length) { bien(''); return; }
+        var k = Math.min(1, pruebas[i][0] / Math.max(im.width, im.height)), c = document.createElement('canvas'), x = c.getContext('2d');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); x.drawImage(im, 0, 0, c.width, c.height);
+        function propio() { leerPixeles(x.getImageData(0, 0, c.width, c.height), pruebas[i][1], function (r) { if (r) bien(r); else probar(i + 1); }); }
+        if (det && pruebas[i][1] === 'foto') det.detect(c).then(function (r) { if (r && r.length) bien(r[0].rawValue); else propio(); }).catch(propio); else propio();
+      }
+    });
+  }
+  return { abrir: abrir, cerrar: cerrar, foto: foto, luz: luz, tieneLuz: tieneLuz };
+})();
+
+var campo = document.getElementById('barra');
+if (!campo || document.getElementById('plLector')) return;
+
+var estilo = document.createElement('style');
+estilo.textContent =
+  '#barra{width:calc(100% - 62px)!important;box-sizing:border-box;vertical-align:middle}' +
+  '#plLector{width:54px;height:44px;margin:0 0 0 6px;padding:0;border:0;border-radius:6px;background:#6d1a2b;vertical-align:middle;cursor:pointer}' +
+  '#plLector svg{width:28px;height:28px;display:block;margin:auto;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
+  '#plCamara{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;background:#000;color:#fff;font:17px/1.35 Arial,sans-serif;text-align:center}' +
+  '#plCamara[hidden]{display:none}' +
+  '#plCamara .pv{position:relative;flex:1;min-height:0}#plCamara video{width:100%;height:100%;object-fit:cover;display:block}' +
+  '#plCamara .pl{position:absolute;left:8%;right:8%;top:50%;height:3px;background:#ff3b3f}' +
+  '#plCamara p{margin:0;padding:12px 14px}' +
+  '#plCamara .pb{display:flex;gap:8px;padding:0 12px calc(14px + env(safe-area-inset-bottom))}' +
+  '#plCamara button,#plCamara label{flex:1;box-sizing:border-box;min-height:52px;display:flex;align-items:center;justify-content:center;border:1px solid #fff;border-radius:10px;background:#222;color:#fff;font:bold 16px Arial,sans-serif;cursor:pointer}' +
+  '#plCamara [hidden]{display:none}#plCamara input{position:absolute;width:1px;height:1px;opacity:0}';
+document.head.appendChild(estilo);
+
+var icono = document.createElement('button');
+icono.type = 'button'; icono.id = 'plLector'; icono.setAttribute('aria-label', 'Leer el código con la cámara');
+icono.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>';
+campo.parentNode.insertBefore(icono, campo.nextSibling);
+
+var caja = document.createElement('div');
+caja.id = 'plCamara'; caja.hidden = true; caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', 'Lector de código de barras');
+caja.innerHTML = '<div class="pv"><video muted playsinline></video><div class="pl"></div></div><p aria-live="polite"></p>' +
+  '<div class="pb"><button type="button" class="px">Cerrar</button><button type="button" class="pf" hidden>Flash</button><label>Sacar foto<input type="file" accept="image/*" capture="environment"></label></div>';
+document.body.appendChild(caja);
+var video = caja.querySelector('video'), msg = caja.querySelector('p'), flash = caja.querySelector('.pf'), foto = caja.querySelector('input'), prendido = false, vez = 0;
+
+function cerrar() { vez++; Escaner.cerrar(video); caja.hidden = true; }
+
+function leido(c) {
+  c = String(c || '').replace(/\D/g, '');
+  if (!c || c.length > 16) { msg.textContent = 'Ese código no sirve para XRP. Escribilo a mano.'; return; }
+  cerrar();
+  try { if (navigator.vibrate) navigator.vibrate(80); } catch (e) {}
+  campo.focus();
+  campo.value = c;
+  var enter = new Event('keyup', { bubbles: true, cancelable: true });
+  Object.defineProperty(enter, 'keyCode', { value: 13 });
+  Object.defineProperty(enter, 'altKey', { value: false });
+  campo.dispatchEvent(enter);
+}
+
+icono.addEventListener('click', function () {
+  var mia = ++vez;
+  caja.hidden = false; flash.hidden = true; prendido = false; msg.textContent = 'Apuntá la línea roja al código de barras';
+  Escaner.abrir(video, leido).then(function () { if (mia === vez) flash.hidden = !Escaner.tieneLuz(); }, function () {
+    if (mia === vez) msg.textContent = 'No pude abrir la cámara. Dale permiso a esta página, o tocá Sacar foto.';
+  });
+});
+caja.querySelector('.px').addEventListener('click', cerrar);
+flash.addEventListener('click', function () { prendido = !prendido; Escaner.luz(prendido).catch(function () { flash.hidden = true; }); });
+foto.addEventListener('change', function () {
+  var f = foto.files[0], mia = ++vez; foto.value = '';
+  if (!f) return;
+  Escaner.cerrar(video); flash.hidden = true; msg.textContent = 'Leyendo el código…';
+  Escaner.foto(f).then(function (c) { if (mia !== vez) return; if (c) leido(c); else msg.textContent = 'No pude leerlo. Probá más cerca y con luz, o cerrá y escribilo.'; });
+});
+document.addEventListener('visibilitychange', function () { if (document.hidden && !caja.hidden && video.srcObject) cerrar(); });
+})();
