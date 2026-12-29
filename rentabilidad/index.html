@@ -17,7 +17,7 @@
   #grupos button[aria-pressed=true] { background: #fff; color: #2b0616; }
   #grupos b { line-height: 1.25; } #grupos span { font-weight: 700; } #grupos small { grid-column: 1 / -1; font-size: 14px; color: var(--suave); } #grupos [aria-pressed=true] small { color: #4d2f3c; }
   #explica { margin: 0 0 12px; } #explica:empty { display: none; }
-  .solapas { margin-bottom: 12px; }
+  .solapas { margin-bottom: 12px; } #informe { width: 100%; margin-bottom: 12px; }
   .renglon { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 10px; align-items: start; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid #eadbe0; background: none; color: #2b0616; text-align: left; }
   .renglon i { min-width: 26px; font-style: normal; font-weight: 700; color: #6d4a58; } .renglon b { overflow-wrap: anywhere; line-height: 1.25; } .renglon small { grid-column: 2 / -1; font-size: 14px; color: #4d2f3c; }
   .precio { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-top: 4px; padding: 6px 10px; border-radius: 10px; background: #f6eef1; font-size: 15px; } .precio strong { font-size: 17px; } .precio.subir strong { color: #b3140f; } .precio.bien strong { color: #11653a; } .precio em { font-style: normal; font-size: 13.5px; color: #4d2f3c; }
@@ -42,6 +42,7 @@
     <div id="grupos" role="group" aria-label="Qué ver"></div>
     <p id="explica"></p>
     <div class="solapas" role="group" aria-label="Cómo ordenar"><button id="porRent" type="button" aria-pressed="true">De peor a mejor</button><button id="porProveedor" type="button" aria-pressed="false">Por proveedor</button></div>
+    <button id="informe" class="claro" type="button">📄 Informe en PDF de esta lista</button>
     <p id="estado" role="status"></p>
     <div id="lista"></div>
     <details id="reglas"><summary>Cómo se calcula</summary><ul>
@@ -161,6 +162,10 @@
 
   $('porRent').addEventListener('click', function () { proveedor = false; listar(); });
   $('porProveedor').addEventListener('click', function () { proveedor = true; listar(); });
+  $('informe').addEventListener('click', function () {
+    var b = this; b.disabled = true; $('estado').textContent = '⏳ Armando el informe...';
+    E.pedir('informeRentabilidad', [grupo]).then(function (r) { E.bajarPdf(r.pdf, r.nombre); $('estado').textContent = '✅ Descargado: ' + r.nombre; }, function (e) { $('estado').textContent = '❌ ' + e.message; }).then(function () { b.disabled = false; });
+  });
   function cargar() {
     $('estado').textContent = 'Buscando los datos...';
     return E.pedir('verRentabilidad', []).then(function (d) { $('estado').textContent = ''; mostrar(d); });
