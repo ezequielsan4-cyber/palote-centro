@@ -1,4 +1,7 @@
 [
+  { "v": 115,
+    "cambios": [],
+    "encargado": ["Colector: el lector con cámara también está en Etiquetas de Góndola. No hay que reinstalar nada"] },
   { "v": 114,
     "cambios": [],
     "encargado": ["Colector: el lector hace un sonidito cuando lee, prende el flash solo y la cámara va más fluida. No hay que reinstalar nada"] },
