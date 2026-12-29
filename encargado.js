@@ -139,6 +139,53 @@
     }, function () {});   // sin conexión quedan los guardados o las iniciales
   }
 
+  // Foto de un producto por su código interno: las mismas de Conteo de Stock. Mientras llega, o si no tiene, quedan las iniciales del nombre.
+  // Se guardan en el celular (30 días; las que faltan se vuelven a buscar al día siguiente) y se piden solo las que hacen falta, de a 60.
+  var fotos = {}, faltan = {}, turnoFotos = 0, pidiendo = false;   // fotos: código -> "miniatura#dirección de la foto grande", o '' si no tiene
+  function guardadas(modo, hacer) {
+    return new Promise(function (bien, mal) {
+      var p = indexedDB.open('palote_fotos', 1);
+      p.onupgradeneeded = function () { p.result.createObjectStore('fotos'); };
+      p.onerror = mal;
+      p.onsuccess = function () {
+        var b = p.result, t = b.transaction('fotos', modo), r = hacer(t.objectStore('fotos'));
+        t.oncomplete = function () { b.close(); bien(r); }; t.onabort = t.onerror = function () { b.close(); mal(t.error); };
+      };
+    });
+  }
+  function ponerFoto(x) {
+    var u = (fotos[x.dataset.cod] || '').split('#'), i, g;
+    if (!/^data:image\//.test(u[0])) return;
+    i = crear('img'); i.alt = ''; i.src = u[0]; x.replaceChildren(i); x.classList.add('con');
+    if (!x.classList.contains('grande') || !/^https:/.test(u[1] || '')) return;
+    g = new Image(); g.alt = ''; g.referrerPolicy = 'no-referrer'; g.onload = function () { x.replaceChildren(g); }; g.src = u[1];   // sin señal queda la chica
+  }
+  function foto(cod, nombre, grande) {
+    var x = crear('span', nombre.split(/[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]+/).filter(Boolean).slice(0, 2).map(function (p) { return p.charAt(0); }).join('').toUpperCase(), 'logo producto' + (grande ? ' grande' : ''));
+    x.dataset.cod = cod; x.setAttribute('aria-hidden', 'true');
+    if (cod in fotos) ponerFoto(x); else { faltan[cod] = true; clearTimeout(turnoFotos); turnoFotos = setTimeout(pedirFotos, 60); }
+    return x;
+  }
+  function llegaron(l) {
+    l.forEach(function (c) { delete faltan[c]; });
+    document.querySelectorAll('.producto').forEach(function (x) { if (l.indexOf(x.dataset.cod) >= 0) ponerFoto(x); });
+  }
+  function pedirFotos() {
+    var cods = Object.keys(faltan), leidas = {};
+    if (pidiendo || !cods.length) return;
+    pidiendo = true;
+    guardadas('readonly', function (s) { cods.forEach(function (c) { s.get(c).onsuccess = function (e) { leidas[c] = e.target.result; }; }); }).catch(function () {}).then(function () {
+      var hay = cods.filter(function (c) { var g = leidas[c]; if (!g || Date.now() - g.t > (g.v ? 30 : 1) * 864e5) return false; fotos[c] = g.v; return true; });
+      llegaron(hay);
+      var pido = cods.filter(function (c) { return hay.indexOf(c) < 0; }).slice(0, 60);
+      return pido.length && pedir('fotosProductos', [pido]).then(function (r) {
+        pido.forEach(function (c) { fotos[c] = r[c] || ''; });
+        llegaron(pido);
+        guardadas('readwrite', function (s) { pido.forEach(function (c) { s.put({ t: Date.now(), v: fotos[c] }, c); }); }).catch(function () {});   // sin lugar: se piden la próxima vez
+      });
+    }).then(function () { pidiendo = false; pedirFotos(); }, function () { pidiendo = false; });   // sin conexión quedan las iniciales
+  }
+
   // Abre la pantalla. abrir() devuelve una promesa que falla si el PIN está mal.
   // Con el PIN guardado en el celular no se muestra el cuadro: sale lo último que se vio y se actualiza solo, con una barrita arriba.
   // El cuadro (#puerta, oculto en encargado.css) aparece solo si no hay PIN guardado o la planilla lo rechaza.
@@ -184,6 +231,6 @@
     return function () { return f; };
   }
 
-  window.Encargado = { pedir: pedir, pedirProduccion: pedirProduccion, sinPin: sinPin, bajarPdf: bajarPdf, mover: mover, crear: crear, hoy: hoy, corto: corto, largo: largo, plata: plata, numero: numero, campoPlata: campoPlata, sinTildes: sinTildes, identificador: identificador, buscador: buscador, achicar: achicar, fotoMonto: fotoMonto, logo: logo, empezar: empezar, dias: dias };
+  window.Encargado = { pedir: pedir, pedirProduccion: pedirProduccion, sinPin: sinPin, bajarPdf: bajarPdf, mover: mover, crear: crear, hoy: hoy, corto: corto, largo: largo, plata: plata, numero: numero, campoPlata: campoPlata, sinTildes: sinTildes, identificador: identificador, buscador: buscador, achicar: achicar, fotoMonto: fotoMonto, logo: logo, foto: foto, empezar: empezar, dias: dias };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/palote-centro/sw.js');
 })();
