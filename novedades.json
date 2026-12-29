@@ -1,4 +1,7 @@
 [
+  { "v": 100,
+    "cambios": [],
+    "encargado": ["Cierre de caja: Texto del ingreso de caja. Arma solo el mensaje con el efectivo real de cada cajero, con ✅ o ❌ y el motivo, para copiarlo o mandarlo por WhatsApp"] },
   { "v": 99,
     "cambios": [],
     "encargado": ["Pagos: lo que anotes a mano en la hoja de pagos ahora también se descuenta solo del saldo, en unos minutos. Y si ya pagaste una boleta, no vuelve a aparecer pendiente cuando la cargan en Recepción"] },

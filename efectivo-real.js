@@ -31,7 +31,7 @@
       if (n === c.real) { aviso.textContent = 'Ya está cargado ese valor.'; return; }
       if (c.real !== null && !seguro) { seguro = true; b.textContent = 'Sí, cambiarlo por ' + E.plata(n); aviso.textContent = 'Ahora tiene ' + E.plata(c.real) + '. ¿Lo cambio?'; return; }
       b.disabled = campo.disabled = true; aviso.textContent = '⏳ Guardando...';
-      pedir('guardarEfectivo', [pin(), c.clave, n, c.real, seguro]).then(function (r) { lista = r.lista; pintar(); listo(r, n); }, function (e) { aviso.textContent = '❌ ' + e.message; b.disabled = campo.disabled = false; });
+      pedir('guardarEfectivo', [pin(), c.clave, n, c.real, seguro]).then(function (r) { lista = r.lista; pintar(); listo(r, n); document.dispatchEvent(new Event('efectivoGuardado')); }, function (e) { aviso.textContent = '❌ ' + e.message; b.disabled = campo.disabled = false; });
     });
     if (c.real !== null) mirar();
     return f;
