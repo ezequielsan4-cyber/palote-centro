@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         Lector para el colector XRP
 // @namespace    https://ezequielsan4-cyber.github.io/palote-centro/
-// @version      1.0
+// @version      1.1
 // @description  Agrega un ícono de cámara al lado del código en Ingreso de Mercadería de XRP Mobile. Lee el código de barras y lo escribe en ese campo.
-// @match        https://m.xrp.com.ar/ingreso_mercaderia.asp*
+// @match        https://m.xrp.com.ar/*
 // @grant        none
 // @inject-into  page
 // @noframes
@@ -320,7 +320,13 @@ var Escaner = (function () {
   return { abrir: abrir, cerrar: cerrar, foto: foto, luz: luz, tieneLuz: tieneLuz };
 })();
 
-var campo = document.getElementById('barra');
+var listo = document.createElement('div');   // se ve unos segundos en cualquier pantalla de XRP: el lector está andando
+listo.textContent = '📷 Lector listo';
+listo.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147482000;padding:10px 18px;border-radius:22px;background:#6d1a2b;color:#fff;font:bold 16px Arial,sans-serif;pointer-events:none';
+document.body.appendChild(listo);
+setTimeout(function () { listo.remove(); }, 4000);
+
+var campo = location.pathname === '/ingreso_mercaderia.asp' && document.getElementById('barra');
 if (!campo || document.getElementById('plLector')) return;
 
 var estilo = document.createElement('style');

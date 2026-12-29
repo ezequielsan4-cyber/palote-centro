@@ -24,26 +24,20 @@
 <body>
 <main>
   <h1>Colector XRP</h1>
-  <a class="ir con" data-firefox href="https://m.xrp.com.ar/home.asp">📷 Abrir con lector de cámara</a>
-  <p class="bajo">Se abre en Firefox. Tocá Ingreso de Mercadería y vas a ver el ícono del lector al lado del código.</p>
-  <a class="ir sin" href="https://m.xrp.com.ar/home.asp">Abrir sin lector</a>
-  <p class="bajo">Como hasta ahora, escribiendo el código.</p>
-  <details class="hoja" id="instalar"><summary>Instalar el lector (una sola vez)</summary>
+  <section class="hoja">
+    <h2 style="margin-top:0">Instalá la app del colector</h2>
+    <p style="margin:0 0 14px">Es una sola vez. Trae el lector de cámara adentro y no usa Firefox.</p>
     <ol>
-      <li><b>Instalá Firefox</b><p>Si ya lo tenés, seguí con el 2.</p><a href="https://play.google.com/store/apps/details?id=org.mozilla.firefox">Firefox en Play Store</a></li>
-      <li><b>Agregale Violentmonkey</b><p>Es el complemento que hace andar el lector. Tocá Agregar a Firefox y aceptá. Firefox avisa que puede ver los datos de todos los sitios: usá ese Firefox solo para el colector.</p><a data-firefox href="https://addons.mozilla.org/es-AR/android/addon/violentmonkey/">Abrir Violentmonkey</a></li>
-      <li><b>Instalá nuestro lector</b><p>Se abre una pantalla con el código del lector. Tocá Instalar.</p><a data-firefox href="https://ezequielsan4-cyber.github.io/palote-centro/colector/lector-xrp.user.js">Instalar el lector</a></li>
-      <li><b>Entrá con tu usuario de XRP</b><p>La primera vez que toques el ícono, permití la cámara.</p><a data-firefox href="https://m.xrp.com.ar/home.asp">Abrir el colector</a></li>
+      <li><b>Bajala</b><p>Si el celular avisa que el archivo puede ser dañino, es porque no viene de Play Store. Es nuestra: tocá Descargar igual.</p><a href="colector-xrp.apk" download>Bajar la app</a></li>
+      <li><b>Abrí el archivo y tocá Instalar</b><p>Está en la notificación de la descarga. Si te lleva a Ajustes, activá Permitir de esta fuente y volvé para atrás.</p></li>
+      <li><b>Abrila y entrá con tu usuario de XRP</b><p>La primera vez que toques el ícono del lector, permití la cámara.</p><a id="abrir" href="https://m.xrp.com.ar/home.asp">Abrir el colector</a></li>
     </ol>
-  </details>
+  </section>
+  <p class="bajo" style="margin-top:16px">Con la app instalada, el botón Colector del menú la abre directo.</p>
+  <a class="ir sin" href="https://m.xrp.com.ar/home.asp">Abrir XRP sin lector</a>
 </main>
 <script>
-// En Android, estos botones abren Firefox aunque la app esté instalada desde Chrome. Dentro de Firefox son links comunes.
-if (/Android/i.test(navigator.userAgent) && !/Firefox/i.test(navigator.userAgent)) {
-  document.querySelectorAll('a[data-firefox]').forEach(function (a) {
-    a.href = 'intent://' + a.href.replace(/^https:\/\//, '') + '#Intent;scheme=https;action=android.intent.action.VIEW;package=org.mozilla.firefox;S.browser_fallback_url=' + encodeURIComponent('https://play.google.com/store/apps/details?id=org.mozilla.firefox') + ';end';
-  });
-}
+if (/Android/i.test(navigator.userAgent)) document.getElementById('abrir').href = 'intent://abrir#Intent;scheme=palotecolector;package=ar.palote.colector;end';
 </script>
 </body>
 </html>
