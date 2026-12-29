@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Lector para el colector XRP
 // @namespace    https://ezequielsan4-cyber.github.io/palote-centro/
-// @version      1.1
+// @version      1.2
 // @description  Agrega un ícono de cámara al lado del código en Ingreso de Mercadería de XRP Mobile. Lee el código de barras y lo escribe en ese campo.
 // @match        https://m.xrp.com.ar/*
 // @grant        none
@@ -231,7 +231,7 @@ var Escaner = (function () {
       var partes = [eanDistancia, eanDigito, eanGuardia, eanChecksum, eanDesde, eanCorridas, eanEnCorridas, eanLinea, eanBarrer, decodificarGris, ampliarGris, decodificarFoto, aGris, decodificarPedido];
       var codigo = 'var EAN_L=' + JSON.stringify(EAN_L) + ',EAN_G=' + JSON.stringify(EAN_G) + ',EAN_PARIDAD=' + JSON.stringify(EAN_PARIDAD) + ';' +
         partes.map(String).join(';') +
-        ';onmessage=function(e){var r=null;try{r=decodificarPedido(e.data)}catch(x){}postMessage({id:e.data.id,r:r})};';
+        ';onmessage=function(e){var r=null,p=e.data;try{if(p.foto){var c=new OffscreenCanvas(p.w,p.h),x=c.getContext("2d",{willReadFrequently:true});x.drawImage(p.foto,0,0);p.foto.close();p.d=x.getImageData(0,0,p.w,p.h).data}r=decodificarPedido(p)}catch(x){if(p.foto)r="!"}postMessage({id:e.data.id,r:r})};';
       lector = new Worker(URL.createObjectURL(new Blob([codigo], { type: 'text/javascript' })));
       lector.onmessage = function (e) {
         var f = lectorPedidos[e.data.id];
@@ -253,6 +253,18 @@ var Escaner = (function () {
     setTimeout(function () { var r = null; try { r = decodificarPedido(p); } catch (e) {} listo(r); }, 0);
   }
 
+  // Video: el cuadro pasa entero al Worker sin leer píxeles en la página, así la cámara se ve fluida. Falla si el navegador no puede.
+  var directo = typeof OffscreenCanvas === 'function' && typeof createImageBitmap === 'function';
+  function leerCuadro(v, x, y, a, h, w2, h2, listo) {
+    lectorArrancar();
+    if (!directo || !lector) return Promise.reject();
+    return createImageBitmap(v, x, y, a, h, { resizeWidth: w2, resizeHeight: h2 }).then(function (b) {
+      if (!lector) { b.close(); throw new Error('sin Worker'); }
+      var p = { id: ++lectorNro, foto: b, w: w2, h: h2, modo: 'video' };
+      lectorPedidos[p.id] = listo; lector.postMessage(p, [b]);
+    });
+  }
+
   function lectorDelTelefono() {
     if (!('BarcodeDetector' in window)) return null;
     try { return new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'itf'] }); } catch (e) {}
@@ -261,37 +273,52 @@ var Escaner = (function () {
 
   var stream = null, turno = 0;
   function cerrar(v) { turno++; if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; v.srcObject = null; }
-  function luz(on) { var p = stream && stream.getVideoTracks()[0]; return p ? p.applyConstraints({ advanced: [{ torch: on }] }) : Promise.reject(); }
-  function tieneLuz() { try { return !!stream.getVideoTracks()[0].getCapabilities().torch; } catch (e) { return false; } }
+  function puede() { try { return stream.getVideoTracks()[0].getCapabilities() || {}; } catch (e) { return {}; } }
+  function tieneLuz() { return !!puede().torch; }
+  // flash y enfoque van juntos: cada pedido reemplaza al anterior
+  function luz(on) {
+    var p = stream && stream.getVideoTracks()[0], c = puede(), a = {};
+    if (!p) return Promise.reject();
+    if (c.torch && on !== null) a.torch = on;
+    if ((c.focusMode || []).indexOf('continuous') >= 0) a.focusMode = 'continuous';
+    return Object.keys(a).length ? p.applyConstraints({ advanced: [a] }) : Promise.resolve();
+  }
   /** Abre la cámara y llama a listo(codigo) con el primero que lee. La promesa falla si no deja usar la cámara. */
   function abrir(v, listo) {
     cerrar(v); var mio = turno;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('sin cámara'));
-    return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }).then(function (s) {
+    return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }, audio: false }).then(function (s) {
       if (mio !== turno) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
       stream = s; v.srcObject = s; var p = v.play(); if (p && p.catch) p.catch(function () {});
-      try { if ((s.getVideoTracks()[0].getCapabilities().focusMode || []).indexOf('continuous') >= 0) s.getVideoTracks()[0].applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {}); } catch (e) {}
+      luz(null).catch(function () {});
       mirar(v, mio, listo);
     });
   }
   function mirar(v, mio, listo) {
     var det = lectorDelTelefono(), c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), n = 0, antes = '', cuando = 0;
-    function seguir() { if (mio === turno) setTimeout(paso, 25); }
+    function seguir() { if (mio === turno) setTimeout(paso, 30); }
     function fin(r) { if (mio !== turno) return; cerrar(v); listo(r); }
     function propio() {
       if (mio !== turno) return;
       // un cuadro mira la franja entera y el otro el centro con más detalle
-      var vw = v.videoWidth, vh = v.videoHeight, cerca = n++ % 2 === 1, a = cerca ? Math.min(vw, 960) : vw, h = Math.round(cerca ? Math.min(vh * 0.4, 540) : vh * 0.6), k = Math.min(1, 960 / a);
-      try {
-        c.width = Math.round(a * k); c.height = Math.round(h * k); x.drawImage(v, (vw - a) / 2, (vh - h) / 2, a, h, 0, 0, c.width, c.height);
-        leerPixeles(x.getImageData(0, 0, c.width, c.height), 'video', function (r) {
-          if (!r) { seguir(); return; }
-          if (r[0] !== '?') { fin(r); return; }
-          r = r.slice(1);  // lectura floja: vale si se repite en menos de 2 segundos
-          if (r === antes && Date.now() - cuando < 2000) { fin(r); return; }
-          antes = r; cuando = Date.now(); seguir();
-        });
-      } catch (e) { seguir(); }
+      var vw = v.videoWidth, vh = v.videoHeight, cerca = n++ % 2 === 1, a = cerca ? Math.min(vw, 960) : vw, h = Math.round(cerca ? Math.min(vh * 0.4, 540) : Math.min(vh * 0.6, 800)), k = Math.min(1, 960 / a);
+      var w2 = Math.round(a * k), h2 = Math.round(h * k), x0 = Math.round((vw - a) / 2), y0 = Math.round((vh - h) / 2);
+      leerCuadro(v, x0, y0, a, h, w2, h2, visto).catch(function () {
+        directo = false;
+        if (mio !== turno) return;
+        try {
+          c.width = w2; c.height = h2; x.drawImage(v, x0, y0, a, h, 0, 0, w2, h2);
+          leerPixeles(x.getImageData(0, 0, w2, h2), 'video', visto);
+        } catch (e) { seguir(); }
+      });
+    }
+    function visto(r) {
+      if (r === '!') { directo = false; r = null; }  // este celular no deja leer el cuadro en el Worker: sigue por el otro camino
+      if (!r) { seguir(); return; }
+      if (r[0] !== '?') { fin(r); return; }
+      r = r.slice(1);  // lectura floja: vale si se repite en menos de 2 segundos
+      if (r === antes && Date.now() - cuando < 2000) { fin(r); return; }
+      antes = r; cuando = Date.now(); seguir();
     }
     function paso() {
       if (mio !== turno) return;
@@ -321,7 +348,7 @@ var Escaner = (function () {
 })();
 
 var listo = document.createElement('div');   // se ve unos segundos en cualquier pantalla de XRP: el lector está andando
-listo.textContent = '📷 Lector listo';
+listo.textContent = '📷 Lector 1.2 listo';
 listo.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147482000;padding:10px 18px;border-radius:22px;background:#6d1a2b;color:#fff;font:bold 16px Arial,sans-serif;pointer-events:none';
 document.body.appendChild(listo);
 setTimeout(function () { listo.remove(); }, 4000);
@@ -338,6 +365,7 @@ estilo.textContent =
   '#plCamara[hidden]{display:none}' +
   '#plCamara .pv{position:relative;flex:1;min-height:0}#plCamara video{width:100%;height:100%;object-fit:cover;display:block}' +
   '#plCamara .pl{position:absolute;left:8%;right:8%;top:50%;height:3px;background:#ff3b3f}' +
+  '#plCamara small{position:absolute;right:10px;top:10px;font-size:13px;opacity:.75;text-shadow:0 0 3px #000}' +
   '#plCamara p{margin:0;padding:12px 14px}' +
   '#plCamara .pb{display:flex;gap:8px;padding:0 12px calc(14px + env(safe-area-inset-bottom))}' +
   '#plCamara button,#plCamara label{flex:1;box-sizing:border-box;min-height:52px;display:flex;align-items:center;justify-content:center;border:1px solid #fff;border-radius:10px;background:#222;color:#fff;font:bold 16px Arial,sans-serif;cursor:pointer}' +
@@ -351,17 +379,46 @@ campo.parentNode.insertBefore(icono, campo.nextSibling);
 
 var caja = document.createElement('div');
 caja.id = 'plCamara'; caja.hidden = true; caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', 'Lector de código de barras');
-caja.innerHTML = '<div class="pv"><video muted playsinline></video><div class="pl"></div></div><p aria-live="polite"></p>' +
+caja.innerHTML = '<div class="pv"><video muted playsinline></video><div class="pl"></div><small></small></div><p aria-live="polite"></p>' +
   '<div class="pb"><button type="button" class="px">Cerrar</button><button type="button" class="pf" hidden>Flash</button><label>Sacar foto<input type="file" accept="image/*" capture="environment"></label></div>';
 document.body.appendChild(caja);
 var video = caja.querySelector('video'), msg = caja.querySelector('p'), flash = caja.querySelector('.pf'), foto = caja.querySelector('input'), prendido = false, vez = 0;
+
+// Sonidito de lectura: dos tonos cortos. El audio se habilita al tocar el ícono.
+var audio = null;
+function prepararSonido() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume().catch(function () {}); } catch (e) { audio = null; } }
+function sonar() {
+  if (!audio) return;
+  try {
+    [[1320, 0], [1980, 0.09]].forEach(function (n) {
+      var o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + n[1];
+      o.type = 'square'; o.frequency.value = n[0];
+      g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + 0.13);
+    });
+  } catch (e) {}
+}
+
+// El flash se prende solo. Si lo apagan con el botón, queda apagado en ese celular hasta que lo vuelvan a prender.
+function flashGuardado() { try { return localStorage.getItem('palote_flash') !== 'no'; } catch (e) { return true; } }
+function ponerFlash(on) {
+  return Escaner.luz(on).then(function () { prendido = on; flash.textContent = on ? 'Apagar flash' : 'Prender flash'; });
+}
+function flashSolo(mia, intento) {        // el celular a veces tarda un momento en avisar que tiene flash
+  if (mia !== vez) return;
+  if (!Escaner.tieneLuz()) { if (intento < 8) setTimeout(function () { flashSolo(mia, intento + 1); }, 250); return; }
+  flash.hidden = false;
+  ponerFlash(flashGuardado()).catch(function () { prendido = false; flash.textContent = 'Prender flash'; });
+}
+
+video.addEventListener('resize', function () { var m = Math.min(video.videoWidth, video.videoHeight); caja.querySelector('small').textContent = m ? (m >= 720 ? 'HD ' : '') + m + 'p' : ''; });
 
 function cerrar() { vez++; Escaner.cerrar(video); caja.hidden = true; }
 
 function leido(c) {
   c = String(c || '').replace(/\D/g, '');
   if (!c || c.length > 16) { msg.textContent = 'Ese código no sirve para XRP. Escribilo a mano.'; return; }
-  cerrar();
+  cerrar(); sonar();
   try { if (navigator.vibrate) navigator.vibrate(80); } catch (e) {}
   campo.focus();
   campo.value = c;
@@ -373,13 +430,16 @@ function leido(c) {
 
 icono.addEventListener('click', function () {
   var mia = ++vez;
+  prepararSonido();
   caja.hidden = false; flash.hidden = true; prendido = false; msg.textContent = 'Apuntá la línea roja al código de barras';
-  Escaner.abrir(video, leido).then(function () { if (mia === vez) flash.hidden = !Escaner.tieneLuz(); }, function () {
+  Escaner.abrir(video, leido).then(function () { flashSolo(mia, 0); }, function () {
     if (mia === vez) msg.textContent = 'No pude abrir la cámara. Dale permiso a esta página, o tocá Sacar foto.';
   });
 });
 caja.querySelector('.px').addEventListener('click', cerrar);
-flash.addEventListener('click', function () { prendido = !prendido; Escaner.luz(prendido).catch(function () { flash.hidden = true; }); });
+flash.addEventListener('click', function () {
+  ponerFlash(!prendido).then(function () { try { localStorage.setItem('palote_flash', prendido ? 'si' : 'no'); } catch (e) {} }, function () { flash.hidden = true; });
+});
 foto.addEventListener('change', function () {
   var f = foto.files[0], mia = ++vez; foto.value = '';
   if (!f) return;
