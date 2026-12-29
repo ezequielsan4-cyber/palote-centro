@@ -1,4 +1,7 @@
 [
+  { "v": 114,
+    "cambios": [],
+    "encargado": ["Colector: el lector hace un sonidito cuando lee, prende el flash solo y la cámara va más fluida. No hay que reinstalar nada"] },
   { "v": 113,
     "cambios": [],
     "encargado": ["Colector: versión 1.2. Arregla el error de certificado de XRP. Tocá Colector y bajala de nuevo: se instala encima"] },
