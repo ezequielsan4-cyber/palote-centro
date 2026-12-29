@@ -18,6 +18,7 @@
   #grupos b { line-height: 1.25; } #grupos span { font-weight: 700; white-space: nowrap; } #grupos small { grid-column: 1 / -1; font-size: 14px; color: var(--suave); } #grupos [aria-pressed=true] small { color: #4d2f3c; }
   #explica { margin: 0 0 12px; } #explica:empty { display: none; }
   .solapas { margin-bottom: 12px; }
+  #bajar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; } #estado a { color: inherit; font-weight: 700; }
   .renglon { display: grid; grid-template-columns: 56px 1fr auto; gap: 2px 12px; align-items: start; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid #eadbe0; background: none; color: #2b0616; text-align: left; }
   .renglon b { overflow-wrap: anywhere; line-height: 1.25; } .renglon .plata { font-weight: 700; white-space: nowrap; text-align: right; } .renglon .producto { grid-row: 1 / span 3; } .renglon small { grid-column: 2 / -1; font-size: 14px; color: #4d2f3c; }
   .mas { padding: 4px 0 14px; border-bottom: 1px solid #eadbe0; } .mas p { margin: 0 0 10px; font-size: 15px; }
@@ -40,6 +41,7 @@
     <div id="grupos" role="group" aria-label="Qué ver"></div>
     <p id="explica"></p>
     <div class="solapas" role="group" aria-label="Cómo ordenar"><button id="porPlata" type="button" aria-pressed="true">Por plata</button><button id="porProveedor" type="button" aria-pressed="false">Por proveedor</button></div>
+    <div id="bajar"><button id="informe" class="claro" type="button">📄 Informe en PDF</button><button id="planilla" class="claro" type="button">📊 Planilla</button></div>
     <p id="estado" role="status"></p>
     <div id="lista"></div>
     <details id="reglas"><summary>Cómo se calcula</summary><ul>
@@ -158,6 +160,19 @@
 
   $('porPlata').addEventListener('click', function () { proveedor = false; listar(); });
   $('porProveedor').addEventListener('click', function () { proveedor = true; listar(); });
+  function armar(funcion, espera, listo) {
+    var b = [$('informe'), $('planilla')]; b.forEach(function (x) { x.disabled = true; }); $('estado').textContent = espera;
+    E.pedir(funcion, [grupo, proveedor]).then(listo).catch(function (e) { $('estado').textContent = '❌ ' + e.message; }).then(function () { b.forEach(function (x) { x.disabled = false; }); });
+  }
+  $('informe').addEventListener('click', function () {
+    armar('informeSinVenta', '⏳ Armando el informe...', function (r) { E.bajarPdf(r.pdf, r.nombre); $('estado').textContent = '✅ Descargado: ' + r.nombre; });
+  });
+  $('planilla').addEventListener('click', function () {
+    armar('planillaSinVenta', '⏳ Armando la planilla...', function (r) {
+      var a = crear('a', 'Abrir la planilla'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
+      $('estado').replaceChildren('✅ Lista en tu Drive, hoja "' + r.hoja + '". ', a);
+    });
+  });
   function cargar() {
     $('estado').textContent = 'Buscando los datos...';
     return E.pedir('verSinVenta', []).then(function (d) { $('estado').textContent = ''; mostrar(d); });
