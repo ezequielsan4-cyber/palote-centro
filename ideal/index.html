@@ -23,8 +23,12 @@
   .titulo { display: flex; align-items: center; gap: 12px; margin: 14px 0; } .titulo h2 { margin: 0; font-size: 21px; } .titulo .logo { width: 60px; height: 60px; }
   #detalle .ajuste { margin-bottom: 14px; padding: 10px 12px; border: 0; border-radius: 16px; background: #fff; color: #2b0616; }
   .atras { min-height: 44px; padding: 0 14px 0 8px; border: 0; border-radius: 12px; background: var(--oscuro); color: #fff; font-weight: 700; }
-  .renglon { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid #eadbe0; } .renglon b { display: block; line-height: 1.25; overflow-wrap: anywhere; } .renglon small { display: block; margin-top: 2px; font-size: 14px; color: #4d2f3c; } .renglon .falta { color: #b3140f; font-weight: 600; }
-  .cant { text-align: center; } .hoja .renglon .cant input { width: 78px; padding: 4px; min-height: 48px; border: 1.5px solid #6d1a2b; border-radius: 12px; background: #fff; color: #2b0616; font-size: 20px; font-weight: 700; text-align: center; } .cant small { margin: 0; } .hoja .renglon .cero input { border-color: #cdb5bf; color: #8a6675; }
+  .renglon { padding: 14px 0; border-bottom: 1px solid #eadbe0; } .renglon b { display: block; line-height: 1.25; overflow-wrap: anywhere; } .renglon small { display: block; margin-top: 2px; font-size: 14px; color: #4d2f3c; } .renglon .falta { color: #b3140f; font-weight: 600; } .renglon .ojo { color: #8a4b00; font-weight: 600; }
+  .cuadros { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; } .cuadros > div { min-width: 0; text-align: center; } .cuadros label, .cuadros .rot { display: block; margin: 0 0 4px; line-height: 20px; font-size: 14px; font-weight: 600; color: #4d2f3c; white-space: nowrap; }
+  .hoja .cuadros input, .viene { box-sizing: border-box; margin: 0; width: 100%; min-height: 50px; padding: 4px; border: 1.5px solid #a98795; border-radius: 12px; background: #fff; color: #2b0616; font-size: 20px; font-weight: 700; text-align: center; } .hoja .cuadros input::placeholder { color: #8a6675; opacity: 1; font-weight: 500; }
+  .viene { font-size: 16px; line-height: 1.1; color: #6d1a2b; } .viene.duda { border: 2px dashed #b86a00; color: #8a4b00; } .hoja .cuadros .pido input { border: 2px solid #6d1a2b; background: #fbeef2; } .hoja .cuadros .cero input { border-color: #cdb5bf; background: #fff; color: #8a6675; } .hoja .cuadros input[aria-invalid=true] { border-color: #b3140f; color: #b3140f; }
+  .total { margin: 8px 0 0; text-align: right; font-size: 15px; font-weight: 700; color: #6d1a2b; }
+  .corregir { display: grid; grid-template-columns: 1fr 84px auto; gap: 8px; align-items: end; margin-top: 10px; padding: 12px; border-radius: 12px; background: #f7ecef; } .corregir label { display: block; font-size: 14px; } .hoja .corregir select, .hoja .corregir input { box-sizing: border-box; margin-top: 4px; } .corregir button { min-height: 50px; padding: 0 14px; border: 0; border-radius: 12px; background: #6d1a2b; color: #fff; font-weight: 700; } .corregir p { grid-column: 1 / -1; margin: 0; font-size: 14px; color: #b3140f; } .corregir p:empty { display: none; }
   #detalle .hoja { padding: 2px 16px 14px; } .hoja .claro { width: 100%; margin-top: 12px; } .hoja h3 { margin: 12px 0 0; font-size: 17px; }
   .botones { display: grid; gap: 10px; margin-top: 14px; } .wsp { min-height: 54px; border: 0; border-radius: 14px; background: #1fa855; color: #06240f; font-weight: 700; font-size: 18px; } .copiar { min-height: 50px; border: 1.5px solid #fff; border-radius: 14px; background: none; color: #fff; font-weight: 700; }
   #reglas { margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--oscuro); } #reglas summary { min-height: 28px; font-weight: 700; cursor: pointer; } #reglas ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; }
@@ -50,7 +54,9 @@
         <li>Pedir = lo que se vende por día × cada cuántos días llega (más 20% si lo elegís) − lo que hay.</li>
         <li>Lo que hay es el stock de XRP más las boletas de Recepción que entraron después de guardar TODOS.xls. Las anteriores ya están en ese stock.</li>
         <li>Los días en gris son un cálculo con las entradas de XRP de noviembre y diciembre. Cuando los cambiás, queda lo que pusiste vos.</li>
-        <li>Si el producto siempre entró de a la misma cantidad (12, 24), el pedido se redondea a esa cantidad. Si ese bulto alcanza para más de 45 días, no se redondea y te lo aclara.</li>
+        <li>En "Hay" va el número de XRP en gris. Si contás, escribí lo que hay y el pedido se calcula con eso. Queda en este celular hasta mañana.</li>
+        <li>De a cuánto viene sale de los ingresos de XRP: si entró siempre de a 6, se pide por pack de 6. Lo que entró suelto se pide por unidad.</li>
+        <li>Con borde punteado y ? no hay ingresos que alcancen para saberlo. Tocalo y poné vos en qué viene y cuántas trae: queda guardado.</li>
         <li>En panes, bandejas y fiambres se suma lo que usan los fiambreros en los sánguches.</li>
         <li>Con el stock en negativo se toma como que no hay nada. Conviene contarlo.</li>
         <li>Si algo estuvo sin stock, vendió menos de lo que podía: ahí el pedido queda corto.</li>
@@ -63,9 +69,13 @@
 <script src="/palote-centro/ideal/cuenta.js"></script>
 <script>
 (function () {
-  var E = window.Encargado, C = window.PedidoIdeal, crear = E.crear, $ = function (i) { return document.getElementById(i); }, datos = null, abierto = null, todos = false, puestas = {}, relojes = {}, lugar = 0;
+  var E = window.Encargado, C = window.PedidoIdeal, crear = E.crear, $ = function (i) { return document.getElementById(i); }, datos = null, abierto = null, todos = false, puestas = {}, relojes = {}, lugar = 0, conte = leerConteo(), serie = 0;
   var SIN = 'Sin proveedor';
 
+  // Lo que contó hoy queda en este celular, para no perderlo al salir
+  function leerConteo() { try { var c = JSON.parse(localStorage.getItem('ideal_hay')); return c && c.dia === E.hoy() ? c.v : {}; } catch (e) { return {}; } }
+  function contar(i, n) { i.conte = n; if (n === undefined) delete conte[i.cod]; else conte[i.cod] = n; try { localStorage.setItem('ideal_hay', JSON.stringify({ dia: E.hoy(), v: conte })); } catch (e) {} }
+  function leerNumero(t) { t = t.trim().replace(',', '.'); return /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN; }
   function n3(x) { return x.toLocaleString('es-AR', { maximumFractionDigits: 2 }); }
   function boton(texto, clase, hacer) { var b = crear('button', texto, clase); b.type = 'button'; b.addEventListener('click', hacer); return b; }
   function cuando(b) { return (b.fecha === E.hoy() ? 'hoy' : 'el ' + E.corto(b.fecha).slice(0, 5)) + ' a las ' + b.hora; }
@@ -95,7 +105,7 @@
 
   // ---------- Todos los proveedores ----------
   function resumen(p, info) {
-    var pide = p.items.filter(function (i) { return C.pedir(i, p.dias, p.mas).n > 0; }), sin = pide.filter(function (i) { return i.hay <= 0; }).length;
+    var pide = p.items.filter(function (i) { return C.pedir(i, p.dias, p.mas).n > 0; }), sin = pide.filter(function (i) { return C.hay(i) <= 0; }).length;
     info.replaceChildren(crear('b', p.nombre || SIN), crear('small', pide.length ? productos(pide.length) + ' para pedir' : 'Alcanza: no hace falta pedir'));
     if (sin) info.append(crear('small', sin + ' sin stock', 'sin'));
     if (p.llego.length) info.append(crear('small', '🚚 Llegó ' + cuando(p.llego[p.llego.length - 1])));
@@ -130,15 +140,15 @@
       var ver = crear('details'); ver.append(crear('summary', 'Ver cuáles'), crear('small', b.sin.join(' · '))); a.append(ver); partes.push(a);
     });
     function lineas() {
-      var orden = p.items.slice().sort(function (a, b) { return Math.max(0, a.hay) / a.porDia - Math.max(0, b.hay) / b.porDia || b.porDia - a.porDia; }), l = orden.filter(function (i) { return todos || cantidad(p, i) !== 0 || C.pedir(i, p.dias, p.mas).n; });
+      var orden = p.items.slice().sort(function (a, b) { return C.hay(a) / a.porDia - C.hay(b) / b.porDia || b.porDia - a.porDia; }), l = orden.filter(function (i) { return todos || i.conte !== undefined || cantidad(p, i) !== 0 || C.pedir(i, p.dias, p.mas).n; });
       hoja.replaceChildren(crear('h3', l.length ? productos(l.length) + (todos ? '' : ' para pedir') : 'No hace falta pedir: alcanza para ' + p.dias + (p.dias === 1 ? ' día.' : ' días.')));
       l.forEach(function (i) { hoja.append(renglon(p, i, sumar)); });
-      hoja.append(boton(todos ? 'Ver solo lo que falta' : 'Ver todos los productos', 'claro', function () { todos = !todos; lineas(); }));
+      hoja.append(boton(todos ? 'Ver solo lo que falta' : 'Ver todos para contar (' + p.items.length + ')', 'claro', function () { todos = !todos; lineas(); }));
       sumar();
     }
     function sumar() {
       var s = 0, falta = false;
-      p.items.forEach(function (i) { var n = Number(cantidad(p, i)) || 0; s += n * i.costo; if (n && !i.costo) falta = true; });
+      p.items.forEach(function (i) { var n = Number(cantidad(p, i)) || 0; s += n * i.bulto * i.costo; if (n && !i.costo) falta = true; });
       total.textContent = s ? 'Pedido de unos ' + E.plata(Math.round(s)) + ' al último costo de XRP, sin IVA' + (falta ? ' (algunos no tienen costo cargado).' : '.') : '';
     }
     var bot = crear('div', '', 'botones');
@@ -148,21 +158,51 @@
   }
 
   function renglon(p, i, sumar) {
-    var x = crear('div', '', 'renglon'), info = crear('div'), der = crear('div'), campo = crear('input'), u = i.kg ? ' kg' : ' u', c = C.pedir(i, p.dias, p.mas), k = p.nombre + '|' + i.cod, alcanza = i.porDia ? Math.floor(Math.max(0, i.hay) / i.porDia) : 0;
-    info.append(crear('b', i.nombre), crear('small', i.hay < 0 ? 'XRP en negativo (' + n3(i.hay) + u + '): contalo' : i.hay === 0 ? 'Sin stock' : 'Hay ' + n3(i.hay) + u + ', alcanza ' + alcanza + (alcanza === 1 ? ' día' : ' días'), i.hay <= 0 ? 'falta' : ''));
-    info.append(crear('small', (i.uso ? 'Se usa o vende ' : 'Se vende ') + (i.porDia >= 1 ? n3(i.porDia) + u + ' por día' : n3(i.porDia * 7) + u + ' por semana') + (i.llego ? ' · incluye ' + n3(i.llego) + u + ' de la boleta nueva' : '')));
-    if (i.bulto > 1) info.append(crear('small', c.suelto ? 'Suele venir de a ' + i.bulto + ': te alcanzaría ' + Math.round(i.bulto / i.porDia) + ' días' : 'Viene de a ' + i.bulto));
-    campo.type = 'text'; campo.inputMode = 'decimal'; campo.setAttribute('aria-label', 'Cuánto pedir de ' + i.nombre); campo.value = String(cantidad(p, i)).replace('.', ',');
-    function color() { der.className = 'cant' + (Number(cantidad(p, i)) ? '' : ' cero'); }
-    campo.addEventListener('focus', function () { campo.select(); });
-    campo.addEventListener('input', function () { var t = campo.value.trim().replace(',', '.'); puestas[k] = t === '' ? 0 : /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN; campo.setAttribute('aria-invalid', isNaN(puestas[k])); color(); sumar(); });
-    der.append(campo, crear('small', i.kg ? 'kg' : 'unidades')); color(); x.append(info, der);
-    return x;
+    var x = crear('div', '', 'renglon'), u = i.kg ? ' kg' : ' u', k = p.nombre + '|' + i.cod, estado = crear('small'), ojo = crear('small', '', 'ojo'), total = crear('p', '', 'total'), fila = crear('div', '', 'cuadros');
+    var hay = cuadro('Hay', 'Cuánto hay de ' + i.nombre), pido = cuadro('Pedir', 'Cuánto pedir de ' + i.nombre), viene = boton('', 'viene', corregir), medio = crear('div'), editor = null;
+    function cuadro(rotulo, largo) {
+      var d = crear('div'), l = crear('label', rotulo), c = crear('input'); c.type = 'text'; c.inputMode = 'decimal'; c.autocomplete = 'off'; c.setAttribute('aria-label', largo);
+      c.addEventListener('focus', function () { c.select(); }); c.id = 'c' + (++serie); l.htmlFor = c.id; d.append(l, c); return { caja: d, campo: c };
+    }
+    // Todo lo que cambia al contar, al corregir de a cuánto viene o al tocar el pedido
+    function ver(menosPido) {
+      var c = C.pedir(i, p.dias, p.mas), n = cantidad(p, i), h = C.hay(i), dias = Math.floor(h / i.porDia), contado = i.conte !== undefined;
+      estado.textContent = !contado && i.hay < 0 ? 'XRP en negativo (' + n3(i.hay) + u + '): contalo' : h <= 0 ? 'Sin stock' + (contado ? '' : ' en XRP') : (contado ? 'Contaste ' : 'XRP dice ') + n3(h) + u + ': alcanza ' + dias + (dias === 1 ? ' día' : ' días');
+      estado.className = h <= 0 ? 'falta' : '';
+      viene.textContent = (i.bulto > 1 ? i.forma[0].toUpperCase() + i.forma.slice(1) + ' x' + i.bulto : i.kg ? 'Kilo' : 'Unidad') + (i.duda ? ' ?' : ''); viene.classList.toggle('duda', !!i.duda);
+      viene.setAttribute('aria-label', 'Viene por ' + viene.textContent + '. Tocá para corregirlo');
+      if (!menosPido) pido.campo.value = String(n).replace('.', ',');
+      pido.caja.className = 'pido' + (n ? '' : ' cero'); pido.campo.setAttribute('aria-invalid', isNaN(n));
+      total.textContent = n > 0 ? 'Pedir ' + C.decir(i, n, n3) + (i.bulto > 1 ? ' = ' + n3(n * i.bulto) + ' u' : '') : '';
+      ojo.textContent = c.mucho && puestas[k] === undefined ? 'Te alcanzaría para ' + c.mucho + ' días' : ''; ojo.hidden = !ojo.textContent;
+      sumar();
+    }
+    function corregir() {
+      if (editor) { editor.remove(); editor = null; return; }
+      var en = crear('label', 'Viene por'), de = crear('label', 'Trae'), sel = crear('select'), n = crear('input'), mal = crear('p'), ok = boton('Guardar', '', guardarBulto);
+      ['unidad', 'pack', 'cajón', 'bulto', 'caja'].concat(['unidad', 'pack', 'cajón', 'bulto', 'caja'].indexOf(i.forma) < 0 ? [i.forma] : []).forEach(function (f) { var o = crear('option', f === 'unidad' && i.kg ? 'kilo' : f); o.value = f; sel.append(o); });
+      sel.value = i.forma; n.type = 'text'; n.inputMode = 'numeric'; n.maxLength = 3; n.value = i.bulto > 1 ? i.bulto : '';
+      function trae() { de.style.visibility = sel.value === 'unidad' ? 'hidden' : ''; } sel.addEventListener('change', trae); trae();
+      mal.setAttribute('role', 'alert'); en.append(sel); de.append(n); editor = crear('div', '', 'corregir'); editor.append(en, de, ok, mal); fila.after(editor);
+      function guardarBulto() {
+        var f = sel.value, c = f === 'unidad' ? 1 : leerNumero(n.value);
+        if (f !== 'unidad' && !(c >= 2 && c <= 500 && c % 1 === 0)) { mal.textContent = 'Poné cuántas unidades trae, de 2 a 500.'; n.focus(); return; }
+        if (['lata', 'cartón', 'paquete'].indexOf(f) >= 0) f = 'bulto';
+        ok.disabled = true; ok.textContent = 'Guardando'; mal.textContent = '';
+        E.pedir('ponerBulto', [i.cod, f, c]).then(function () { i.forma = f; i.bulto = c; i.puesto = true; i.duda = false; delete puestas[k]; editor.remove(); editor = null; ver(); }, function (e) { ok.disabled = false; ok.textContent = 'Guardar'; mal.textContent = 'No se guardó: ' + e.message; });
+      }
+    }
+    hay.campo.placeholder = n3(Math.max(0, i.hay)); if (i.conte !== undefined) hay.campo.value = String(i.conte).replace('.', ',');
+    hay.campo.addEventListener('input', function () { var n = leerNumero(hay.campo.value), vacio = !hay.campo.value.trim(); hay.campo.setAttribute('aria-invalid', !vacio && isNaN(n)); contar(i, vacio || isNaN(n) ? undefined : n); delete puestas[k]; ver(); });
+    pido.campo.addEventListener('input', function () { puestas[k] = pido.campo.value.trim() ? leerNumero(pido.campo.value) : 0; ver(true); });
+    medio.append(crear('span', 'Viene por', 'rot'), viene); fila.append(hay.caja, medio, pido.caja);
+    x.append(crear('b', i.nombre), estado, crear('small', (i.uso ? 'Se usa o vende ' : 'Se vende ') + (i.porDia >= 1 ? n3(i.porDia) + u + ' por día' : n3(i.porDia * 7) + u + ' por semana') + (i.llego ? ' · XRP más ' + n3(i.llego) + u + ' de la boleta nueva' : '')), fila, total, ojo);
+    ver(); return x;
   }
 
   function texto(p) {
     var l = [], mal = '';
-    p.items.forEach(function (i) { var n = cantidad(p, i); if (isNaN(n)) mal = i.nombre; else if (n > 0) l.push('- ' + n3(n) + (i.kg ? ' kg' : '') + ' ' + i.nombre); });
+    p.items.forEach(function (i) { var n = cantidad(p, i); if (isNaN(n)) mal = i.nombre; else if (n > 0) l.push('- ' + i.nombre + ': ' + C.decir(i, n, n3)); });
     if (mal || !l.length) { $('estado').textContent = mal ? '❌ Revisá la cantidad de ' + mal : '❌ No hay nada para pedir: están todas en 0'; $('estado').scrollIntoView({ block: 'center' }); return ''; }
     $('estado').textContent = '';
     return 'Hola! Pedido de Palote Centro:\n' + l.sort().join('\n') + '\nGracias!';
@@ -171,6 +211,7 @@
   function mostrar(d, insumos) {
     var a = [], dia = function (f) { return f.slice(8, 10) + '/' + f.slice(5, 7); };
     datos = C.preparar(d, insumos);
+    datos.provs.forEach(function (p) { p.items.forEach(function (i) { if (conte[i.cod] !== undefined) i.conte = conte[i.cod]; }); });
     $('datos').textContent = 'Stock de XRP del ' + dia(d.stock) + ' a las ' + d.stock.slice(11) + ' y ventas del ' + dia(d.ventas.ini) + ' al ' + dia(d.ventas.fin) + (d.ventas.conAnterior ? ', completadas con las del mes anterior' : '') + '.';
     if (d.stock.slice(0, 10) < E.mover(E.hoy(), -1)) a.push('El stock es del ' + dia(d.stock) + '. Guardá TODOS.xls y VENTAS.xls de hoy para que el pedido salga bien.');
     if (d.error) a.push('No pude actualizar con los últimos archivos: ' + d.error);
