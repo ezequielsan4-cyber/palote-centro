@@ -111,6 +111,27 @@
     return x;
   }
 
+  // Quién colectó precios con el Colector, cuántos y si hizo otra cosa ahí adentro
+  function colecta(s, d, aviso) {
+    if (!d.colecta) return s.append(crear('p', 'Todavía no hay datos del Colector.', 'ok'));   // guardado de antes de la v117
+    if (falla(s, d.colecta)) return aviso('❌', 'No pude leer la colecta de precios', 'colecta');
+    var G = d.colecta.gente.slice(), L = d.equipo.error ? [] : d.equipo.lugares.filter(function (l) { return l.colecta && l.fecha === d.fecha; });
+    function uso(g) {
+      return (g.precios ? cuantos(g.precios, 'precio colectado', 'precios colectados') + (g.desde === g.hasta ? ', a las ' + g.desde : ', de ' + g.desde + ' a ' + g.hasta) + '. ' : '') +
+        (g.otros.length ? '\n🚨 Otros movimientos en el Colector:\n' + g.otros.map(function (o) { return o.hora + ' ' + o.que + (o.veces > 1 ? ' (' + o.veces + ' veces)' : ''); }).join('\n') : g.quien === 'ENCARGADO' ? '' : 'Solo usó Etiquetas de Góndola.');
+    }
+    L.forEach(function (l) {
+      var i = G.findIndex(function (g) { return g.quien === l.quien; }), g = i < 0 ? null : G.splice(i, 1)[0], n = g ? g.precios : 0, marca = l.colecta.marca === 'H' ? 'Marcó la tarea como hecha.' : l.colecta.marca === 'P' ? 'Marcó la tarea a medias.' : l.colecta.marca === 'N' ? 'Marcó la tarea como no hecha.' : 'No marcó la tarea.';
+      var mal = !n && (l.momento === 'paso' || l.colecta.marca === 'H');
+      if (mal) aviso('🏷️', nombre(l.quien) + (l.colecta.marca === 'H' ? ' marcó la colecta de precios como hecha, pero no colectó ninguno' : ' no colectó los precios'), 'colecta');
+      s.append(item(nombre(l.quien) + ' · ' + PUESTO[l.puesto] + ', ' + SOL[l.turno].replace(/^\S+ /, '').toLowerCase(), n ? 'COLECTÓ ' + n : mal ? 'NO COLECTÓ' : l.momento === 'antes' ? 'MÁS TARDE' : l.momento === 'ahora' ? 'EN TURNO' : 'POR LLEGAR', n ? 'PAGADO' : mal ? 'VENCIDO' : '',
+        (g ? uso(g) + '\n' : l.momento === 'antes' ? '' : 'Todavía no hay precios colectados con el Colector.\n') + (l.momento === 'antes' ? 'Le toca hoy.' : marca)));
+    });
+    G.forEach(function (g) { s.append(item(g.quien === 'ENCARGADO' ? 'Vos' : g.quien ? nombre(g.quien) : 'Sin nombre', g.precios ? 'COLECTÓ ' + g.precios : '', g.precios ? 'PAGADO' : '', uso(g) + (g.quien === 'ENCARGADO' ? '' : '\nNo tenía la tarea asignada.'))); });
+    d.colecta.gente.forEach(function (g) { if (g.otros.length) aviso('🚨', (g.quien ? nombre(g.quien) : 'Alguien sin nombre') + ' hizo otro movimiento en el Colector', 'colecta'); });
+    if (!L.length && !G.length) s.append(crear('p', 'Este día no tocaba colectar y nadie usó el Colector.', 'ok'));
+  }
+
   function mostrar(d) {
     var mirar = [], s, partes = [];
     function aviso(icono, texto, id) { mirar.push([icono, texto, id]); }
@@ -128,6 +149,8 @@
       if (d.equipo.avisoProduccion) s.append(crear('p', '❌ ' + d.equipo.avisoProduccion, 'item'));
       L.forEach(function (l) { var t = turnoDe(l, d); if (t !== turno) { turno = t; s.append(crear('div', t, 'turno')); } s.append(persona(l, d)); });
     } else aviso('❌', 'No pude leer Tareas', 'equipo');
+
+    s = seccion('colecta', 'Colecta de precios'); partes.push(s); colecta(s, d, aviso);
 
     s = seccion('vencimientos', 'Vencimientos cercanos'); partes.push(s);
     if (!falla(s, d.vencimientos)) {

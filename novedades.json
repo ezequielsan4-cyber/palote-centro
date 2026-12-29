@@ -1,4 +1,7 @@
 [
+  { "v": 117,
+    "cambios": [],
+    "encargado": ["Resumen del día: quién colectó los precios, cuántos y si tocó otra cosa en el Colector (aviso rojo en el botón Resumen)", "Colector 1.3: guarda el usuario de XRP, así solo tocan Ingresar. A quien le toca colectar le aparece el botón en su inicio"] },
   { "v": 116,
     "cambios": [],
     "encargado": ["Pagos: lo que llega y se paga en el día figura para hoy, y lo que ya pagaste no se repite abajo. Pedidos: al cargar el monto queda hecho solo en la agenda semanal"] },

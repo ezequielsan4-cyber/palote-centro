@@ -1,5 +1,5 @@
 // Service worker mínimo: lo pide Chrome para ofrecer "Instalar app". Guarda la portada y los íconos.
-var CACHE = 'palote-centro-v116';
+var CACHE = 'palote-centro-v117';
 importScripts('sinred.js');
 var ARCHIVOS = ['./', 'index.html', 'iconos.css', 'menu-encargado.css', 'diseno.js', 'diseno.css', 'puente.js', 'sinred.js', 'borrador.js', 'volver.js', 'logo-animado.js', 'mercado-pago.png', 'tareas/', 'vencimientos/', 'produccion/', 'pines/', 'colector/', 'cierre/', 'cierre/a-mano.js', 'cierre/ingresos.js', 'pagos/', 'pedidos/', 'ideal/', 'ideal/cuenta.js', 'recepcion/', 'planilla/', 'planilla/hoy/', 'agenda/', 'semanal/', 'resumen/', 'resumen/faltantes.js', 'ranking/', 'cajeros/', 'aviso-cierre.js', 'efectivo-real.js', 'insumos/', 'precios/', 'heladeras/', 'faltantes/', 'mis-tareas/', 'guia/', 'guia/guia.js', 'conteo/', 'conteo/reparto.js', 'avisar/', 'avisos/', 'cobros/', 'visitas.js', 'notificaciones.js', 'entradas.js', 'entradas/', 'desafio/', 'sin-venta/', 'rentabilidad/', 'cruce/', 'informe/', 'actualizar.js', 'encargado.js', 'encargado.css', 'horarios.js', 'horarios/', 'horarios/imagen.js', 'horarios/fiestas.js', 'franco.js', 'bloqueo.js', 'manifest.webmanifest', 'logo.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 

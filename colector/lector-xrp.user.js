@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Lector para el colector XRP
 // @namespace    https://ezequielsan4-cyber.github.io/palote-centro/
-// @version      1.3
+// @version      1.4
 // @description  Agrega un ícono de cámara al lado del código en Ingreso de Mercadería y Etiquetas de Góndola de XRP Mobile. Lee el código de barras y lo escribe en ese campo.
 // @match        https://m.xrp.com.ar/*
 // @grant        none
@@ -12,7 +12,9 @@
 // @downloadURL  https://ezequielsan4-cyber.github.io/palote-centro/colector/lector-xrp.user.js
 // ==/UserScript==
 /* Solo toca el campo del código: lo escribe y hace lo mismo que Enter (XRP busca el producto).
-   No toca Ingresar, Agregar ni Finalizar, no lee la sesión ni los datos de la página y no manda nada a ningún lado. */
+   No toca Ingresar, Agregar ni Finalizar, y no lee la sesión.
+   Pedido de Matias (29-12): anota en la planilla quién colecta en Etiquetas de Góndola y qué códigos. Si lo abrió alguien del equipo, también anota qué otras
+   secciones de XRP abre y qué botones toca ahí. Manda solo nombre, hora y eso: nunca usuario, clave, sesión ni direcciones de XRP. */
 (function () {
 'use strict';
 /* Lector de códigos de barras: el mismo de la app de conteo de stock. */
@@ -348,10 +350,47 @@ var Escaner = (function () {
 })();
 
 var listo = document.createElement('div');   // se ve unos segundos en cualquier pantalla de XRP: el lector está andando
-listo.textContent = '📷 Lector 1.3 listo';
+var QUIEN = window.plQuien || { n: '', equipo: false };
+listo.textContent = '📷 Lector 1.4 listo' + (QUIEN.equipo ? '. Se anota lo que hacés en el Colector' + (QUIEN.n ? ', ' + QUIEN.n : '') : '');
 listo.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147482000;padding:10px 18px;border-radius:22px;background:#6d1a2b;color:#fff;font:bold 16px Arial,sans-serif;pointer-events:none';
 document.body.appendChild(listo);
 setTimeout(function () { listo.remove(); }, 4000);
+
+/* Quién colecta: queda en este celular hasta que la planilla contesta que lo guardó, así no se pierde sin internet. */
+var PLANILLA = 'https://script.google.com/macros/s/AKfycbyvsWO52OXnhhgAKl9dRHUgiiPRYHQ9U2uEckssgEblSapCAhSx1cUePQkAiH30Op8kTQ/exec', COLA = 'palote_colecta', mandando = false;
+function cola() { try { return JSON.parse(localStorage.getItem(COLA)) || []; } catch (e) { return []; } }
+function guardarCola(l) { try { localStorage.setItem(COLA, JSON.stringify(l.slice(-1000))); } catch (e) {} }
+function anotar(que, detalle) {
+  var l = cola(), u = l[l.length - 1], t = Date.now();
+  if (u && u.q === que && u.d === detalle && t - u.t < 4000) return;      // el mismo código entra por el lector y por el campo
+  l.push({ t: t, n: QUIEN.equipo ? QUIEN.n : 'ENCARGADO', q: que, d: detalle }); guardarCola(l); enviar();
+}
+function enviar() {
+  var l = cola().slice(0, 50);
+  if (mandando || !l.length || navigator.onLine === false) return;
+  mandando = true;
+  fetch(PLANILLA, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true, body: JSON.stringify({ f: 'anotarColecta', a: [l] }) }).then(function (r) { return r.json(); }).then(function (r) {
+    if (!r.ok) throw new Error(r.error);
+    var ya = l.map(function (x) { return x.t + x.q + x.d; });
+    guardarCola(cola().filter(function (x) { return ya.indexOf(x.t + x.q + x.d) < 0; }));
+    mandando = false;
+    if (cola().length) enviar();
+  }).catch(function () { mandando = false; });
+}
+enviar(); setInterval(enviar, 30000); window.addEventListener('online', enviar);
+
+// Alguien del equipo en otra sección: se anota al abrirla y cada botón que toca. El menú, el ingreso y Etiquetas no cuentan
+var SECCIONES = { ingreso_mercaderia: 'Ingreso de Mercadería', inventario: 'Inventario', transferencia_interna: 'Transferencia interna', auditoria_stock: 'Auditoría de stock', reposicion_stock: 'Reposición de stock' };
+var pagina = location.pathname.replace(/^.*\//, '').replace(/\.\w+$/, '').toLowerCase();
+if (QUIEN.equipo && !/^(|home|index|default|unsupported|log(in|out|off)?.*|etiquetas.*)$/.test(pagina) && !document.querySelector('input[type=password]')) {
+  var seccion = SECCIONES[pagina] || pagina.replace(/_/g, ' ').slice(0, 40);
+  anotar('OTRO', 'Abrió ' + seccion);
+  document.addEventListener('click', function (e) {
+    var b = e.isTrusted && e.target.closest && e.target.closest('button,a,input[type=button],input[type=submit],input[type=image]');
+    if (!b || b.closest('#plCamara') || b.id === 'plLector') return;
+    anotar('OTRO', 'Tocó "' + ((b.textContent || '').trim() || b.value || b.title || b.alt || b.id || 'un botón').replace(/\s+/g, ' ').slice(0, 40) + '" en ' + seccion);
+  }, true);
+}
 
 var ETIQUETAS = /^\/etiquetas[^\/]*\.asp$/i.test(location.pathname);
 if ((location.pathname !== '/ingreso_mercaderia.asp' && !ETIQUETAS) || window.plLectorPuesto) return;
@@ -452,6 +491,12 @@ function flashSolo(mia, intento) {        // el celular a veces tarda un momento
 
 video.addEventListener('resize', function () { var m = Math.min(video.videoWidth, video.videoHeight); caja.querySelector('small').textContent = m ? (m >= 720 ? 'HD ' : '') + m + 'p' : ''; });
 
+// Precio colectado en Etiquetas: el que leyó la cámara o el que escribieron a mano
+function colectado(c) { c = String(c || '').replace(/\D/g, ''); if (ETIQUETAS && c && c.length <= 16) anotar('PRECIO', c); }
+if (ETIQUETAS) ['keydown', 'change'].forEach(function (q) {
+  document.addEventListener(q, function (e) { if (e.isTrusted && campo && e.target === campo && (q === 'change' || e.keyCode === 13)) colectado(campo.value); }, true);
+});
+
 function cerrar() { vez++; Escaner.cerrar(video); caja.hidden = true; }
 
 function leido(c) {
@@ -461,6 +506,7 @@ function leido(c) {
   try { if (navigator.vibrate) navigator.vibrate(80); } catch (e) {}
   ubicar();
   if (!campo) return;
+  colectado(c);
   campo.focus();
   campo.value = c;
   var tecla = campo.hasAttribute('onkeyup') ? 'keyup' : campo.hasAttribute('onkeydown') ? 'keydown' : campo.hasAttribute('onkeypress') ? 'keypress' : 'keyup';

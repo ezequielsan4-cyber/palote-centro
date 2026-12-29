@@ -24,20 +24,24 @@
 <body>
 <main>
   <h1>Colector XRP</h1>
+  <p id="iphone" class="hoja" hidden>El Colector solo se instala en celulares Android. En un iPhone no se puede: pedile a Matias un celular Android para colectar.</p>
   <section class="hoja">
-    <h2 style="margin-top:0">Instalá la app del colector (1.2)</h2>
+    <h2 style="margin-top:0">Instalá la app del colector (1.3)</h2>
     <p style="margin:0 0 14px">Trae el lector de cámara adentro y no usa Firefox. Si ya tenías la anterior, esta se instala encima: no hace falta borrar nada.</p>
     <ol>
-      <li><b>Bajala</b><p>Si el celular avisa que el archivo puede ser dañino, es porque no viene de Play Store. Es nuestra: tocá Descargar igual.</p><a href="colector-xrp.apk?v=3" download="colector-xrp-1.2.apk">Bajar la app</a></li>
+      <li><b>Bajala</b><p>Si el celular avisa que el archivo puede ser dañino, es porque no viene de Play Store. Es nuestra: tocá Descargar igual.</p><a href="colector-xrp.apk?v=4" download="colector-xrp-1.3.apk">Bajar la app</a></li>
       <li><b>Abrí el archivo y tocá Instalar</b><p>Está en la notificación de la descarga. Si te lleva a Ajustes, activá Permitir de esta fuente y volvé para atrás.</p></li>
-      <li><b>Abrila y entrá con tu usuario de XRP</b><p>La primera vez que toques el ícono del lector, permití la cámara.</p><a id="abrir" href="https://m.xrp.com.ar/home.asp">Abrir el colector</a></li>
+      <li><b>Abrila y entrá con el usuario de XRP</b><p>Se escribe una sola vez: queda guardado en este celular y después alcanza con tocar Ingresar. En los celulares del equipo lo pone el encargado. La primera vez que toques el ícono del lector, permití la cámara.</p><a id="abrir" href="https://m.xrp.com.ar/home.asp">Abrir el colector</a></li>
     </ol>
   </section>
-  <p class="bajo" style="margin-top:16px">Con la app instalada, el botón Colector del menú la abre directo.</p>
+  <p class="bajo" style="margin-top:16px">Con la app instalada, el menú la abre directo. Se anota quién colecta, cuántos precios y si se usa otra sección de XRP.</p>
   <a class="ir sin" href="https://m.xrp.com.ar/home.asp">Abrir XRP sin lector</a>
 </main>
 <script>
-if (/Android/i.test(navigator.userAgent)) document.getElementById('abrir').href = 'intent://abrir3#Intent;scheme=palotecolector;package=ar.palote.colector;end';
+document.getElementById('iphone').hidden = !/iPhone|iPad/i.test(navigator.userAgent);
+function leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+var jefe = leer('palote_encargado') === '1' && (leer('pinVenc') || leer('palote_panel_tareas')), yo = (leer('palote_soy_tareas') || leer('palote_soy') || '').trim().split(' ')[0];
+if (/Android/i.test(navigator.userAgent)) document.getElementById('abrir').href = 'intent://' + (jefe ? 'abrir3' : 'etiquetas?n=' + encodeURIComponent(yo)) + '#Intent;scheme=palotecolector;package=ar.palote.colector;end';
 </script>
 </body>
 </html>
