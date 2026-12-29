@@ -447,6 +447,14 @@
   boton.addEventListener('click', function () { if (pedido) { pedido.prompt(); pedido = null; boton.hidden = true; } });
   window.addEventListener('appinstalled', function () { boton.hidden = true; });
 
+  // Colector: en Android abre directo la app del colector. Si no está instalada, Chrome va a la pantalla que explica cómo instalarla
+  if (/Android/i.test(navigator.userAgent) && /Chrome\//.test(navigator.userAgent)) document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href="/palote-centro/colector/"]');
+    if (!a || e.defaultPrevented) return;
+    e.preventDefault();
+    location.href = 'intent://abrir#Intent;scheme=palotecolector;package=ar.palote.colector;S.browser_fallback_url=' + encodeURIComponent(location.origin + '/palote-centro/colector/') + ';end';
+  });
+
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 })();
 </script>

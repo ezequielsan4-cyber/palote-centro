@@ -1,4 +1,7 @@
 [
+  { "v": 111,
+    "cambios": [],
+    "encargado": ["Colector: ahora tiene su propia app con la cámara adentro. Se instala una sola vez tocando Colector y después abre directo Ingreso de Mercadería. Ya no hace falta Firefox"] },
   { "v": 110,
     "cambios": [],
     "encargado": ["Colector: lector de cámara al lado del código de XRP, que lo escribe solo. Se usa en Firefox y se instala una sola vez; los pasos están al tocar Colector"] },
