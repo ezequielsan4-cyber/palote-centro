@@ -1,4 +1,7 @@
 [
+  { "v": 110,
+    "cambios": [],
+    "encargado": ["Colector: lector de cámara al lado del código de XRP, que lo escribe solo. Se usa en Firefox y se instala una sola vez; los pasos están al tocar Colector"] },
   { "v": 109,
     "cambios": [],
     "encargado": ["Colector: botón nuevo en Control del día que abre el colector de XRP en Ingreso de Mercadería. Entrás con tu usuario de XRP"] },
