@@ -1,4 +1,7 @@
 [
+  { "v": 118,
+    "cambios": [],
+    "encargado": ["Recepción: a lo que faltó se le descuenta el 21%, y el 6% solo cuando la boleta trae percepciones"] },
   { "v": 117,
     "cambios": [],
     "encargado": ["Resumen del día: quién colectó los precios, cuántos y si tocó otra cosa en el Colector (aviso rojo en el botón Resumen)", "Colector 1.3: guarda el usuario de XRP, así solo tocan Ingresar. A quien le toca colectar le aparece el botón en su inicio"] },
