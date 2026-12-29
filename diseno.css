@@ -1,0 +1,100 @@
+/* Los tres diseños del menú del encargado (diseno.js). Van encima de menu-encargado.css y todo se mide en --u, para que entre en la pantalla sin deslizar. */
+#vista ~ .panel:nth-of-type(3) { --g: 0; } #vista ~ .panel:nth-of-type(4) { --g: 5; } #vista ~ .panel:nth-of-type(5) { --g: 10; } #vista ~ .panel:nth-of-type(6) { --g: 15; }
+#abajo { display: flex; justify-content: space-between; gap: 8px; } #abajo[hidden], main:not(.enc) #abajo { display: none; }
+#abajo > * { width: auto; min-height: calc(34 * var(--u)); padding: 0 4px; border: 0; border-radius: 8px; background: none; color: inherit; font: 600 13.5px/calc(34 * var(--u)) Roboto, "Segoe UI", Arial, sans-serif; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
+main.enc:not([data-diseno]) #abajo > :not([data-hace=elegir]) { display: none; } main.enc:not([data-diseno]) { --u: clamp(.74px, var(--alto) / 850, 1.14px); } main.enc:not([data-diseno]) #abajo { justify-content: center; margin: -4px 0 -6px; }
+#abajo :focus-visible, #vista :focus-visible { outline: 3px solid #ffcf4a; outline-offset: 2px; }
+
+#elegirDiseno { width: calc(100% - 32px); max-width: 380px; padding: 18px; border: 0; border-radius: 22px; background: #fff; color: #2b0616; } #elegirDiseno::backdrop { background: rgba(43,6,22,.7); }
+#elegirDiseno h2 { margin: 0 0 12px; font-size: 20px; } #elegirDiseno button { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 54px; margin-bottom: 8px; padding: 0 14px; border: 0; background: #f6e6ec; color: #2b0616; text-align: left; }
+#elegirDiseno small { font-size: 13.5px; font-weight: 500; color: #6b4a58; } #elegirDiseno [aria-pressed=true] { background: #7d1030; color: #fff; } #elegirDiseno [aria-pressed=true] small { color: #fff; } #elegirDiseno .cerrar { justify-content: center; margin: 4px 0 0; background: none; box-shadow: inset 0 0 0 1.5px #7d1030; }
+
+/* Común a los tres: los botones de siempre, más juntos y sin recuadro */
+main.enc[data-diseno] { --u: clamp(.67px, var(--alto) / var(--total), 1.14px); }
+main[data-diseno] > nav { display: none; } main[data-diseno].verapps > nav { display: grid; }
+main[data-diseno] #encargado { grid-template-columns: minmax(0, 1fr); gap: calc(7 * var(--u)); }
+main[data-diseno] .panel { padding: 0; background: none; box-shadow: none; } main[data-diseno] .panel h2 { margin: 0 4px calc(3 * var(--u)); font-size: calc(12.5 * var(--u)); font-weight: 700; }
+main[data-diseno] .grupo > *, main[data-diseno] #franjas > a { min-height: 0; padding: 0; gap: calc(3 * var(--u)); } main[data-diseno] .grupo .ico { width: calc(38 * var(--u)); height: calc(38 * var(--u)); border-radius: calc(12 * var(--u)); }
+main[data-diseno] .globo { top: -5px; right: calc(50% - 30 * var(--u)); min-width: 19px; padding: 0 5px; font-size: 12px; line-height: 19px; }
+main[data-diseno] .firma { margin-top: -5px; } main.enc[data-diseno] #soy, main.enc[data-diseno] #guia { min-height: calc(32 * var(--u)); padding-top: 0; padding-bottom: 0; }
+#vista a { color: inherit; text-decoration: none; } #vista h2, #vista p { margin: 0; } #vista small { display: block; } #vista i { font-style: normal; }
+#vista .ico { flex: none; display: block; overflow: hidden; background: linear-gradient(150deg, var(--a), var(--b)); } #vista .ico svg { width: 100%; height: 100%; stroke: none; display: block; }
+#vista .barra { display: block; height: calc(9 * var(--u)); border-radius: 9px; overflow: hidden; } #vista .barra i { display: block; height: 100%; background: #ffcf4a; }
+
+/* 1. Tu día: arriba bordó, abajo claro */
+body:has(main[data-diseno=dia]) { background: #faf1f4 fixed; }
+main[data-diseno=dia] { --total: 846; color: #2b0616; padding-top: 0; }
+main[data-diseno=dia] > header { display: none; }
+main[data-diseno=dia] #encargado { margin-top: 0; }
+main[data-diseno=dia] #cobraHoy { order: 1; } main[data-diseno=dia] .primero { order: 1; } main[data-diseno=dia] #franjas { order: 2; } main[data-diseno=dia] .panel { order: 3; } main[data-diseno=dia] #abajo { order: 4; }
+main[data-diseno=dia] #vista { display: contents; }
+.hero { position: relative; overflow: hidden; margin: 0 -12px; padding: calc(12 * var(--u) + env(safe-area-inset-top)) 18px calc(13 * var(--u)); border-radius: 0 0 26px 26px; background: #6d0f36; color: #fff; }
+.hero > * { position: relative; } .hero .agua { position: absolute; right: -48px; top: -50px; width: calc(220 * var(--u)); opacity: .16; }
+.hero .cuando { padding-right: 44px; font-size: max(12.5px, calc(14 * var(--u))); font-weight: 600; color: #f3cbd9; } .hero h2 { font-size: calc(31 * var(--u)); line-height: 1.12; letter-spacing: -.02em; }
+.hero p { margin: calc(2 * var(--u)) 0 calc(9 * var(--u)) !important; font-size: max(13px, calc(15 * var(--u))); line-height: 1.3; }
+.saldo { display: block; } .saldo small { font-size: max(12.5px, calc(13.5 * var(--u))); font-weight: 600; color: #f3cbd9; } .saldo > b { display: block; font-size: calc(33 * var(--u)); line-height: 1.1; letter-spacing: -.02em; }
+.saldo .barra { margin: calc(6 * var(--u)) 0 calc(5 * var(--u)); background: #fff; } .saldo > span { display: flex; justify-content: space-between; gap: 10px; font-size: max(12px, calc(13 * var(--u))); font-weight: 600; }
+.primero { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(6 * var(--u)); padding: 0 4px; } .primero h2 { font-size: calc(17 * var(--u)); } .nada { padding: 8px 0; font-size: 15px; }
+.fila { display: flex; align-items: center; gap: 11px; } .fila .ico, .fila img { flex: none; width: calc(42 * var(--u)); height: calc(42 * var(--u)); border-radius: calc(12 * var(--u)); } .fila img { background: #fff; object-fit: contain; }
+.fila > span:not(.ico) { flex: 1; min-width: 0; } .fila b, .fila small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fila b { display: block; font-size: max(14px, calc(15.5 * var(--u))); line-height: 1.2; } .fila small { font-size: max(12.5px, calc(13 * var(--u))); line-height: 1.25; color: #6b4a58; }
+.fila em { flex: none; min-width: 62px; padding: 0 12px; border-radius: 12px; background: #f1dbe4; color: #6d0f36; font: 700 14.5px/calc(40 * var(--u)) Roboto, "Segoe UI", Arial, sans-serif; text-align: center; } .fila em.fuerte { background: #8a1240; color: #fff; }
+main[data-diseno=dia] #franjas > a { min-height: calc(42 * var(--u)); padding: 0 9px 0 7px; box-shadow: inset 0 0 0 1px #ecd3de; } main[data-diseno=dia] #franjas .globo { top: -7px; right: -3px; }
+main[data-diseno=dia] .grupo > * { color: #2b0616; } main[data-diseno=dia] .panel h2 { color: #8a1240; } main[data-diseno=dia] .globo { box-shadow: 0 0 0 2px #faf1f4; }
+main[data-diseno=dia] #abajo, main[data-diseno=dia] #pie > *, main[data-diseno=dia] .firma { color: #6d0f36; } main[data-diseno=dia] #instalar { border-color: #6d0f36; color: #6d0f36; }
+main[data-diseno=dia] > nav { margin: 0 -4px; padding: 8px; border-radius: 18px; background: #6d0f36; color: #fff; }
+main[data-diseno=dia]:has(#actualizar span:not(:empty)) { padding-top: 10px; } main[data-diseno=dia] #actualizar { z-index: 2; } main[data-diseno=dia]:has(#actualizar span:not(:empty)) .hero { border-radius: 26px; margin: 0; }
+
+/* 2. Favoritos: siete fichas grandes con su dato; el resto, chico y junto */
+body:has(main[data-diseno=favoritos]) { background: #4a0725 fixed; }
+main[data-diseno=favoritos] { --total: 846; }
+main[data-diseno=favoritos] #encargado { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: calc(8 * var(--u)) 2px; }
+main[data-diseno=favoritos] #vista, main[data-diseno=favoritos] #cobraHoy, main[data-diseno=favoritos] #abajo { grid-column: 1 / -1; }
+main[data-diseno=favoritos] :is(.panel, .grupo, #franjas) { display: contents; } main[data-diseno=favoritos] .panel h2, main[data-diseno=favoritos] #franjas .quedan { display: none; } main[data-diseno=favoritos] #encargado .enficha { display: none !important; }
+main[data-diseno=favoritos] #abajo { order: 2; } main[data-diseno=favoritos] #franjas > a { order: 1; }
+main[data-diseno=favoritos] #franjas > a { flex-direction: column; justify-content: flex-start; gap: calc(3 * var(--u)); border-radius: 16px; background: none; color: #fff; text-align: center; }
+main[data-diseno=favoritos] #franjas > a > svg { width: calc(38 * var(--u)); height: calc(38 * var(--u)); padding: calc(4 * var(--u)); border-radius: calc(12 * var(--u)); background: linear-gradient(150deg, #ffe9b0, #7d1030); } main[data-diseno=favoritos] #cobrosEquipo > svg { background: linear-gradient(150deg, #bfe8d0, #0b4f2d) !important; } main[data-diseno=favoritos] #misTareas > svg { background: linear-gradient(150deg, #e9f7ef, #0f5c36) !important; }
+main[data-diseno=favoritos] #franjas b { font-size: clamp(10.7px, min(calc(12.5 * var(--u)), 3.02vw), 14px); font-weight: 600; line-height: 1.2; }
+.ordenar { display: flex; align-items: center; justify-content: space-between; margin-bottom: calc(6 * var(--u)); padding-left: 4px; font-size: 15px; font-weight: 600; } .ordenar button { width: auto; min-height: calc(40 * var(--u)); padding: 0 16px; border: 0; border-radius: 22px; background: #fff; color: #5c0a2e; font-size: 14.5px; }
+.fichas { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: calc(122 * var(--u)) repeat(3, calc(102 * var(--u))); gap: calc(8 * var(--u)) 8px; }
+.ficha { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: calc(10 * var(--u)) 12px; border-radius: 20px; background: var(--b); background: color-mix(in srgb, var(--b) 88%, #000); transition: transform .16s; } .ficha:active { transform: scale(.97); } .ficha:first-child { grid-column: 1 / -1; }
+.ficha .que { display: flex; align-items: center; gap: 8px; font-size: max(13.5px, calc(15 * var(--u))); font-weight: 600; } .ficha .ico { width: calc(31 * var(--u)); height: calc(31 * var(--u)); border-radius: calc(10 * var(--u)); }
+.cuanto b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(22 * var(--u)); line-height: 1.12; letter-spacing: -.02em; } .cuanto small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: max(12px, calc(13 * var(--u))); line-height: 1.25; } .ficha:first-child .cuanto b { font-size: calc(42 * var(--u)); }
+.ordenando .ficha, .ordenando #encargado :is(.grupo > a, #franjas > a) { box-shadow: 0 0 0 2px rgba(255,255,255,.5); } .ordenando #encargado .marcada { box-shadow: 0 0 0 4px #ffcf4a; } .ordenando .quien { opacity: .4; }
+
+main[data-diseno=favoritos] :is(.grupo, #franjas) b { font-size: clamp(10.2px, 2.8vw, 13px); letter-spacing: -.3px; }
+
+/* 3. Sala de control: el local en vivo */
+body:has(main[data-diseno=control]) { background: #1f0812 fixed; }
+main[data-diseno=control] { --total: 846; } main[data-diseno=control] .panel h2 { color: #e5bccb; } main[data-diseno=control] #reloj { font-size: calc(24 * var(--u)); } main[data-diseno=control] header { grid-template-columns: auto 1fr auto; } main[data-diseno=control] #reloj { grid-row: 1 / 3; } main[data-diseno=control] header h1 { align-self: end; } main[data-diseno=control] #fecha { grid-column: 2; grid-row: 2; align-self: start; } main[data-diseno=control] header img { grid-row: 1 / 3; }
+main[data-diseno=control] #vista { display: grid; gap: calc(9 * var(--u)); } main[data-diseno=control] .grupo .ico { width: calc(34 * var(--u)); height: calc(34 * var(--u)); }
+main[data-diseno=control] #vista > * , .dato { min-width: 0; }
+.turnos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; } .turnos > div { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; height: calc(32 * var(--u)); padding: 0 10px; border-radius: 8px; background: #3a1023; color: #f0cfdb; font-size: max(12.5px, calc(14 * var(--u))); }
+.turnos i { position: absolute; inset: auto auto 0 0; height: 4px; background: #ffcf4a; } .turnos b, .turnos small { position: relative; } .turnos small { font-size: max(12px, calc(12.5 * var(--u))); } .turnos .corre { background: #7a1a42; color: #fff; } .turnos .fue { background: #5a1f38; }
+.gente { display: flex; gap: 8px; } .gente > a { flex: 1; } .gente .dato, .plata .dato { border-radius: 16px; background: #331020; } .gente .dato { padding: calc(9 * var(--u)) 12px; } .gente .dato > small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quien2 { display: flex; align-items: center; gap: 8px; } .quien2 i { flex: none; display: grid; place-items: center; width: calc(32 * var(--u)); height: calc(32 * var(--u)); border-radius: 50%; background: #f3cbd9; color: #4a0725; font-weight: 700; } .quien2 span { min-width: 0; } .quien2 b { display: block; overflow: hidden; text-overflow: ellipsis; font-size: max(14px, calc(15.5 * var(--u))); line-height: 1.15; }
+main[data-diseno=control] #vista small { color: #e5bccb; font-size: max(12px, calc(12.5 * var(--u))); line-height: 1.25; } .gente strong { display: block; margin-top: calc(4 * var(--u)); font-size: calc(31 * var(--u)); line-height: 1.05; } #vista .gente strong small { display: inline; font-size: calc(17 * var(--u)) !important; font-weight: 600; } .gente .barra { margin: calc(5 * var(--u)) 0; background: #5a1f38; }
+.frio { display: block; } .titulo { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: calc(4 * var(--u)); font-size: max(14px, calc(15 * var(--u))); } main[data-diseno=control] #vista .titulo small { color: #ffcf4a; font-weight: 600; }
+.tubos { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; } .tubos > span { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; text-align: center; gap: calc(3 * var(--u)); justify-items: center; } .tubos b { font-size: max(13px, calc(16 * var(--u))); line-height: 1.1; white-space: nowrap; } .tubos > span > i { position: relative; overflow: hidden; width: 100%; height: calc(36 * var(--u)); border-radius: 8px; background: #5a1f38; } .tubos i i { position: absolute; inset: auto 0 0; background: #5cc3f2; }
+main[data-diseno=control] #vista .tubos small { color: #fff; font-size: clamp(10px, 2.65vw, 13px); font-weight: 600; letter-spacing: -.35px; white-space: nowrap; } .tubos .mal b { color: #ff9a8b; } .tubos .mal i i { background: #ff6b57; } .tubos .rota b { color: #d9b0bf; }
+.plata { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; } .plata .dato { padding: calc(6 * var(--u)) 9px; } .plata b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: min(calc(17 * var(--u)), 4.3vw); line-height: 1.2; letter-spacing: -.02em; } main[data-diseno=control] #vista .plata small { white-space: nowrap; letter-spacing: -.2px; }
+main[data-diseno=control] #franjas > a { min-height: calc(38 * var(--u)); padding: 0 9px 0 7px; } main[data-diseno=control] #franjas #misTareas { background: #ffcf4a; } main[data-diseno=control] #franjas .globo { top: -7px; right: -3px; } main[data-diseno=control] #franjas { grid-template-columns: minmax(0, 1fr) auto auto; }
+#vista .barra i, .tubos i i { transition: width .4s, height .4s; }
+
+/* En la compu */
+@media (min-width: 900px) and (min-height: 560px) {
+  main.enc[data-diseno] { --u: clamp(.78px, var(--alto) / var(--total), 1.3px); max-width: 1240px; padding-left: 28px; padding-right: 28px; }
+  main[data-diseno] .grupo b, main[data-diseno=favoritos] #franjas b { max-width: none; letter-spacing: 0; font-size: 14px !important; } main[data-diseno] #abajo { justify-content: center; gap: 28px; } #abajo > * { font-size: 15px; } main[data-diseno] .grupo .ico { width: calc(46 * var(--u)); height: calc(46 * var(--u)); }
+  main[data-diseno] .verapps > nav { max-width: 700px; }
+  main[data-diseno=dia] { --total: 880; padding-top: 14px; } main[data-diseno=dia] #encargado { grid-template-columns: minmax(300px, 2fr) 2.5fr 2.5fr; gap: 16px 24px; margin: auto 0; }
+  main[data-diseno=dia] .hero, main[data-diseno=dia]:has(#actualizar span:not(:empty)) .hero { grid-column: 1; grid-row: 1 / 7; margin: 0; padding: 30px 26px; border-radius: 28px; } .hero .agua { top: auto; bottom: -90px; right: -110px; width: 420px; } .hero h2 { font-size: 38px; } .hero .cuando, .hero p { font-size: 17px; } .hero p { margin: 10px 0 26px !important; } .saldo > b { font-size: 42px; } .saldo small, .saldo > span { font-size: 14.5px; } main[data-diseno=dia] #actualizar:not(:has(span:not(:empty))) { color: #6d0f36; } .saldo > span { flex-wrap: wrap; } .saldo .barra { height: 13px; margin: 14px 0 10px; }
+  main[data-diseno=dia] #cobraHoy, main[data-diseno=dia] .primero, main[data-diseno=dia] #franjas { grid-column: 2 / 4; } main[data-diseno=dia] #abajo { grid-column: 2 / 4; } .primero { gap: 10px; } .primero h2 { font-size: 22px; }
+  main[data-diseno=dia] .panel { padding: 14px 10px; border-radius: 20px; background: #f3e2e9; } main[data-diseno=dia] .panel h2 { margin: 0 6px 9px; font-size: 15px; } main[data-diseno=dia] .grupo { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); row-gap: 10px; } main[data-diseno=dia] .globo { box-shadow: 0 0 0 2px #f3e2e9; }
+  main[data-diseno=favoritos] { --total: 800; } main[data-diseno=favoritos] #encargado { grid-template-columns: repeat(9, minmax(0, 1fr)); row-gap: 14px; } .fichas { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: calc(128 * var(--u)); gap: 13px; } .ficha { padding: 16px 18px; } .ficha:first-child { grid-area: span 2 / span 2; } .ficha:nth-child(n+6) { grid-column: span 2; } .ficha .que { font-size: 17px; } .ficha .ico { width: 38px; height: 38px; } .cuanto b { font-size: 28px; } .cuanto small { font-size: 15px; } .ficha:first-child .cuanto b { font-size: 66px; }
+  main[data-diseno=control] { --total: 800; } main[data-diseno=control] #encargado { grid-template-columns: 270px 1fr; column-gap: 28px; grid-template-rows: auto auto auto 1fr auto; } main[data-diseno=control] #vista { grid-column: 2; grid-row: 1 / 5; gap: 14px; } main[data-diseno=control] #franjas { grid-area: 5 / 2; align-self: start; } main[data-diseno=control] #cobraHoy { grid-area: 6 / 2; } main[data-diseno=control] #abajo { grid-area: 5 / 1; flex-wrap: wrap; justify-content: flex-start; gap: 0 16px; } main[data-diseno=control] .panel { grid-column: 1; } main[data-diseno=control] .panel:nth-of-type(3) { grid-row: 1; } main[data-diseno=control] .panel:nth-of-type(4) { grid-row: 2; } main[data-diseno=control] .panel:nth-of-type(5) { grid-row: 3; } main[data-diseno=control] .panel:nth-of-type(6) { grid-row: 4; }
+  main[data-diseno=control] .grupo { grid-auto-flow: row; grid-template-columns: 1fr 1fr; gap: 4px; } main[data-diseno=control] .grupo > * { flex-direction: row; gap: 8px; min-height: calc(38 * var(--u)); } main[data-diseno=control] .grupo .ico { flex: none; width: 32px; height: 32px; border-radius: 10px; } main[data-diseno=control] .grupo .globo { top: -5px; right: calc(100% - 37px); }
+  .turnos > div { height: 42px; font-size: 16px; } .gente strong { font-size: 48px; } .gente .dato { padding: 16px 18px; } .gente .dato, .frio { border-radius: 20px; } .frio { padding: 16px 18px; background: #331020; } .tubos b { font-size: 22px; } .tubos > span > i { height: clamp(70px, 17vh, 180px); } .plata b { font-size: 24px; } .plata .dato { padding: 13px 18px; } main[data-diseno=control] #vista small { font-size: 14px; } .titulo { font-size: 18px; margin-bottom: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .ficha, #vista .barra i, .tubos i i { transition: none; } }
+main[data-diseno] .largo { display: none; }
+@media (min-width: 900px) and (min-height: 560px) { main[data-diseno=favoritos] #franjas > a > svg { width: calc(46 * var(--u)); height: calc(46 * var(--u)); } main[data-diseno=favoritos] #franjas .globo { top: -5px; right: calc(50% - 30 * var(--u)); } main[data-diseno=control] .panel h2 { margin-left: 2px; font-size: 13.5px; } }
+main[data-diseno=favoritos] #franjas .globo { top: -5px; right: calc(50% - 30 * var(--u)); }

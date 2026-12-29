@@ -74,6 +74,7 @@
 </style>
 <link rel="stylesheet" href="iconos.css">
 <link rel="stylesheet" href="menu-encargado.css">
+<link rel="stylesheet" href="diseno.css">
 </head>
 <body>
 <main>
@@ -180,7 +181,7 @@
       <a href="/palote-centro/conteo/" style="--a:#ffb35c;--b:#a8480c"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 35h22v20H8z" fill="#d99a4e"/><path d="M34 35h22v20H34z" fill="#e8b06a"/><path d="M15 35h8v7h-8zM41 35h8v7h-8z" fill="#fff" fill-opacity=".75"/><g class="m sube"><path d="M21 12h22v20H21z" fill="#f0bd78"/><path d="M28 12h8v7h-8z" fill="#fff" fill-opacity=".85"/></g><circle cx="48" cy="17" r="11" fill="#2fae6d"/><path d="M43 17l3.500 3.500 7-7" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Conteo</b></a>
       <a href="/palote-centro/horarios/?encargado" style="--a:#36c9e0;--b:#0b5c86"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="30" cy="31" r="21" fill="#fff"/><path d="M30 15v3M30 44v3M14 31h3M43 31h3" stroke="#0b5c86" stroke-width="3" stroke-linecap="round"/><g class="m gira"><circle cx="30" cy="31" r="13" fill="#fff" fill-opacity="0"/><path d="M30 31V20.500" stroke="#e5383b" stroke-width="3.500" stroke-linecap="round"/></g><path d="M30 31h7" stroke="#0b5c86" stroke-width="4" stroke-linecap="round"/><circle cx="30" cy="31" r="3" fill="#0b5c86"/><path d="M39 55l2-8 12-12 6 6-12 12z" fill="#ffcf4a" stroke="#7a4a00" stroke-width="2" stroke-linejoin="round"/></svg></span><b>Horarios</b></a>
       <label class="quien" style="--a:#ff9a76;--b:#b8323f" hidden><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><g class="m sube"><circle cx="32" cy="24" r="11" fill="#ffe0c2"/><path d="M21 23c0-9 5-13 11-13s11 4 11 13c-4 0-6-3-7-6-3 4-9 6-15 6z" fill="#5a2a12"/></g><path d="M12 55c0-12 8-18 20-18s20 6 20 18z" fill="#fff"/><path d="M27 38l5 7 5-7" fill="#b8323f"/></svg></span><b id="quienNombre">Empleado</b><select id="quien" aria-label="Empleado en este celular"></select></label>
-      <a href="/palote-centro/pines/" style="--a:#8fa3bf;--b:#2b3d5c"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="m sube" d="M21 30v-8a11 11 0 0 1 22 0v8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="14" y="28" width="36" height="27" rx="7" fill="#ffcf4a"/><circle cx="32" cy="39" r="4" fill="#5c3a00"/><path d="M32 40v7" stroke="#5c3a00" stroke-width="4" stroke-linecap="round"/></svg></span><b>Cambiar PIN</b></a>
+      <a href="/palote-centro/pines/" style="--a:#8fa3bf;--b:#2b3d5c"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="m sube" d="M21 30v-8a11 11 0 0 1 22 0v8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="14" y="28" width="36" height="27" rx="7" fill="#ffcf4a"/><circle cx="32" cy="39" r="4" fill="#5c3a00"/><path d="M32 40v7" stroke="#5c3a00" stroke-width="4" stroke-linecap="round"/></svg></span><b><span class="largo">Cambiar </span>PIN</b></a>
     </div></div>
   </section>
   <dialog id="puerta"><form autocomplete="off"><label>PIN de encargado<input type="password" inputmode="numeric" autocomplete="off" required></label><button class="si">Entrar</button><button class="no" type="button">Cancelar</button><p role="status"></p></form></dialog>
@@ -196,6 +197,7 @@
 <script src="horarios.js" defer></script>
 <script src="franco.js" defer></script>
 <script src="bloqueo.js" defer></script>
+<script src="diseno.js"></script>
 <script>
 (function () {
   // Fecha y reloj en vivo, siempre con la hora de Argentina
@@ -269,7 +271,7 @@
   window.addEventListener('pageshow', empleados);
 
   // Menú del encargado: se ve recién cuando la planilla de Vencimientos acepta el PIN, y queda guardado en este celular.
-  var CLAVES = ['palote_encargado', 'precios_visto', 'palote_panel_tareas', 'pinVenc', 'palote_panel_pin', 'palote_pin_visto'], soy = document.getElementById('soy'), puerta = document.getElementById('puerta');
+  var CLAVES = ['palote_vista', 'palote_encargado', 'precios_visto', 'palote_panel_tareas', 'pinVenc', 'palote_panel_pin', 'palote_pin_visto'], soy = document.getElementById('soy'), puerta = document.getElementById('puerta');
   var VENCIMIENTOS = 'https://script.google.com/macros/s/AKfycbyvsWO52OXnhhgAKl9dRHUgiiPRYHQ9U2uEckssgEblSapCAhSx1cUePQkAiH30Op8kTQ/exec';
   var PRODUCCION = 'https://script.google.com/macros/s/AKfycbxGlZlTP8-Xjh2SHB72od4alH3ZVN746YAk2vkn5f3UIO3Gt27NH1tiep6CY-rkYJRu/exec';
   function leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
