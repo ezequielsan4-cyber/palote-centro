@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Lector para el colector XRP
 // @namespace    https://ezequielsan4-cyber.github.io/palote-centro/
-// @version      1.2
-// @description  Agrega un ícono de cámara al lado del código en Ingreso de Mercadería de XRP Mobile. Lee el código de barras y lo escribe en ese campo.
+// @version      1.3
+// @description  Agrega un ícono de cámara al lado del código en Ingreso de Mercadería y Etiquetas de Góndola de XRP Mobile. Lee el código de barras y lo escribe en ese campo.
 // @match        https://m.xrp.com.ar/*
 // @grant        none
 // @inject-into  page
@@ -348,17 +348,42 @@ var Escaner = (function () {
 })();
 
 var listo = document.createElement('div');   // se ve unos segundos en cualquier pantalla de XRP: el lector está andando
-listo.textContent = '📷 Lector 1.2 listo';
+listo.textContent = '📷 Lector 1.3 listo';
 listo.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147482000;padding:10px 18px;border-radius:22px;background:#6d1a2b;color:#fff;font:bold 16px Arial,sans-serif;pointer-events:none';
 document.body.appendChild(listo);
 setTimeout(function () { listo.remove(); }, 4000);
 
-var campo = location.pathname === '/ingreso_mercaderia.asp' && document.getElementById('barra');
-if (!campo || document.getElementById('plLector')) return;
+var ETIQUETAS = /^\/etiquetas[^\/]*\.asp$/i.test(location.pathname);
+if ((location.pathname !== '/ingreso_mercaderia.asp' && !ETIQUETAS) || window.plLectorPuesto) return;
+window.plLectorPuesto = true;
+
+/** El campo del código: en Ingreso es "barra". En Etiquetas se elige por su nombre, por lo que XRP hace al dar Enter o por el texto de al lado. */
+function escribibles() {
+  return [].filter.call(document.querySelectorAll('input'), function (e) {
+    return /^(text|number|tel|search)$/.test(e.type) && !e.readOnly && !e.disabled && e.offsetWidth > 0 && !e.closest('#plCamara');
+  });
+}
+function puntos(e) {
+  var n = e.id + ' ' + e.name, m = e.getAttribute('nombremanejador') || '', f = e.closest('tr') || e.parentNode, p = 0;
+  if (/cant|fecha|precio|desde|hasta|copias/i.test(n)) return 0;
+  if (e.id === 'barra') p += 100;
+  if (/barra|ean/i.test(n)) p += 50;
+  if (/art[ií]?c|barra|prod/i.test(m)) p += 40;
+  if (/art[ií]?c|prod|cod/i.test(n)) p += 25;
+  if (/c[oó]digo|barra|art[ií]culo|producto/i.test(f.textContent || '') || /c[oó]digo|barra|art[ií]culo|producto/i.test(e.placeholder || '')) p += 20;
+  return p;
+}
+function buscarCampo() {
+  if (!ETIQUETAS) return document.getElementById('barra');
+  var mejor = null, max = 0;
+  escribibles().forEach(function (e) { var p = puntos(e); if (p > max) { max = p; mejor = e; } });
+  return mejor;
+}
+var campo = null;
 
 var estilo = document.createElement('style');
 estilo.textContent =
-  '#barra{width:calc(100% - 62px)!important;box-sizing:border-box;vertical-align:middle}' +
+  '.plCampo{width:calc(100% - 62px)!important;box-sizing:border-box;vertical-align:middle}' +
   '#plLector{width:54px;height:44px;margin:0 0 0 6px;padding:0;border:0;border-radius:6px;background:#6d1a2b;vertical-align:middle;cursor:pointer}' +
   '#plLector svg{width:28px;height:28px;display:block;margin:auto;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
   '#plCamara{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;background:#000;color:#fff;font:17px/1.35 Arial,sans-serif;text-align:center}' +
@@ -375,7 +400,21 @@ document.head.appendChild(estilo);
 var icono = document.createElement('button');
 icono.type = 'button'; icono.id = 'plLector'; icono.setAttribute('aria-label', 'Leer el código con la cámara');
 icono.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>';
-campo.parentNode.insertBefore(icono, campo.nextSibling);
+function ubicar() {          // XRP puede mostrar el campo más tarde o volver a dibujarlo
+  if (campo && document.contains(campo) && campo.offsetWidth > 0 && icono.previousSibling === campo) return;
+  var c = buscarCampo();
+  if (!c) { if (icono.parentNode) icono.remove(); campo = null; return; }
+  if (campo) campo.classList.remove('plCampo');
+  campo = c; c.classList.add('plCampo'); c.parentNode.insertBefore(icono, c.nextSibling);
+}
+ubicar();
+setInterval(ubicar, 700);
+if (ETIQUETAS) setTimeout(function () {      // si hay dónde escribir pero no se reconoce el código, lo dice (solo nombres de campos, nunca lo escrito)
+  var l = escribibles();
+  if (campo || !l.length) return;
+  listo.textContent = 'No encontré el campo del código. Mandá una captura: ' + l.map(function (e) { return (e.id || e.name || '?') + '/' + (e.getAttribute('nombremanejador') || '-'); }).join(', ').slice(0, 200);
+  listo.style.width = '80%'; document.body.appendChild(listo); setTimeout(function () { listo.remove(); }, 20000);
+}, 6000);
 
 var caja = document.createElement('div');
 caja.id = 'plCamara'; caja.hidden = true; caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', 'Lector de código de barras');
@@ -420,9 +459,12 @@ function leido(c) {
   if (!c || c.length > 16) { msg.textContent = 'Ese código no sirve para XRP. Escribilo a mano.'; return; }
   cerrar(); sonar();
   try { if (navigator.vibrate) navigator.vibrate(80); } catch (e) {}
+  ubicar();
+  if (!campo) return;
   campo.focus();
   campo.value = c;
-  var enter = new Event('keyup', { bubbles: true, cancelable: true });
+  var tecla = campo.hasAttribute('onkeyup') ? 'keyup' : campo.hasAttribute('onkeydown') ? 'keydown' : campo.hasAttribute('onkeypress') ? 'keypress' : 'keyup';
+  var enter = new Event(tecla, { bubbles: true, cancelable: true });
   Object.defineProperty(enter, 'keyCode', { value: 13 });
   Object.defineProperty(enter, 'altKey', { value: false });
   campo.dispatchEvent(enter);
