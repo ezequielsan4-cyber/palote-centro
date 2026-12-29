@@ -452,7 +452,7 @@
     var a = e.target.closest && e.target.closest('a[href="/palote-centro/colector/"]');
     if (!a || e.defaultPrevented) return;
     e.preventDefault();
-    location.href = 'intent://abrir#Intent;scheme=palotecolector;package=ar.palote.colector;S.browser_fallback_url=' + encodeURIComponent(location.origin + '/palote-centro/colector/') + ';end';
+    location.href = 'intent://abrir2#Intent;scheme=palotecolector;package=ar.palote.colector;S.browser_fallback_url=' + encodeURIComponent(location.origin + '/palote-centro/colector/') + ';end';
   });
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

@@ -1,4 +1,7 @@
 [
+  { "v": 112,
+    "cambios": [],
+    "encargado": ["Colector: versión 1.1. Arregla la pantalla en blanco y, si XRP no carga, dice por qué. Tocá Colector y bajala de nuevo: se instala encima"] },
   { "v": 111,
     "cambios": [],
     "encargado": ["Colector: ahora tiene su propia app con la cámara adentro. Se instala una sola vez tocando Colector y después abre directo Ingreso de Mercadería. Ya no hace falta Firefox"] },
