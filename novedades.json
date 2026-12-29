@@ -1,4 +1,7 @@
 [
+  { "v": 104,
+    "cambios": [],
+    "encargado": ["Rentabilidad: al lado de cada producto, a cuánto tendría que estar a la venta. Sale de la lista del proveedor si está vigente y, si no, de tu Excel de márgenes. Hay un grupo nuevo con los que están más baratos que la lista"] },
   { "v": 103,
     "cambios": [],
     "encargado": ["Sin venta: cada producto con su foto, la misma de Conteo de Stock. Tocalo y se ve en grande. Los que no tienen foto muestran las iniciales"] },
