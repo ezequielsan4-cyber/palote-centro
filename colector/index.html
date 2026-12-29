@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<!-- Abre el colector de XRP (XRP Mobile) en Ingreso de Mercadería. Es la página de XRP: cada uno entra con su usuario de XRP, acá no se guarda ni se manda nada.
+     No poner nunca una dirección con sid o psid: son los de la sesión de una persona. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Colector XRP</title>
+<meta name="theme-color" content="#5c0a2e">
+<meta name="referrer" content="no-referrer">
+<style>
+  body { margin: 0; min-height: 100dvh; display: grid; place-content: center; gap: 14px; padding: 24px; box-sizing: border-box; background: #5c0a2e; color: #fff; font: 17px/1.45 system-ui, sans-serif; text-align: center; }
+  h1 { margin: 0; font-size: 22px; } p { margin: 0; max-width: 34ch; }
+  a { display: block; padding: 14px 20px; border-radius: 14px; font-weight: 700; text-decoration: none; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.45); }
+  #abrir { background: #ffcf4a; color: #3b2600; box-shadow: none; } a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<h1>Colector XRP</h1>
+<p id="texto" role="status">Abriendo Ingreso de Mercadería...</p>
+<a id="abrir" href="https://m.xrp.com.ar/ingreso_mercaderia.asp">Abrir el colector</a>
+<a href="/palote-centro/">Volver a Palote Centro</a>
+<script>
+(function () {
+  var texto = document.getElementById('texto');
+  function abrir() {
+    if (navigator.onLine === false) { texto.textContent = 'No hay internet. El colector de XRP necesita conexión.'; return; }
+    location.replace(document.getElementById('abrir').href);   // replace: con Atrás se vuelve al menú y no a esta pantalla
+  }
+  // Si vuelven y esta pantalla quedó abierta, no los manda de nuevo a XRP
+  window.addEventListener('pageshow', function (e) { if (e.persisted) texto.textContent = '¿Seguís con el ingreso de mercadería?'; });
+  window.addEventListener('online', function () { texto.textContent = 'Ya hay internet.'; });
+  abrir();
+})();
+</script>
+</body>
+</html>
