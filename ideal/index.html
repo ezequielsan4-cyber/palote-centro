@@ -213,19 +213,16 @@
 
   // ---------- Imagen del pedido (La Serenísima y La Martina) ----------
   function datosImagen(p) {
-    var l = [], mal = '', suma = 0, sinCosto = false;
+    var l = [], mal = '';
     p.items.forEach(function (i) {
-      var n = cantidad(p, i), u = i.kg ? ' kg' : ' u';
+      var n = cantidad(p, i);
       if (isNaN(n)) { mal = i.nombre; return; }
-      if (!(n > 0)) return;
-      var plata = n * i.bulto * i.costo; suma += plata || 0; if (!i.costo) sinCosto = true;
-      l.push([i.nombre, n3(C.hay(i)) + u, i.porDia >= 1 ? n3(i.porDia) + u + '/día' : n3(i.porDia * 7) + u + '/sem', i.bulto > 1 ? i.forma[0].toUpperCase() + i.forma.slice(1) + ' x' + i.bulto : i.kg ? 'Kilo' : 'Unidad',
-        C.decir(i, n, n3), n3(n * (i.bulto > 1 ? i.bulto : 1)) + u, i.costo ? E.plata(Math.round(plata)) : '—']);
+      if (n > 0) l.push([i.nombre, C.decir(i, n, n3)]);
     });
     if (mal || !l.length) { $('estado').textContent = mal ? '❌ Revisá la cantidad de ' + mal : '❌ No hay nada para pedir: están todas en 0'; $('estado').scrollIntoView({ block: 'center' }); return null; }
     $('estado').textContent = '';
     l.sort(function (a, b) { return a[0].localeCompare(b[0]); });
-    return { proveedor: p.nombre, fecha: E.corto(E.hoy()), dias: p.dias, mas: p.mas, filas: l, total: suma ? 'Total aproximado: ' + E.plata(Math.round(suma)) + (sinCosto ? ' (algunos sin costo cargado)' : '') : '' };
+    return { filas: l };
   }
   function compartirImagen(p, b) {
     var d = datosImagen(p), rotulo = b.textContent;
