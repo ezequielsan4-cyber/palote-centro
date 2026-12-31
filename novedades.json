@@ -1,4 +1,7 @@
 [
+  { "v": 120,
+    "cambios": [],
+    "encargado": ["Pagos: botón Compartir por WhatsApp al anotar un pago y en cada pago hecho", "Pedido ideal: imagen del pedido de La Serenísima y La Martina para mandar por WhatsApp"] },
   { "v": 119,
     "cambios": [],
     "encargado": ["Recepción: a lo que faltó se le descuenta el porcentaje real de percepciones de cada boleta"] },
