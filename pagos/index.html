@@ -9,6 +9,7 @@
 <link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
 <link rel="stylesheet" href="/palote-centro/encargado.css">
 <script src="/palote-centro/volver.js" defer></script>
+<style>a.whatsapp { display: inline-block; margin-top: 10px; padding: 12px 18px; border-radius: 12px; background: #25d366; color: #fff; font-weight: 700; text-decoration: none; } .cuerpo a.whatsapp { align-self: flex-start; }</style>
 </head>
 <body>
 <main>
@@ -83,10 +84,10 @@
   }
 
   // Manda algo que cambia la planilla; al volver se dibuja todo de nuevo
-  function mandar(donde, aviso, funcion, args, listo) {
+  function mandar(donde, aviso, funcion, args, listo, compartir) {
     var campos = donde.querySelectorAll('button, input, select');
     campos.forEach(function (x) { x.disabled = true; }); aviso.className = 'aviso'; aviso.textContent = 'Guardando...'; vuelta++;
-    E.pedir(funcion, args).then(function (d) { mostrar(d); $('estado').textContent = listo; $('estado').scrollIntoView({ block: 'center' }); }, function (e) { aviso.className = 'aviso mal'; aviso.textContent = '❌ ' + e.message; })
+    E.pedir(funcion, args).then(function (d) { mostrar(d); $('estado').textContent = listo; if (compartir) $('estado').append(crear('br'), botonWhatsapp(compartir)); $('estado').scrollIntoView({ block: 'center' }); }, function (e) { aviso.className = 'aviso mal'; aviso.textContent = '❌ ' + e.message; })
       .then(function () { campos.forEach(function (x) { x.disabled = false; }); });
   }
 
@@ -130,7 +131,7 @@
         f = pago.leer();
       } catch (e) { aviso.className = 'aviso mal'; aviso.textContent = '❌ ' + e.message; return; }
       var pagado = sumar(f.lineas, 'monto'), debe = total() - pagado;
-      mandar(c, aviso, 'pagarPagos', [{ ids: elegidas.map(function (p) { return p.id; }), total: total(), lineas: f.lineas, pagadoEl: f.pagadoEl, dia: fecha() }], '✅ Pagado: ' + g[0].proveedor + ', ' + E.plata(pagado) + (debe > .004 ? '. Quedan por pagar ' + E.plata(Math.round(debe * 100) / 100) : '') + '.');
+      mandar(c, aviso, 'pagarPagos', [{ ids: elegidas.map(function (p) { return p.id; }), total: total(), lineas: f.lineas, pagadoEl: f.pagadoEl, dia: fecha() }], '✅ Pagado: ' + g[0].proveedor + ', ' + E.plata(pagado) + (debe > .004 ? '. Quedan por pagar ' + E.plata(Math.round(debe * 100) / 100) : '') + '.', textoPago(g[0].proveedor, g[0].concepto, f.lineas, total(), f.pagadoEl));
     });
     function total() { return sumar(elegidas, 'final'); }
     function pintar() { pagar.textContent = 'Anotar el pago'; pago.total(); }
@@ -184,12 +185,27 @@
       cuerpo.append(crear('span', [p.concepto, p.origen, p.final && p.final !== p.pagado ? 'Total ' + E.plata(p.final) : '', p.obs].filter(Boolean).join(' · ')), boton('Deshacer el pago', 'claro', function () {
         if (!seguro) { seguro = true; this.textContent = 'Tocá de nuevo: la boleta vuelve a quedar sin pagar'; return; }
         mandar(cuerpo, aviso, 'deshacerPago', [p.id, fecha()], 'Se deshizo el pago: ' + p.proveedor + '.');
-      }), aviso);
+      }), botonWhatsapp(textoPago(p.proveedor, p.concepto, [{ desde: p.desde, monto: p.pagado }], p.final || p.pagado, p.pagadoEl || p.dia)), aviso);
       x.append(cuerpo);
     });
     return x;
   }
   function chip(p) { return crear('span', p.estado, 'chip ' + p.estado); }
+
+  // Mensaje del pago para compartir por WhatsApp: abre WhatsApp con el texto listo y él elige a quién mandarlo
+  function textoPago(prov, concepto, lineas, total, pagadoEl) {
+    var pagado = sumar(lineas, 'monto'), debe = Math.round((total - pagado) * 100) / 100;
+    var l = ['*PALOTE CENTRO*', '💵 ' + (concepto || 'Pago'), 'Proveedor: ' + prov, 'Monto pagado: ' + E.plata(pagado)];
+    lineas.forEach(function (x) { l.push('Forma de pago: ' + caja(x.desde) + (lineas.length > 1 ? ' ' + E.plata(x.monto) : '')); });
+    if (debe > .004) l.push('Total de la boleta: ' + E.plata(total), 'Queda por pagar: ' + E.plata(debe));
+    l.push('Fecha: ' + E.corto(pagadoEl || fecha()));
+    return l.join('\n');
+  }
+  function botonWhatsapp(texto) {
+    var a = crear('a', '📲 Compartir por WhatsApp', 'whatsapp');
+    a.href = 'https://wa.me/?text=' + encodeURIComponent(texto); a.target = '_blank'; a.rel = 'noopener';
+    return a;
+  }
 
   // ---- Cargar uno nuevo ----
   var elegido = '', clave = E.identificador(), pagoNuevo;
@@ -216,7 +232,7 @@
     } catch (x) { aviso.className = 'aviso mal'; aviso.textContent = '❌ ' + x.message; return; }
     d.clave = clave(d);
     var antes = datos;
-    mandar($('nuevo'), aviso, 'cargarPago', [d], '✅ Cargado: ' + nombre + ', ' + E.plata(n) + '.');
+    mandar($('nuevo'), aviso, 'cargarPago', [d], '✅ Cargado: ' + nombre + ', ' + E.plata(n) + '.', d.lineas ? textoPago(nombre, d.concepto, d.lineas, n, d.pagadoEl) : '');
     var espera = setInterval(function () {   // salió bien: la pantalla ya tiene datos nuevos
       if (datos !== antes) { clearInterval(espera); clave(); elegido = ''; $('nuevo').reset(); $('provLista').textContent = aviso.textContent = ''; $('cajaPago').hidden = false; $('cajaDia').hidden = true; $('diaPago').value = ''; armarNuevo(); $('nuevo').hidden = false; $('abrir').click(); } else if (/❌/.test(aviso.textContent)) clearInterval(espera);
     }, 100);
