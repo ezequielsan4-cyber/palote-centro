@@ -32,6 +32,7 @@
   #detalle .hoja { padding: 2px 16px 14px; } .hoja .claro { width: 100%; margin-top: 12px; } .hoja h3 { margin: 12px 0 0; font-size: 17px; }
   .botones { display: grid; gap: 10px; margin-top: 14px; } .wsp { min-height: 54px; border: 0; border-radius: 14px; background: #1fa855; color: #06240f; font-weight: 700; font-size: 18px; } .copiar { min-height: 50px; border: 1.5px solid #fff; border-radius: 14px; background: none; color: #fff; font-weight: 700; }
   #reglas { margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--oscuro); } #reglas summary { min-height: 28px; font-weight: 700; cursor: pointer; } #reglas ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; }
+  .vista { display: grid; gap: 10px; } .vista img { display: block; width: 100%; border-radius: 12px; background: #fff; } .vista .datos { margin: 0; }
   .alerta summary { min-height: 40px; padding-top: 8px; cursor: pointer; text-decoration: underline; }
 </style>
 </head>
@@ -67,6 +68,7 @@
 </main>
 <script src="/palote-centro/encargado.js"></script>
 <script src="/palote-centro/ideal/cuenta.js"></script>
+<script src="/palote-centro/ideal/imagen.js"></script>
 <script>
 (function () {
   var E = window.Encargado, C = window.PedidoIdeal, crear = E.crear, $ = function (i) { return document.getElementById(i); }, datos = null, abierto = null, todos = false, puestas = {}, relojes = {}, lugar = 0, conte = leerConteo(), serie = 0;
@@ -154,6 +156,7 @@
     var bot = crear('div', '', 'botones');
     bot.append(boton('Mandar por WhatsApp', 'wsp', function () { var t = texto(p); if (t) window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); }),
       boton('Copiar el pedido', 'copiar', function () { var b = this, t = texto(p); if (t) navigator.clipboard.writeText(t).then(function () { b.textContent = '✓ Copiado'; }, function () { b.textContent = 'No se pudo copiar'; }).then(function () { setTimeout(function () { b.textContent = 'Copiar el pedido'; }, 2500); }); }));
+    if (/SERENISIMA|MARTINA/.test(E.sinTildes(p.nombre || ''))) bot.prepend(boton('📸 Compartir imagen del pedido', 'wsp', function () { compartirImagen(p, this); }));
     lineas(); d.replaceChildren.apply(d, partes.concat([hoja, total, bot]));
   }
 
@@ -206,6 +209,42 @@
     if (mal || !l.length) { $('estado').textContent = mal ? '❌ Revisá la cantidad de ' + mal : '❌ No hay nada para pedir: están todas en 0'; $('estado').scrollIntoView({ block: 'center' }); return ''; }
     $('estado').textContent = '';
     return 'Hola! Pedido de Palote Centro:\n' + l.sort().join('\n') + '\nGracias!';
+  }
+
+  // ---------- Imagen del pedido (La Serenísima y La Martina) ----------
+  function datosImagen(p) {
+    var l = [], mal = '', suma = 0, sinCosto = false;
+    p.items.forEach(function (i) {
+      var n = cantidad(p, i), u = i.kg ? ' kg' : ' u';
+      if (isNaN(n)) { mal = i.nombre; return; }
+      if (!(n > 0)) return;
+      var plata = n * i.bulto * i.costo; suma += plata || 0; if (!i.costo) sinCosto = true;
+      l.push([i.nombre, n3(C.hay(i)) + u, i.porDia >= 1 ? n3(i.porDia) + u + '/día' : n3(i.porDia * 7) + u + '/sem', i.bulto > 1 ? i.forma[0].toUpperCase() + i.forma.slice(1) + ' x' + i.bulto : i.kg ? 'Kilo' : 'Unidad',
+        C.decir(i, n, n3), n3(n * (i.bulto > 1 ? i.bulto : 1)) + u, i.costo ? E.plata(Math.round(plata)) : '—']);
+    });
+    if (mal || !l.length) { $('estado').textContent = mal ? '❌ Revisá la cantidad de ' + mal : '❌ No hay nada para pedir: están todas en 0'; $('estado').scrollIntoView({ block: 'center' }); return null; }
+    $('estado').textContent = '';
+    l.sort(function (a, b) { return a[0].localeCompare(b[0]); });
+    return { proveedor: p.nombre, fecha: E.corto(E.hoy()), dias: p.dias, mas: p.mas, filas: l, total: suma ? 'Total aproximado: ' + E.plata(Math.round(suma)) + (sinCosto ? ' (algunos sin costo cargado)' : '') : '' };
+  }
+  function compartirImagen(p, b) {
+    var d = datosImagen(p), rotulo = b.textContent;
+    if (!d) return;
+    b.disabled = true; b.textContent = 'Armando la imagen...';
+    window.imagenPedido(d).then(function (jpg) {
+      var archivo = new File([jpg], 'pedido-' + E.sinTildes(p.nombre).toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + E.hoy() + '.jpg', { type: 'image/jpeg' }), para = { files: [archivo] };
+      var vista = b.parentNode.querySelector('.vista'), img = crear('img'), aviso = crear('p', 'Si no se abre WhatsApp, mantené apretada la imagen para guardarla o compartirla.', 'datos');
+      if (vista) vista.remove();
+      vista = crear('div', '', 'vista'); img.src = URL.createObjectURL(jpg); img.alt = 'Imagen del pedido de ' + p.nombre;
+      function mandar() {
+        if (!navigator.canShare || !navigator.canShare(para)) { aviso.textContent = 'Este navegador no deja compartir fotos: mantené apretada la imagen para guardarla y mandala por WhatsApp.'; return; }
+        navigator.share(para).catch(function (e) { if (e.name !== 'AbortError' && e.name !== 'NotAllowedError') aviso.textContent = 'No se pudo abrir WhatsApp. Tocá de nuevo el botón verde.'; });
+      }
+      vista.append(img, boton('📲 Mandar la imagen por WhatsApp', 'wsp', mandar), aviso);
+      b.after(vista);
+      mandar();
+    }, function (e) { $('estado').textContent = '❌ No se pudo armar la imagen: ' + e.message; })
+      .then(function () { b.disabled = false; b.textContent = rotulo; });
   }
 
   function mostrar(d, insumos) {
