@@ -1,4 +1,7 @@
 [
+  { "v": 124,
+    "cambios": ["Tareas: los fiambreros de los 3 turnos controlan una fruta o verdura por turno, con 2 fotos (lo retirado en mal estado y el cajón limpio)", "Tareas: al sacar la foto de temperatura del freezer, pregunta si los helados están bien o blandos", "Tareas: al abrir, ven solo la devolución que les escribió el encargado", "Tareas: desde el lunes 4 las líneas de góndola rotan por día entre los puestos"],
+    "encargado": ["Panel de tareas: espacio nuevo para escribir tu devolución; es lo único que ven los chicos"] },
   { "v": 123,
     "cambios": [],
     "encargado": ["Colector: no le aparece a Yasir, Santiago y Samuel (tienen iPhone)"] },
