@@ -1,4 +1,7 @@
 [
+  { "v": 128,
+    "cambios": ["Al abrir la app te recuerda registrar tu turno: entrá a Tareas, sacate la selfie y tocá Llegué"],
+    "encargado": [] },
   { "v": 127,
     "cambios": ["Botón 🚨 Emergencia en el inicio: qué hacer si se corta la luz o falla un freezer", "Cuando Matias activa una emergencia, sale un aviso rojo con los pasos en todas las apps"],
     "encargado": ["Panel de Tareas: activás y terminás el protocolo de emergencia (corte de luz o falla de freezer)"] },

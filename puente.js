@@ -25,6 +25,8 @@
       }
       if (funcion === 'verificarPin' && r && r.ok) window.paloteRed.planes(datos[0], datos[1]);   // deja las listas de los turnos en el celular
       quienEntro(funcion, datos, r);
+      // Llegué: el inicio deja de pedir que registre el turno (llegada.js). Se guarda el turno del informe, nunca el PIN
+      if (!panel && APP.clave === 'tareas' && r && ((funcion === 'marcarLlegada' && r.ok && r.hora) || (funcion === 'miLlegada' && r.llegue)) && datos[0] && datos[0].id) guardar('palote_llegada', JSON.stringify({ id: String(datos[0].id).split('|').filter(function (x, i) { return i === 0 || i === 2; }).join('|'), t: Date.now() }));
       if (funcion === 'verificarPin' && r && r.ok && !panel && APP.clave === 'tareas') avisoCierre(datos[0], datos[1]);
       return r;
     });
