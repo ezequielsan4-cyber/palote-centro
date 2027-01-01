@@ -144,7 +144,7 @@
       <b>Horarios</b><span class="sub">Turnos y francos</span>
     </a>
   </nav>
-  <!-- Solo para quien le toca colectar precios hoy (cajero de la tarde, miércoles y viernes: tarea "Colectar precios" de la hoja Tareas) -->
+  <!-- Solo para quien le toca colectar precios hoy (cajero de la tarde, miércoles y viernes, y el cajero de la noche en NOCHES_COLECTA: tarea "Colectar precios" de la hoja Tareas) -->
   <a id="colectar" class="barra" href="/palote-centro/colector/" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="17" y="8" width="30" height="48" rx="7" fill="#fff"/><rect x="22" y="15" width="20" height="24" rx="3" fill="#3b2600"/><path d="M26 20v14M30 20v14M33 20v14M38 20v14" stroke="#fff" stroke-width="2.2"/><path class="m lateM" d="M20 27h24" stroke="#ff3b3f" stroke-width="3.5" stroke-linecap="round"/></svg><span><b>Colectar precios</b><small>Hoy te toca a vos</small></span></a>
   <!-- Para el equipo. DESDE: el día y la hora en que aparece -->
   <a id="avisar" class="barra" href="/palote-centro/avisar/" data-desde="2026-12-29T07:00:00-03:00" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><g class="m sacude suenaA"><path d="M10 26v12h9l19 12V14L19 26z" fill="#fff"/><path d="M17 38h8l3 14h-8z" fill="#ffcf4a"/></g><path class="m lateM" d="M45 24c4 4 4 12 0 16M51 18c7 7 7 21 0 28" fill="none" stroke="#ffcf4a" stroke-width="4.500" stroke-linecap="round"/></svg><span><b>Avisar a Mati</b><small>Qué falta o una idea</small></span></a>
@@ -460,10 +460,15 @@
     var H = window.Horarios, yo = (leer('palote_soy_tareas') || leer('palote_soy') || '').trim().toLowerCase().split(' ')[0], ahora = Date.now(), hoy, n, r;
     if (!H || !H.todas() || !yo) return false;
     hoy = H.diaDe(ahora);
+    n = H.nombres().filter(function (x) { return x.toLowerCase().split(' ')[0] === yo; })[0];
+    if (!n) return false;
+    // Cajero de la noche en los días de NOCHES_COLECTA (la noche sigue siendo de ese día después de las 00)
+    if ([hoy, H.sumar(hoy, -1)].some(function (d) { var x = NOCHES_COLECTA.indexOf(d) >= 0 && H.leToca(n, d); return !!x && x.clave === 'NOCHE' && x.puesto === 'Caja' && ahora >= H.empieza(d, 'NOCHE') - 3600000 && ahora < H.termina(d, 'NOCHE') + 3600000; })) return true;
     if (hoy < '2026-12-30' || [3, 5].indexOf(new Date(hoy).getUTCDay()) < 0) return false;
-    n = H.nombres().filter(function (x) { return x.toLowerCase().split(' ')[0] === yo; })[0]; r = n && H.leToca(n, hoy);
+    r = H.leToca(n, hoy);
     return !!r && r.clave === 'TARDE' && r.puesto === 'Caja' && ahora >= H.empieza(hoy, 'TARDE') - 3600000 && ahora < H.termina(hoy, 'TARDE') + 3600000;
   }
+  var NOCHES_COLECTA = ['2027-01-01'];   // pedido de Matías: el cajero de la noche colecta mínimo 50 precios
   function mostrarColectar() { document.getElementById('colectar').hidden = !tocaColectar(); }
   document.addEventListener('DOMContentLoaded', function () { mostrarColectar(); if (window.Horarios) window.Horarios.traer().then(mostrarColectar, function () {}); });
   window.addEventListener('pageshow', mostrarColectar); document.addEventListener('visibilitychange', mostrarColectar); setInterval(mostrarColectar, 60000);
