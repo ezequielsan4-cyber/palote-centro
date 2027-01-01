@@ -3,6 +3,8 @@
 (function () {
   // Clima en vivo y modo noche para las apps del equipo (clima.js decide si corre)
   if (!window.paloteClima) { var cl = document.createElement('script'); cl.src = '/palote-centro/clima.js'; (document.head || document.documentElement).appendChild(cl); }
+  // Protocolo de emergencia (emergencia.js): el aviso rojo cuando Matias lo activa
+  if (!window.paloteEmergencia) { var em = document.createElement('script'); em.src = '/palote-centro/emergencia.js'; (document.head || document.documentElement).appendChild(em); }
 
   var GUARDA = /guardar|enviar|save|upload|subir|cambiar|actualizar|poner|quitar|eliminar|appFoto$/i;   // funciones que escriben en la planilla
   var escribio = false, guardando = 0;

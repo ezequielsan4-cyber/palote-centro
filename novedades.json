@@ -1,4 +1,7 @@
 [
+  { "v": 127,
+    "cambios": ["Botón 🚨 Emergencia en el inicio: qué hacer si se corta la luz o falla un freezer", "Cuando Matias activa una emergencia, sale un aviso rojo con los pasos en todas las apps"],
+    "encargado": ["Panel de Tareas: activás y terminás el protocolo de emergencia (corte de luz o falla de freezer)"] },
   { "v": 126,
     "cambios": ["Clima en vivo: sol, nubes, lluvia, tormenta, niebla o noche estrellada, arriba de la app", "Modo noche automático de 20 a 7 en Tareas, Producción, Recepción y el inicio"],
     "encargado": ["Panel: 4 diseños nuevos (Pulso del local, Heladeras primero, Centro de mando y Línea del día) que se turnan con los de siempre", "Heladeras con su emoji y un mensaje de cómo están"] },
