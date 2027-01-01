@@ -1,11 +1,11 @@
-// Los tres diseños del menú del encargado: Tu día, Favoritos y Sala de control. Se turnan solos, uno por día, o queda fijo el que él elija
+// Los siete diseños del menú del encargado: Tu día, Favoritos, Sala de control, Pulso del local, Heladeras primero, Centro de mando y Línea del día. Se turnan solos, uno por día, o queda fijo el que él elija
 // (botón Cambiar diseño, abajo de todo). No cambia ningún link: usa los mismos botones de index.html y les agrega arriba lo importante (#vista).
 // Estilos en diseno.css. Los datos salen de las mismas funciones que las pantallas; solo lee.
 (function () {
   var VENCIMIENTOS = 'https://script.google.com/macros/s/AKfycbyvsWO52OXnhhgAKl9dRHUgiiPRYHQ9U2uEckssgEblSapCAhSx1cUePQkAiH30Op8kTQ/exec';
   var ZONA = 'America/Argentina/Buenos_Aires', RAIZ = '/palote-centro/';
-  var ORDEN = ['dia', 'favoritos', 'control'], PRIMERO = '2026-12-28';   // ese día tocó Tu día, y siguen en orden
-  var NOMBRE = { dia: 'Tu día', favoritos: 'Favoritos', control: 'Sala de control', siempre: 'El menú de antes' };
+  var ORDEN = ['dia', 'favoritos', 'control', 'pulso', 'frio', 'mando', 'linea'], PRIMERO = '2026-12-28';   // ese día tocó Tu día, y siguen en orden
+  var NOMBRE = { dia: 'Tu día', favoritos: 'Favoritos', control: 'Sala de control', pulso: 'Pulso del local', frio: 'Heladeras primero', mando: 'Centro de mando', linea: 'Línea del día', siempre: 'El menú de antes' };
   var FAVORITOS = ['pagos', 'mis-tareas', 'heladeras', 'cierre', 'tareas', 'precios', 'vencimientos'];
   var CAJA = 'CENTRO (MATIAS)', VALE = 1800000, CADA = 120000;   // los datos guardados se muestran hasta media hora; al volver al menú se piden de nuevo a los 2 minutos
   var main = document.querySelector('main'), menu = document.getElementById('encargado'), vista, abajo, elegir, D = {}, pedidoEn = 0, ordenando = false, elegido = '';
@@ -22,7 +22,7 @@
   function lindo(t) { return String(t || '').toLowerCase().replace(/(^|[\s(])\S/g, function (l) { return l.toUpperCase(); }); }
   function esEncargado() { return !menu.hidden; }
 
-  function deHoy() { var n = Math.round((Date.parse(hoy()) - Date.parse(PRIMERO)) / 864e5) % 3; return ORDEN[(n + 3) % 3]; }
+  function deHoy() { var k = ORDEN.length, n = Math.round((Date.parse(hoy()) - Date.parse(PRIMERO)) / 864e5) % k; return ORDEN[(n + k) % k]; }
   function cual() { var f = leer('palote_diseno'); return NOMBRE[f] ? f : deHoy(); }
 
   // ---------- Los datos ----------
@@ -53,7 +53,7 @@
     verInsumos: function (d) { D.insumos = d.insumos.concat(d.fiambre || []).filter(function (i) { return i.pedir; }).length; },
     verCruce: function (d) { D.cruce = d.merma.length + d.pendientes.length; }
   };
-  var PIDE = { dia: ['verPagos', 'verCierresCaja'], favoritos: ['verPagos', 'verCierresCaja', 'verResumen'], control: ['verPagos', 'verCierresCaja', 'verResumen'] }, PARTE = { verPagos: 'pagos', verCierresCaja: 'cierre', verResumen: 'equipo' };
+  var TODO = ['verPagos', 'verCierresCaja', 'verResumen'], PIDE = { dia: ['verPagos', 'verCierresCaja'], favoritos: TODO, control: TODO, pulso: TODO, frio: TODO, mando: TODO, linea: TODO }, PARTE = { verPagos: 'pagos', verCierresCaja: 'cierre', verResumen: 'equipo' };
 
   function recibir(f, d) {
     if (!RESUMIR[f] || !d) return;
@@ -78,7 +78,7 @@
   function falta(f) { return D[PARTE[f]] ? '' : D.fallo && D.fallo[f] ? 'No se pudo leer' : 'Leyendo...'; }
 
   // ---------- Piezas ----------
-  function boton(clave) { return menu.querySelector('a[href^="' + RAIZ + clave + '/"]:not(.ficha):not(.fila):not(.dato)'); }
+  function boton(clave) { return menu.querySelector('a[href^="' + RAIZ + clave + '/"]:not(.ficha):not(.fila):not(.dato):not(#vista *)'); }
   function dibujo(clave) { var b = boton(clave), s = b && b.querySelector('svg'); return s ? '<span class="ico" style="' + esc(b.getAttribute('style') || COLOR[clave] || '') + '">' + s.outerHTML + '</span>' : ''; }
   var COLOR = { 'mis-tareas': '--a:#e9f7ef;--b:#0f5c36', avisos: '--a:#ffe9b0;--b:#7d1030', cobros: '--a:#bfe8d0;--b:#0b4f2d' };
   // El logo del proveedor, si la pantalla Pagos ya los dejó guardados en este celular
@@ -190,19 +190,129 @@
         '<strong>' + (x.sin ? '-' : x.hechas) + '<small>' + (x.sin ? '' : ' de ' + x.total) + '</small></strong><i class="barra"><i style="width:' + (x.sin || !x.total ? 0 : x.hechas / x.total * 100) + '%"></i></i><small>' + (x.sin ? falta('verResumen') || 'Sin datos' : x.enviado ? 'Terminó y envió' : x.empezado ? 'Último avance ' + esc(x.hora) : 'Todavía no cargó nada') + '</small></a>';
     }).join('') || '<p class="nada">' + (t && t.cerrado ? 'El local está cerrado.' : falta('verResumen') || 'Sin datos del turno.') + '</p>') + '</div>';
     var hs = D.heladeras, mal = (hs || []).filter(function (h) { return h.aviso; });
-    html += '<a class="dato frio" href="' + RAIZ + 'heladeras/"><span class="titulo"><b>Heladeras</b><small>' + (!hs ? 'Leyendo...' : mal.length ? esc(mal[0].n) + ' estuvo a ' + grados(mal[0].aviso.g) + '°' : 'Última lectura') + '</small></span><span class="tubos">' + (hs || []).map(function (h) {
+    html += '<a class="dato frio" href="' + RAIZ + 'heladeras/"><span class="titulo"><b>Heladeras</b><small>' + (!hs ? 'Leyendo...' : mal.length ? '🚨 ' + esc(mal[0].n) + ' estuvo a ' + grados(mal[0].aviso.g) + '°' : esc(frioResumen().t)) + '</small></span><span class="tubos">' + (hs || []).map(function (h) {
       var sin = h.g == null, alto = sin ? 0 : h.mal ? 94 : Math.max(10, Math.min(80, 80 * (h.g - h.min) / (h.max - h.min)));
-      return '<span class="' + (h.rota ? 'rota' : h.mal ? 'mal' : '') + '"><b>' + (h.rota ? 'Rota' : sin ? '-' : grados(h.g) + '°') + '</b><i><i style="height:' + (h.rota ? 0 : alto) + '%"></i></i><small>' + esc(h.n) + '</small></span>';
+      return '<span class="' + (h.rota ? 'rota' : h.mal ? 'mal' : '') + '"><em class="emo">' + emoji(h.n) + '</em><b>' + (h.rota ? 'Rota' : sin ? '-' : grados(h.g) + '°') + '</b><i><i style="height:' + (h.rota ? 0 : alto) + '%"></i></i><small>' + esc(h.n) + '</small></span>';
     }).join('') + '</span></a>';
     html += '<div class="plata"><a class="dato" href="' + RAIZ + 'pagos/"><small>Pagos de hoy</small><b>' + pagosHoy() + '</b></a><a class="dato" href="' + RAIZ + 'pagos/"><small>Efectivo</small><b>' + (D.pagos ? pesos(D.pagos.saldo) : falta('verPagos')) + '</b></a><a class="dato" href="' + RAIZ + 'cierre/"><small>Dif. último cierre</small><b>' + difCierre() + '</b></a></div>';
     return html;
+  }
+
+  // ---------- Piezas de los diseños nuevos (4 a 7) ----------
+  // Cada heladera con su emoji, según el nombre que tiene en Recepción
+  function emoji(n) {
+    var t = String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return /gaseosa/.test(t) ? '🥤' : /cerveza/.test(t) ? '🍺' : /jugo/.test(t) ? '🧃' : /helad/.test(t) ? '🍦' : /lacteo|leche|yogur/.test(t) ? '🥛' : /vertical|deposito/.test(t) ? '🧀' :
+      /fiambre|batea/.test(t) ? '🥓' : /sangu|sandw/.test(t) ? '🥪' : /hielo/.test(t) ? '🧊' : /verdura|fruta/.test(t) ? '🥬' : /agua/.test(t) ? '💧' : /vino/.test(t) ? '🍷' : /carne/.test(t) ? '🥩' : /postre/.test(t) ? '🍮' : '❄️';
+  }
+  var BIEN = ['¡Fría y perfecta!', '¡En su punto!', '¡Impecable!', '¡Joya, bien fría!', '¡Diez puntos!'];
+  // Estado de una heladera: clase (bien, mal, rota, sin), texto con onda y cuánto del rango marca (0 a 1)
+  function estado(h, i) {
+    if (h.rota) return { c: 'rota', t: '🛠️ En arreglo', p: 0 };
+    if (h.g == null) return { c: 'sin', t: '📸 Falta la lectura', p: 0 };
+    var p = Math.max(0, Math.min(1, (h.g - h.min) / ((h.max - h.min) || 1)));
+    if (h.mal || h.aviso) return { c: 'mal', t: h.g > h.max ? '🔥 ¡Se está calentando!' : '🥶 ¡Demasiado fría!', p: h.g > h.max ? 1 : 0 };
+    return { c: 'bien', t: BIEN[i % BIEN.length] + ' ❄️', p: p };
+  }
+  function frioResumen() {
+    var hs = D.heladeras;
+    if (!hs) return { t: 'Leyendo las heladeras...', bien: 0, n: 0, mal: 0 };
+    var e = hs.map(estado), mal = e.filter(function (x) { return x.c === 'mal'; }).length, sin = e.filter(function (x) { return x.c === 'sin'; }).length, bien = e.filter(function (x) { return x.c === 'bien'; }).length;
+    return { bien: bien, n: hs.length, mal: mal, sin: sin, t: mal ? '🚨 ¡Atención! ' + unos(mal, 'heladera fuera de temperatura', 'heladeras fuera de temperatura') : sin ? '📸 ' + unos(sin, 'heladera sin lectura', 'heladeras sin lectura') + ', el resto ¡bárbaro!' : '❄️ ¡Todas las heladeras en su punto!' };
+  }
+  function fichaFrio(h, i, clase) {
+    var e = estado(h, i);
+    return '<a class="' + clase + ' ' + e.c + '" href="' + RAIZ + 'heladeras/"><span class="emo">' + emoji(h.n) + '</span><span class="gr">' + (h.rota ? '—' : h.g == null ? '—' : grados(h.g) + '°') + '</span><span class="nom">' + esc(h.n) + '</span>' +
+      '<span class="rango"><i style="left:' + (e.p * 100).toFixed(0) + '%"></i></span><span class="est">' + esc(e.t) + '</span>' + (h.hora ? '<span class="lei">' + esc(h.hora) + ' · ' + h.min + '° a ' + h.max + '°</span>' : '<span class="lei">' + h.min + '° a ' + h.max + '°</span>') + '</a>';
+  }
+  // La gente del turno de ahora: lo que cargaron en Tareas o, si todavía nada, lo que dice la planilla de horarios
+  function genteAhora() {
+    var H = window.Horarios, t = turnoAhora(), l = lugares(), p;
+    if (t && !l.length && !t.cerrado && H && (p = H.planillaDe(t.dia))) l = [t].concat(t.junto).reduce(function (s, x) { return s.concat(H.gente(p, x.dia, x.clave)); }, []).filter(function (g) { return g.nombre; }).map(function (g) { return { quien: lindo(g.nombre), puesto: g.puesto, sin: true }; });
+    return { t: t, l: l };
+  }
+  function puesto(p) { return { CAJERO: 'Caja', FIAMBRERIA: 'Fiambrería', 'FIAMBRERÍA': 'Fiambrería' }[String(p).toUpperCase()] || lindo(p); }
+  function pct(x) { return x.sin || !x.total ? 0 : Math.round(x.hechas / x.total * 100); }
+  function anillo(v, color, centro, abajo) {
+    var r = 30, c = 2 * Math.PI * r;
+    return '<span class="anillo"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="' + r + '" class="fondo"/><circle cx="38" cy="38" r="' + r + '" class="va" style="stroke:' + color + ';stroke-dasharray:' + (c * Math.max(0, Math.min(1, v))).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg><b>' + esc(centro) + '</b><small>' + esc(abajo) + '</small></span>';
+  }
+  function saludo() { var h = hora(); return h < 5 || h >= 20 ? 'Buenas noches' : h < 13 ? 'Buen día' : 'Buenas tardes'; }
+  function chicos() {   // contadores chicos que llevan a su pantalla
+    return [['avisos', '🔔', D.avisos ? D.avisos.n : null, 'Avisos'], ['cobros', '💰', D.cobros, 'Cobros'], ['insumos', '📦', D.insumos, 'Insumos'], ['precios', '📈', D.precios, 'Subas'], ['vencimientos', '⏳', D.vencen, 'Vencen']]
+      .map(function (x) { return '<a href="' + RAIZ + x[0] + '/"><span>' + x[1] + '</span><b>' + (x[2] == null ? '…' : x[2]) + '</b><small>' + x[3] + '</small></a>'; }).join('');
+  }
+
+  // ---------- 4. Pulso del local: todo lo importante en una sola pantalla ----------
+  function pintarPulso() {
+    var p = D.pagos, f = frioResumen(), g = genteAhora(), l = loPrimero(), fecha = document.getElementById('fecha').textContent;
+    var html = '<div class="pl-top"><img class="agua" src="logo.png" alt=""><small>' + esc(fecha) + '</small><h2>' + saludo() + ', Matias 👋</h2>' +
+      '<div class="pl-kpi"><a href="' + RAIZ + 'pagos/"><span>💵 Pagos de hoy</span><b>' + pagosHoy() + '</b></a><a href="' + RAIZ + 'pagos/"><span>🏦 Efectivo</span><b>' + (p ? pesos(p.saldo) : falta('verPagos')) + '</b></a>' +
+      '<a href="' + RAIZ + 'cierre/"><span>🧾 Último cierre</span><b>' + difCierre() + '</b></a><a href="' + RAIZ + 'vencimientos/?encargado"><span>⏳ Vencen en 7 días</span><b>' + (D.vencen == null ? '…' : D.vencen) + '</b></a></div></div>';
+    html += '<div class="pl-caja pl-frio"><div class="pl-tit"><b>Heladeras</b><small>' + f.bien + ' de ' + f.n + ' en su punto</small></div><p class="pl-frase">' + esc(f.t) + '</p><div class="pl-chips">' + (D.heladeras || []).map(function (h, i) { return fichaFrio(h, i, 'pl-chip'); }).join('') + '</div></div>';
+    html += '<div class="pl-caja"><div class="pl-tit"><b>👥 Turno de ahora</b><small>' + (g.t && !g.t.cerrado ? esc(lindo(g.t.clave)) : 'Local cerrado') + '</small></div>' + (g.l.map(function (x) {
+      return '<a class="pl-persona" href="' + RAIZ + 'resumen/"><i>' + esc(x.quien.charAt(0)) + '</i><span><b>' + esc(x.quien) + '</b><small>' + esc(puesto(x.puesto)) + ' · ' + (x.sin ? 'Todavía no cargó nada' : x.enviado ? '¡Terminó y envió! 🎉' : x.hechas + ' de ' + x.total + ' hechas') + '</small><i class="barra"><i style="width:' + pct(x) + '%"></i></i></span><em>' + (x.sin ? '–' : pct(x) + '%') + '</em></a>';
+    }).join('') || '<p class="nada">' + (falta('verResumen') || 'Sin gente en este momento.') + '</p>') + '</div>';
+    html += '<div class="pl-caja"><div class="pl-tit"><b>⚡ Lo primero</b></div>' + (l.map(function (x) { return '<a class="fila" href="' + RAIZ + x.k + '/">' + x.i + '<span><b>' + esc(x.t) + '</b><small>' + esc(x.s) + '</small></span><em' + (x.fuerte ? ' class="fuerte"' : '') + '>' + x.b + '</em></a>'; }).join('') || '<p class="nada">Nada urgente por ahora. ¡Bien ahí! ✨</p>') + '</div>';
+    return html + '<div class="pl-chicos">' + chicos() + '</div>';
+  }
+
+  // ---------- 5. Heladeras primero: el frío a lo grande ----------
+  function pintarFrio() {
+    var f = frioResumen(), g = genteAhora(), hechas = g.l.reduce(function (s, x) { return s + (x.sin ? 0 : x.hechas); }, 0), total = g.l.reduce(function (s, x) { return s + (x.total || 0); }, 0);
+    var html = '<div class="fr-top">' + anillo(f.n ? f.bien / f.n : 0, f.mal ? '#ff6b57' : '#5ee0a0', f.bien + '/' + f.n, 'en su punto') + '<span><small>Control de frío</small><h2>' + esc(f.t) + '</h2><p>' + (D.heladeras ? 'Tocá una heladera para ver sus fotos y lecturas.' : '') + '</p></span></div>';
+    html += '<div class="fr-grilla">' + (D.heladeras || []).map(function (h, i) { return fichaFrio(h, i, 'fr-ficha'); }).join('') + '</div>';
+    html += '<div class="fr-abajo"><a href="' + RAIZ + 'pagos/"><span>💵</span><b>' + pagosHoy() + '</b><small>Pagos de hoy</small></a><a href="' + RAIZ + 'resumen/"><span>✅</span><b>' + (total ? hechas + '/' + total : '–') + '</b><small>Tareas del turno</small></a><a href="' + RAIZ + 'cierre/"><span>🧾</span><b>' + difCierre() + '</b><small>Último cierre</small></a></div>';
+    return html;
+  }
+
+  // ---------- 6. Centro de mando: oscuro, en vivo ----------
+  function pintarMando() {
+    var H = window.Horarios, f = frioResumen(), g = genteAhora(), t = g.t, ahora = Date.now(), hechas = g.l.reduce(function (s, x) { return s + (x.sin ? 0 : x.hechas); }, 0), total = g.l.reduce(function (s, x) { return s + (x.total || 0); }, 0), p = D.pagos, q = D.tareas;
+    var html = '<div class="md-top"><span class="vivo">● EN VIVO</span><b>' + saludo() + ', Matias</b></div>';
+    if (t && H) html += '<div class="md-turnos">' + Object.keys(H.TURNOS).map(function (c) {
+      var de = H.empieza(t.dia, c), a = H.termina(t.dia, c), va = Math.max(0, Math.min(1, (ahora - de) / (a - de)));
+      return '<span class="' + (va > 0 && va < 1 ? 'corre' : va === 1 ? 'fue' : '') + '"><i style="width:' + (va * 100).toFixed(0) + '%"></i>' + H.TURNOS[c].emoji + ' ' + lindo(c) + '</span>';
+    }).join('') + '</div>';
+    html += '<div class="md-anillos">' + anillo(total ? hechas / total : 0, '#4de3ff', total ? Math.round(hechas / total * 100) + '%' : '–', 'Tareas turno') + anillo(f.n ? f.bien / f.n : 0, f.mal ? '#ff5b7f' : '#5ef0a8', f.bien + '/' + f.n, 'Heladeras OK') +
+      anillo(q && q.total ? (q.total - q.quedan.length) / q.total : 0, '#ffcf4a', q ? (q.total - q.quedan.length) + '/' + q.total : '–', 'Lo tuyo hoy') + '</div>';
+    html += '<div class="md-gente">' + (g.l.map(function (x) { return '<a href="' + RAIZ + 'resumen/"><i>' + esc(x.quien.charAt(0)) + '</i><b>' + esc(x.quien) + '</b><small>' + esc(puesto(x.puesto)) + '</small><strong>' + (x.sin ? '–' : pct(x) + '%') + '</strong><i class="barra"><i style="width:' + pct(x) + '%"></i></i></a>'; }).join('') || '<p class="nada">' + (t && t.cerrado ? 'El local está cerrado.' : falta('verResumen') || 'Sin datos del turno.') + '</p>') + '</div>';
+    html += '<a class="md-frio" href="' + RAIZ + 'heladeras/"><span class="titulo"><b>❄️ Heladeras</b><small>' + esc(f.t) + '</small></span><span class="md-chips">' + (D.heladeras || []).map(function (h, i) { var e = estado(h, i); return '<span class="' + e.c + '"><em>' + emoji(h.n) + '</em><b>' + (h.g == null || h.rota ? '—' : grados(h.g) + '°') + '</b><small>' + esc(h.n) + '</small></span>'; }).join('') + '</span></a>';
+    html += '<div class="md-plata"><a href="' + RAIZ + 'pagos/"><small>Pagos de hoy</small><b>' + pagosHoy() + '</b></a><a href="' + RAIZ + 'pagos/"><small>Efectivo</small><b>' + (p ? pesos(p.saldo) : falta('verPagos')) + '</b></a><a href="' + RAIZ + 'cierre/"><small>Último cierre</small><b>' + difCierre() + '</b></a></div>';
+    return html;
+  }
+
+  // ---------- 7. Línea del día: lo que pasa, hora por hora ----------
+  function pintarLinea() {
+    var H = window.Horarios, g = genteAhora(), t = g.t, h = hora(), items = [], fecha = document.getElementById('fecha').textContent, p = D.pagos, hs = D.heladeras || [];
+    function hhmm(x) { var m = /^(\d{1,2}):(\d{2})/.exec(x || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
+    var ahoraMin = h * 60 + Number(new Date().toLocaleTimeString('es-AR', { minute: '2-digit', timeZone: ZONA }));
+    if (H) Object.keys(H.TURNOS).forEach(function (c) {
+      var quien = '', pl = t && H.planillaDe(t.dia);
+      if (pl) quien = H.gente(pl, t.dia, c).filter(function (x) { return x.nombre; }).map(function (x) { return lindo(x.nombre); }).join(' y ');
+      items.push({ m: H.TURNOS[c].empieza * 60, e: H.TURNOS[c].emoji, t: 'Entra el ' + H.TURNOS[c].nombre.toLowerCase(), s: quien || H.TURNOS[c].horas + ' h', k: 'horarios', q: '?encargado' });
+    });
+    if (p && p.hoy.length) items.push({ m: 9 * 60, e: '💵', t: p.hoy.length === 1 ? 'Pagar a ' + p.hoy[0].n : 'Pagar ' + p.hoy.length + ' boletas · ' + pesos(suma()), s: p.hoy.map(function (x) { return x.n; }).slice(0, 3).join(', '), k: 'pagos', fuerte: 1 });
+    (D.tareas ? D.tareas.quedan : []).forEach(function (x) { items.push({ m: hhmm(x.h) == null ? 13 * 60 : hhmm(x.h), e: '📝', t: x.t, s: x.h ? 'A las ' + x.h : 'Para hoy', k: 'mis-tareas' }); });
+    // Las que andan mal van una por una; las que están bien, juntas en la última lectura
+    var bien = [], ultima = null;
+    hs.forEach(function (x, i) { var e = estado(x, i), m = hhmm(x.hora); if (e.c === 'mal') items.push({ m: m == null ? ahoraMin : m, e: emoji(x.n), t: x.n + ' a ' + grados(x.g) + '°', s: e.t, k: 'heladeras', mal: 1 }); else if (e.c === 'bien') { bien.push(x); if (m != null && (ultima == null || m > ultima)) ultima = m; } });
+    if (bien.length) items.push({ m: ultima == null ? ahoraMin : ultima, e: '❄️', t: (bien.length === hs.length ? '¡Todas las heladeras en su punto!' : unos(bien.length, 'heladera en su punto', 'heladeras en su punto') + ' 💪'), s: bien.map(function (x) { return emoji(x.n) + ' ' + grados(x.g) + '°'; }).join('  '), k: 'heladeras' });
+    items.sort(function (a, b) { return a.m - b.m; });
+    var sig = items.filter(function (x) { return x.m >= ahoraMin; })[0], dia = Math.max(0, Math.min(1, (ahoraMin - 7 * 60) / (16 * 60)));
+    var html = '<div class="ln-top"><small>' + esc(fecha) + '</small><h2>' + saludo() + ', Matias ☀️</h2><span class="ln-dia"><i style="width:' + (dia * 100).toFixed(0) + '%"></i><em style="left:' + (dia * 100).toFixed(0) + '%"></em></span><span class="ln-horas"><span>07</span><span>15</span><span>23</span></span></div>';
+    html += '<ol class="ln-lista">' + items.map(function (x) {
+      var hh = String(Math.floor(x.m / 60)).padStart(2, '0') + ':' + String(x.m % 60).padStart(2, '0'), pasado = x.m < ahoraMin && !x.mal && x.k !== 'pagos' && x.k !== 'mis-tareas';
+      return '<li class="' + (x === sig ? 'sigue ' : '') + (pasado ? 'paso ' : '') + (x.mal ? 'mal ' : '') + (x.fuerte ? 'fuerte' : '') + '"><time>' + hh + '</time><i>' + x.e + '</i><a href="' + RAIZ + x.k + '/' + (x.q || '') + '"><b>' + esc(x.t) + '</b><small>' + esc(x.s) + '</small></a>' + (x === sig ? '<em>Lo que sigue</em>' : '') + '</li>';
+    }).join('') + '</ol>';
+    return html + '<div class="pl-chicos ln-chicos">' + chicos() + '</div>';
   }
 
   // ---------- Armado ----------
   function pintar() {
     var c = cual();
     if (!esEncargado() || !vista || c === 'siempre') return;
-    var html = c === 'dia' ? pintarDia() : c === 'favoritos' ? pintarFavoritos() : pintarControl();
+    var html = ({ dia: pintarDia, favoritos: pintarFavoritos, control: pintarControl, pulso: pintarPulso, frio: pintarFrio, mando: pintarMando, linea: pintarLinea }[c] || pintarControl)();
     if (vista._html !== html) { vista.innerHTML = html; vista._html = html; }
   }
   function aplicar() {

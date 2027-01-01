@@ -1,6 +1,9 @@
 // Barra "Menú Palote Centro" que va arriba de cada app (Stock, Recepción, Tareas, Vencimientos y Cambiar PIN).
 // Si queda algo sin guardar, avisa antes de salir.
 (function () {
+  // Clima en vivo y modo noche para las apps del equipo (clima.js decide si corre)
+  if (!window.paloteClima) { var cl = document.createElement('script'); cl.src = '/palote-centro/clima.js'; (document.head || document.documentElement).appendChild(cl); }
+
   var GUARDA = /guardar|enviar|save|upload|subir|cambiar|actualizar|poner|quitar|eliminar|appFoto$/i;   // funciones que escriben en la planilla
   var escribio = false, guardando = 0;
 

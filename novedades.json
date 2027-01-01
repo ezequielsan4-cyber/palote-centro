@@ -1,4 +1,7 @@
 [
+  { "v": 126,
+    "cambios": ["Clima en vivo: sol, nubes, lluvia, tormenta, niebla o noche estrellada, arriba de la app", "Modo noche automático de 20 a 7 en Tareas, Producción, Recepción y el inicio"],
+    "encargado": ["Panel: 4 diseños nuevos (Pulso del local, Heladeras primero, Centro de mando y Línea del día) que se turnan con los de siempre", "Heladeras con su emoji y un mensaje de cómo están"] },
   { "v": 125,
     "cambios": ["Colectar precios: desde el sábado 2 le toca a uno distinto cada día entre Juan, Luciano, Martin y Naim. Al que le toca le sale el botón Colector y la tarea"],
     "encargado": [] },
