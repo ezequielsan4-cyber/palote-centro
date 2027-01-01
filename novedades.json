@@ -1,4 +1,7 @@
 [
+  { "v": 125,
+    "cambios": ["Colectar precios: desde el sábado 2 le toca a uno distinto cada día entre Juan, Luciano, Martin y Naim. Al que le toca le sale el botón Colector y la tarea"],
+    "encargado": [] },
   { "v": 124,
     "cambios": ["Tareas: los fiambreros de los 3 turnos controlan una fruta o verdura por turno, con 2 fotos (lo retirado en mal estado y el cajón limpio)", "Tareas: al sacar la foto de temperatura del freezer, pregunta si los helados están bien o blandos", "Tareas: al abrir, ven solo la devolución que les escribió el encargado", "Tareas: desde el lunes 4 las líneas de góndola rotan por día entre los puestos"],
     "encargado": ["Panel de tareas: espacio nuevo para escribir tu devolución; es lo único que ven los chicos"] },

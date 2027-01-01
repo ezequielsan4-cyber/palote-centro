@@ -144,7 +144,7 @@
       <b>Horarios</b><span class="sub">Turnos y francos</span>
     </a>
   </nav>
-  <!-- Solo para quien le toca colectar precios hoy (cajero de la tarde, miércoles y viernes, y el cajero de la noche en NOCHES_COLECTA: tarea "Colectar precios" de la hoja Tareas) -->
+  <!-- Solo para quien le toca colectar precios hoy: desde el 2/1 rota todos los días entre COLECTORES (tarea "Colectar precios" con Días ROTA de la hoja Tareas) -->
   <a id="colectar" class="barra" href="/palote-centro/colector/" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="17" y="8" width="30" height="48" rx="7" fill="#fff"/><rect x="22" y="15" width="20" height="24" rx="3" fill="#3b2600"/><path d="M26 20v14M30 20v14M33 20v14M38 20v14" stroke="#fff" stroke-width="2.2"/><path class="m lateM" d="M20 27h24" stroke="#ff3b3f" stroke-width="3.5" stroke-linecap="round"/></svg><span><b>Colectar precios</b><small>Hoy te toca a vos</small></span></a>
   <!-- Para el equipo. DESDE: el día y la hora en que aparece -->
   <a id="avisar" class="barra" href="/palote-centro/avisar/" data-desde="2026-12-29T07:00:00-03:00" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><g class="m sacude suenaA"><path d="M10 26v12h9l19 12V14L19 26z" fill="#fff"/><path d="M17 38h8l3 14h-8z" fill="#ffcf4a"/></g><path class="m lateM" d="M45 24c4 4 4 12 0 16M51 18c7 7 7 21 0 28" fill="none" stroke="#ffcf4a" stroke-width="4.500" stroke-linecap="round"/></svg><span><b>Avisar a Mati</b><small>Qué falta o una idea</small></span></a>
@@ -464,11 +464,26 @@
     if (!n) return false;
     // Cajero de la noche en los días de NOCHES_COLECTA (la noche sigue siendo de ese día después de las 00)
     if ([hoy, H.sumar(hoy, -1)].some(function (d) { var x = NOCHES_COLECTA.indexOf(d) >= 0 && H.leToca(n, d); return !!x && x.clave === 'NOCHE' && x.puesto === 'Caja' && ahora >= H.empieza(d, 'NOCHE') - 3600000 && ahora < H.termina(d, 'NOCHE') + 3600000; })) return true;
-    if (hoy < '2026-12-30' || [3, 5].indexOf(new Date(hoy).getUTCDay()) < 0) return false;
+    // Desde el 2/1 el colectar rota todos los días entre COLECTORES (misma cuenta que colectaDe_ en ConteoStock.gs de Tareas)
+    if ([hoy, H.sumar(hoy, -1)].some(function (d) { var x = colectorDe(d); return !!x && x.c === yo && ahora >= H.empieza(d, x.r.clave) - 3600000 && ahora < H.termina(d, x.r.clave) + 3600000; })) return true;
+    if (hoy < '2026-12-30' || hoy >= COLECTA_DESDE || [3, 5].indexOf(new Date(hoy).getUTCDay()) < 0) return false;
     r = H.leToca(n, hoy);
     return !!r && r.clave === 'TARDE' && r.puesto === 'Caja' && ahora >= H.empieza(hoy, 'TARDE') - 3600000 && ahora < H.termina(hoy, 'TARDE') + 3600000;
   }
   var SIN_COLECTOR = ['yasir', 'santiago', 'samuel'];   // tienen iPhone: el Colector es solo para Android
+  var COLECTORES = ['juan', 'luciano', 'martin', 'naim'], COLECTA_DESDE = '2027-01-02';   // pedido de Matías: rota todos los días
+  // A quién le toca colectar ese día: el de la rueda; si tiene franco o es refuerzo sin puesto, el siguiente
+  function colectorDe(d) {
+    var H = window.Horarios, k, todos, i, c, n, r;
+    if (d < COLECTA_DESDE) return null;
+    k = Math.round((Date.parse(d) - Date.parse(COLECTA_DESDE)) / 86400000); todos = H.nombres();
+    for (i = 0; i < COLECTORES.length; i++) {
+      c = COLECTORES[(k + i) % COLECTORES.length];
+      n = todos.filter(function (x) { return x.toLowerCase().split(' ')[0] === c; })[0]; r = n && H.leToca(n, d);
+      if (r && r.clave && (r.puesto === 'Caja' || r.puesto === 'Fiambrería')) return { c: c, r: r };
+    }
+    return null;
+  }
   var NOCHES_COLECTA = ['2027-01-01'];   // pedido de Matías: el cajero de la noche colecta mínimo 50 precios
   function mostrarColectar() { document.getElementById('colectar').hidden = !tocaColectar(); }
   document.addEventListener('DOMContentLoaded', function () { mostrarColectar(); if (window.Horarios) window.Horarios.traer().then(mostrarColectar, function () {}); });
