@@ -1,4 +1,7 @@
 [
+  { "v": 129,
+    "cambios": [],
+    "encargado": ["Foto del día: de 20 a 3 te aparece en el inicio, la armás y la mandás vos por WhatsApp a tu jefe", "El 31/12 a la noche (cerraron a las 20) ya no figura como tareas sin enviar"] },
   { "v": 128,
     "cambios": ["Al abrir la app te recuerda registrar tu turno: entrá a Tareas, sacate la selfie y tocá Llegué"],
     "encargado": [] },
