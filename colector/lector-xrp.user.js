@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Lector para el colector XRP
 // @namespace    https://ezequielsan4-cyber.github.io/palote-centro/
-// @version      1.5
-// @description  Agrega un ícono de cámara al lado del código en Ingreso de Mercadería y Etiquetas de Góndola de XRP Mobile. Lee el código de barras y lo escribe en ese campo. En Ingreso muestra además la lista de productos del proveedor: al tocar uno, escribe su código.
+// @version      1.6
+// @description  Agrega un ícono de cámara al lado del código en Ingreso de Mercadería y Etiquetas de Góndola de XRP Mobile. Lee el código de barras y lo escribe en ese campo. En Ingreso muestra las boletas de recepción (llena la cabecera) y sus productos: al tocar uno, escribe su código.
 // @match        https://m.xrp.com.ar/*
 // @grant        none
 // @inject-into  page
@@ -351,7 +351,7 @@ var Escaner = (function () {
 
 var listo = document.createElement('div');   // se ve unos segundos en cualquier pantalla de XRP: el lector está andando
 var QUIEN = window.plQuien || { n: '', equipo: false };
-listo.textContent = '📷 Lector 1.5 listo' + (QUIEN.equipo ? '. Se anota lo que hacés en el Colector' + (QUIEN.n ? ', ' + QUIEN.n : '') : '');
+listo.textContent = '📷 Lector 1.6 listo' + (QUIEN.equipo ? '. Se anota lo que hacés en el Colector' + (QUIEN.n ? ', ' + QUIEN.n : '') : '');
 listo.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147482000;padding:10px 18px;border-radius:22px;background:#6d1a2b;color:#fff;font:bold 16px Arial,sans-serif;pointer-events:none';
 document.body.appendChild(listo);
 setTimeout(function () { listo.remove(); }, 4000);
@@ -387,7 +387,7 @@ if (QUIEN.equipo && !/^(|home|index|default|unsupported|log(in|out|off)?.*|etiqu
   anotar('OTRO', 'Abrió ' + seccion);
   document.addEventListener('click', function (e) {
     var b = e.isTrusted && e.target.closest && e.target.closest('button,a,input[type=button],input[type=submit],input[type=image]');
-    if (!b || b.closest('#plCamara') || b.closest('#plLista') || b.id === 'plLector' || b.id === 'plListaBtn') return;
+    if (!b || b.closest('#plCamara') || b.closest('#plLista') || b.id === 'plLector' || b.id === 'plListaBtn' || b.id === 'plMin') return;
     anotar('OTRO', 'Tocó "' + ((b.textContent || '').trim() || b.value || b.title || b.alt || b.id || 'un botón').replace(/\s+/g, ' ').slice(0, 40) + '" en ' + seccion);
   }, true);
 }
@@ -536,19 +536,24 @@ foto.addEventListener('change', function () {
 });
 document.addEventListener('visibilitychange', function () { if (document.hidden && !caja.hidden && video.srcObject) cerrar(); });
 
-/* ---------- Lista de productos del proveedor (pedido de Matías, 2 ene 2027) ----------
-   Solo en Ingreso de Mercadería. Trae de la planilla (CONTEO DE STOCK, hoja STOCK XRP) los productos del proveedor
-   del ingreso. Al tocar uno, escribe su código de barras en el campo, igual que el lector. No toca cantidades ni botones de XRP. */
+/* ---------- Ingreso de Mercadería: boletas de recepción y productos (pedidos de Matías, 2 ene 2027) ----------
+   1) Boletas que llegaron (app de recepción, con el PIN del encargado): al tocar una, llena la cabecera del ingreso
+      (sucursal, proveedor por Id, comprobante, número y fecha). No toca Ingresar, Agregar ni Grabar Ingreso.
+   2) Productos de esa boleta: al tocar uno escribe su código de barras (como el lector) y pasa a "Ya cargados".
+      Se puede devolver a la lista. Faltan N de M a la vista.
+   3) Si no hay boleta: la lista de productos del proveedor (CONTEO DE STOCK, hoja STOCK XRP), como en la 1.5. */
 if (!ETIQUETAS) (function () {
+  var RECEPCION = 'https://script.google.com/macros/s/AKfycbykNsgRUDYXt5M4Bw-X0j9CjLofR3PIsxN_coDiJec_tK4oBUV7SzKaqi2DMw0sWm_WqA/exec';
   var IDS = { 1: 'ALJOK', 31: 'ALJOK', 2: 'PUNTO DE VENTA', 27: 'PUNTO DE VENTA', 14: 'LA SERENISIMA', 18: 'DANOM', 19: 'DISTRIBUIDORA CARMELO', 20: 'DMG',
     21: 'FRIO', 26: 'NESTOR GABRIEL BOSETTI', 28: 'QUILPE', 29: 'SALTA REFRESCOS SA', 33: 'CITRIC', 40: 'LA MARTINA SRL', 44: 'OTTONELLO', 90: 'VERDULERIA CACHO' };
   var OTROS = [[/SALTA\s*REFRESCOS/, 'SALTA REFRESCOS SA'], [/SERENISIMA|CARLOS EDUARDO MARTINEZ/, 'LA SERENISIMA'], [/CARMELO|NUNEZ JOSE/, 'DISTRIBUIDORA CARMELO'],
     [/\bDMG\b/, 'DMG'], [/FRIO DISTRIB/, 'FRIO'], [/QUILPE/, 'QUILPE'], [/DANOM/, 'DANOM'], [/BOSETTI|\bNGB\b/, 'NESTOR GABRIEL BOSETTI'], [/CITRIC|PUNTO CLAVE/, 'CITRIC'],
     [/ALJOK/, 'ALJOK'], [/LA MARTINA/, 'LA MARTINA SRL'], [/OTTONELLO/, 'OTTONELLO'], [/CACHO/, 'VERDULERIA CACHO'], [/PUNTO DE VENTA/, 'PUNTO DE VENTA'],
     [/PALADINI/, 'PALADINI'], [/TIDEC/, 'TIDEC'], [/CASEPA/, 'CASEPA'], [/LA VASIJA/, 'LA VASIJA'], [/ANTONIO GIL/, 'PANIFICADORA ANTONIO GIL'], [/EL CHACHO/, 'PANADERIA EL CHACHO']];
-  var provs = [], prov = '', items = [], filtro = '', abierta = false, ya = false, hechos = {};
+  var modo = 'boletas', provs = [], prov = '', items = [], filtro = '', abierta = false, ya = false, hechos = {};
+  var boletas = null, bol = null, comp = null, renglones = [], cargados = {}, reemplazo = null, aviso = '';
+
   function sinTilde(t) { return String(t || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
-  // pantalla: en el texto suelto de XRP no se buscan nombres que pueden ser otra cosa ("Punto de venta", "Palote")
   function deTexto(t, pantalla) {
     t = sinTilde(t); if (!t) return '';
     for (var i = 0; i < OTROS.length; i++) if (OTROS[i][0].test(t) && !(pantalla && OTROS[i][1] === 'PUNTO DE VENTA')) return OTROS[i][1];
@@ -556,9 +561,9 @@ if (!ETIQUETAS) (function () {
     for (var j = 0; j < provs.length; j++) if (t.indexOf(provs[j][0]) >= 0) return provs[j][0];
     return '';
   }
-  // El proveedor del ingreso: primero el campo o la lista del proveedor (por número de Id o por nombre), después el texto de la pantalla
+  function nuestro(e) { return e.closest('#plLista') || e.closest('#plCamara') || e.closest('#plMin'); }
   function detectar() {
-    var cs = [].filter.call(document.querySelectorAll('input,select'), function (e) { return /prov/i.test(e.id + ' ' + e.name) && !e.closest('#plLista'); });
+    var cs = [].filter.call(document.querySelectorAll('input,select'), function (e) { return /prov/i.test(e.id + ' ' + e.name) && !nuestro(e); });
     for (var i = 0; i < cs.length; i++) {
       var e = cs[i], v = e.tagName === 'SELECT' ? (e.options[e.selectedIndex] || {}).text || e.value : e.value;
       var n = String(e.value || '').trim();
@@ -566,65 +571,207 @@ if (!ETIQUETAS) (function () {
       var m = /^\s*(\d+)\s*[-–·.]/.exec(v || ''); if (m && IDS[+m[1]]) return IDS[+m[1]];
       var x = deTexto(v); if (x) return x;
     }
-    var copia = (document.body.innerText || '').replace((lista.innerText || ''), '');
-    return deTexto(copia, true);
+    return deTexto((document.body.innerText || '').replace((lista.innerText || ''), ''), true);
   }
   function guardado(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function guardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function pedir(nombre) {
-    return fetch(PLANILLA, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ f: 'colectorProductos', a: [nombre || ''] }) })
-      .then(function (r) { return r.json(); }).then(function (r) { if (!r.ok) throw new Error(r.error); return r.r; });
+  function sesion(k, v) { try { if (v === undefined) return JSON.parse(sessionStorage.getItem(k)); sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
+  function llamar(url, f, a) {
+    return fetch(url, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ f: f, a: a }) })
+      .then(function (r) { return r.json(); }).then(function (r) { if (!r.ok) throw new Error(r.error || 'Error'); return r.r; });
   }
+  function pedir(nombre) { return llamar(PLANILLA, 'colectorProductos', [nombre || '']); }
+  function pin() { try { return localStorage.getItem('palote_colpin') || ''; } catch (e) { return ''; } }
   function hoy() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function claveHechos() { return 'palote_colhechos|' + hoy() + '|' + prov; }
+  function claveCargados() { return 'palote_colcarg|' + (bol ? bol.id : '') + '|' + (comp ? comp.texto : ''); }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   var st = document.createElement('style');
   st.textContent =
     '#plListaBtn{width:54px;height:44px;margin:0 0 0 6px;padding:0;border:0;border-radius:6px;background:#1d5c8a;color:#fff;font:22px Arial;vertical-align:middle;cursor:pointer}' +
     '.plCampo2{width:calc(100% - 122px)!important}' +
-    '#plLista{position:fixed;left:0;right:0;bottom:0;height:46vh;z-index:2147482500;display:flex;flex-direction:column;background:#fff;color:#1d1d1d;border-top:3px solid #1d5c8a;box-shadow:0 -6px 18px rgba(0,0,0,.25);font:15px/1.3 Arial,sans-serif}' +
-    '#plLista[hidden]{display:none}#plLista .lc{display:flex;align-items:center;gap:6px;padding:8px 10px 6px}' +
+    '#plLista{position:fixed;left:0;right:0;bottom:0;height:50vh;z-index:2147482500;display:flex;flex-direction:column;background:#fff;color:#1d1d1d;border-top:3px solid #1d5c8a;box-shadow:0 -6px 18px rgba(0,0,0,.25);font:15px/1.3 Arial,sans-serif}' +
+    '#plLista[hidden]{display:none}#plLista .lc{display:flex;align-items:center;gap:6px;padding:8px 10px 4px}' +
     '#plLista .lc b{flex:1;font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-    '#plLista .lc button{border:1px solid #1d5c8a;background:#fff;color:#1d5c8a;border-radius:8px;padding:7px 10px;font:bold 14px Arial;cursor:pointer}' +
+    '#plLista .lc button,#plLista .lb{border:1px solid #1d5c8a;background:#fff;color:#1d5c8a;border-radius:8px;padding:7px 10px;font:bold 14px Arial;cursor:pointer}' +
+    '#plLista .lt{padding:0 10px 6px;font-size:13px;color:#444}#plLista .lt b{color:#1d1d1d}' +
+    '#plLista .la{margin:0 10px 6px;padding:8px 10px;border-radius:8px;background:#fdf3dc;color:#5a3d00;font-size:13px}' +
     '#plLista input{margin:0 10px 6px;padding:9px 10px;border:1px solid #bbb;border-radius:8px;font:16px Arial;box-sizing:border-box;width:calc(100% - 20px)}' +
     '#plLista .ll{flex:1;overflow:auto;padding:0 8px calc(10px + env(safe-area-inset-bottom))}' +
-    '#plLista .lr{display:block;width:100%;text-align:left;border:1px solid #e3e3e3;border-left:5px solid #1d5c8a;border-radius:9px;background:#fff;color:#1d1d1d;padding:8px 10px;margin:0 0 6px;font:15px Arial;cursor:pointer}' +
+    '#plLista .lr{display:block;width:100%;text-align:left;border:1px solid #e3e3e3;border-left:5px solid #1d5c8a;border-radius:9px;background:#fff;color:#1d1d1d;padding:8px 10px;margin:0 0 6px;font:15px Arial;cursor:pointer;box-sizing:border-box}' +
     '#plLista .lr small{display:block;color:#666;font-size:12px;margin-top:2px}#plLista .lr.ok{border-left-color:#1d7a3e;background:#eef8f1}' +
-    '#plLista .lr.sb{border-left-color:#bbb;color:#888;cursor:default}#plLista .ln{padding:10px;color:#666}' +
+    '#plLista .lr.duda{border-left-color:#e0a000;background:#fffaf0}#plLista .lr.sin{border-left-color:#a32d2d;background:#fdf0f0}' +
+    '#plLista .lr.sb{border-left-color:#bbb;color:#888}#plLista .ln{padding:10px;color:#666}#plLista h4{margin:12px 4px 6px;font:bold 14px Arial;color:#1d7a3e}' +
+    '#plLista .lr .lq{float:right;font-weight:bold;margin-left:8px}#plLista .lr .lx2{display:inline-block;margin-top:6px;margin-right:6px}' +
     '#plMin{position:fixed;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147482500;border:0;border-radius:22px;background:#1d5c8a;color:#fff;padding:11px 16px;font:bold 15px Arial;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer}#plMin[hidden]{display:none}';
   document.head.appendChild(st);
 
   var boton = document.createElement('button');
-  boton.type = 'button'; boton.id = 'plListaBtn'; boton.textContent = '📋'; boton.setAttribute('aria-label', 'Productos del proveedor');
+  boton.type = 'button'; boton.id = 'plListaBtn'; boton.textContent = '📋'; boton.setAttribute('aria-label', 'Boletas y productos');
   var lista = document.createElement('div');
-  lista.id = 'plLista'; lista.hidden = true; lista.setAttribute('role', 'dialog'); lista.setAttribute('aria-label', 'Productos del proveedor');
-  lista.innerHTML = '<div class="lc"><b></b><button type="button" class="lp">Cambiar</button><button type="button" class="lx">Achicar</button></div>' +
-    '<input type="search" placeholder="Buscar por nombre o código" autocomplete="off"><div class="ll"></div>';
+  lista.id = 'plLista'; lista.hidden = true; lista.setAttribute('role', 'dialog'); lista.setAttribute('aria-label', 'Boletas y productos');
+  lista.innerHTML = '<div class="lc"><b></b><button type="button" class="lp">Boletas</button><button type="button" class="lx">Achicar</button></div>' +
+    '<div class="lt"></div><div class="la" hidden></div><input type="search" placeholder="Buscar por nombre o código" autocomplete="off"><div class="ll"></div>';
   document.body.appendChild(lista);
   var mini = document.createElement('button');
-  mini.type = 'button'; mini.id = 'plMin'; mini.hidden = true; mini.textContent = '📋 Productos';
+  mini.type = 'button'; mini.id = 'plMin'; mini.textContent = '📋 Boletas';
   document.body.appendChild(mini);
-  var titulo = lista.querySelector('b'), busca = lista.querySelector('input'), cuerpo = lista.querySelector('.ll');
+  var titulo = lista.querySelector('b'), sub = lista.querySelector('.lt'), caja2 = lista.querySelector('.la'), busca = lista.querySelector('input'), cuerpo = lista.querySelector('.ll');
 
-  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function abrir() { abierta = true; lista.hidden = false; mini.hidden = true; document.body.style.paddingBottom = '47vh'; }
-  function achicar() { abierta = false; lista.hidden = true; mini.hidden = !prov && !ya; document.body.style.paddingBottom = ''; }
+  function abrir() { abierta = true; lista.hidden = false; mini.hidden = true; document.body.style.paddingBottom = '51vh'; }
+  function achicar() { abierta = false; lista.hidden = true; mini.hidden = false; document.body.style.paddingBottom = ''; }
+  function ponerAviso(t) { aviso = t || ''; caja2.hidden = !aviso; caja2.innerHTML = aviso; }
+  function mostrarBusca(si) { busca.hidden = !si; }
 
+  /* ---- cabecera del ingreso en XRP ---- */
+  function textoDe(e) {
+    var t = e.id + ' ' + e.name + ' ' + (e.placeholder || '') + ' ' + (e.title || ''), l = e.id && document.querySelector('label[for="' + e.id + '"]');
+    if (l) t += ' ' + l.textContent;
+    var c = e.closest('td'), p = c && c.previousElementSibling;
+    if (p) t += ' ' + p.textContent; else if (e.parentNode) t += ' ' + [].map.call(e.parentNode.childNodes, function (n) { return n.nodeType === 3 || n.tagName === 'LABEL' || n.tagName === 'SPAN' ? n.textContent : ''; }).join(' ');
+    return sinTilde(t).replace(/\s+/g, ' ');
+  }
+  function poner(e, v) {
+    if (e.tagName === 'SELECT') {
+      var o = [].filter.call(e.options, function (x) { return v(x); })[0];
+      if (!o) return false;
+      e.value = o.value;
+    } else {
+      e.focus(); e.value = v;
+    }
+    ['input', 'change'].forEach(function (q) { e.dispatchEvent(new Event(q, { bubbles: true })); });
+    if (e.tagName !== 'SELECT' && (e.hasAttribute('onkeyup') || e.hasAttribute('onkeydown') || e.hasAttribute('onkeypress'))) {
+      var tecla = e.hasAttribute('onkeyup') ? 'keyup' : e.hasAttribute('onkeydown') ? 'keydown' : 'keypress', ev = new Event(tecla, { bubbles: true, cancelable: true });
+      Object.defineProperty(ev, 'keyCode', { value: 13 }); e.dispatchEvent(ev);
+    }
+    e.dispatchEvent(new Event('blur', { bubbles: true }));
+    return true;
+  }
+  function numeroLimpio(n) { n = String(n || '').replace(/\D/g, ''); while (n.length > 8 && n[0] === '0') n = n.slice(1); return n; }
+  function llenarCabecera() {
+    var c = comp, hecho = [], falta = [];
+    var campos = [].filter.call(document.querySelectorAll('input,select'), function (e) { return !nuestro(e) && e.type !== 'hidden' && e.type !== 'password' && e.type !== 'checkbox' && e.type !== 'radio' && e !== campo && !e.disabled && !e.readOnly; });
+    function buscar(re, no, soloSelect) { return campos.filter(function (e) { var t = textoDe(e); return re.test(t) && !(no && no.test(t)) && (!soloSelect || e.tagName === 'SELECT'); })[0]; }
+    var num = numeroLimpio(c.numero), pref = String(c.prefijo || '').replace(/\D/g, '');
+    var f = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(bol.fecha || ''), fecha = f ? ('0' + f[1]).slice(-2) + '/' + ('0' + f[2]).slice(-2) + '/' + f[3] : '';
+    var pasos = [
+      ['Sucursal', buscar(/SUC|UNI.?NEG|UNIDAD|DEPOS/, /COMPROB/, true), function (o) { return /CENTRO/i.test(o.text); }],
+      ['Proveedor ' + (bol.idXrp || '¿?'), bol.idXrp ? buscar(/PROV/) : null, function (o) { return new RegExp('^\\s*' + bol.idXrp + '\\b').test(o.text) || o.value === String(bol.idXrp); }, bol.idXrp],
+      ['Comprobante ' + c.comp, buscar(/TIPO|COMPROB|CBTE/, /NUM|NRO|PREF|LETRA|FECHA/, true), function (o) { return c.comp === 'RE' ? /^\s*(RE|REMITO)\b/i.test(o.text) : /^\s*(FA|FAC)/i.test(o.text); }],
+      ['Letra ' + (c.letra || ''), c.letra ? buscar(/LETRA/) : null, function (o) { return sinTilde(o.text).trim() === c.letra; }, c.letra],
+      ['Prefijo ' + pref, pref ? buscar(/PREF|PTO|PUNTO DE VENTA|P\.? ?V/, /PROV/) : null, function (o) { return o.text.replace(/\D/g, '') === pref; }, pref],
+      ['Número ' + num, buscar(/NUM|NRO|N°|Nº/, /PREF|PROV|SUC/), function (o) { return o.text.replace(/\D/g, '') === num; }, num],
+      ['Fecha ' + fecha, fecha ? buscar(/FECHA/) : null, function () { return false; }, fecha]
+    ];
+    pasos.forEach(function (p) {
+      var e = p[1], v = p[3];
+      if (!e) { if (p[0] !== 'Letra ' && !/Letra $/.test(p[0])) falta.push(p[0].split(' ')[0]); return; }
+      if (e.tagName !== 'SELECT' && e.type === 'date' && /\//.test(v || '')) { var q = v.split('/'); v = q[2] + '-' + q[1] + '-' + q[0]; }
+      var ok = e.tagName === 'SELECT' ? poner(e, p[2]) : poner(e, v);
+      (ok ? hecho : falta).push(ok ? p[0] : p[0].split(' ')[0]);
+    });
+    var t = hecho.length ? '✓ Llené: ' + esc(hecho.join(' · ')) + '.' : '';
+    if (!c.letra && c.comp === 'FA') falta.push('Letra (la foto no la lee)');
+    if (falta.length) t += (t ? '<br>' : '') + 'Completá vos: ' + esc(falta.join(', ')) + '.';
+    t += '<br>Revisá la cabecera y tocá Ingresar. Grabar Ingreso lo tocás vos.';
+    ponerAviso(t);
+  }
+
+  /* ---- boletas ---- */
+  function traerBoletas() {
+    if (!pin()) { pedirPin(); return; }
+    modo = 'boletas'; titulo.textContent = '🧾 Boletas que llegaron'; sub.textContent = 'Cargando…'; mostrarBusca(false); cuerpo.innerHTML = '';
+    llamar(RECEPCION, 'colectorRecepcion', [pin()]).then(function (l) { boletas = l || []; pintarBoletas(); }).catch(function (e) {
+      if (/PIN/i.test(e.message)) { try { localStorage.removeItem('palote_colpin'); } catch (x) {} pedirPin(e.message); return; }
+      sub.textContent = 'No se pudieron traer las boletas: ' + e.message; cuerpo.innerHTML = '<button type="button" class="lb" data-acc="prov">Ver productos del proveedor</button>';
+    });
+  }
+  function pedirPin(error) {
+    modo = 'pin'; titulo.textContent = '🧾 Boletas que llegaron'; mostrarBusca(false); ponerAviso('');
+    sub.textContent = error ? error + '. Probá de nuevo.' : 'Para ver las boletas de recepción poné tu PIN de encargado. Queda guardado en este celular.';
+    cuerpo.innerHTML = '<input type="password" inputmode="numeric" maxlength="8" class="lpin" autocomplete="off" placeholder="PIN" style="width:calc(100% - 4px);margin:4px 2px 8px">' +
+      '<button type="button" class="lb" data-acc="pin">Entrar</button> <button type="button" class="lb" data-acc="prov">Sin boleta: productos del proveedor</button>';
+  }
+  function pintarBoletas() {
+    modo = 'boletas'; titulo.textContent = '🧾 Boletas que llegaron'; mostrarBusca(false);
+    var l = (boletas || []).filter(function (b) { return b.estado !== 'GRABADA'; });
+    sub.textContent = l.length ? 'Tocá la boleta que vas a ingresar: llena la cabecera y te deja sus productos.' : 'No hay boletas de los últimos 4 días sin grabar.';
+    cuerpo.innerHTML = l.map(function (b, i) {
+      var nums = String(b.numero || '').split('+').map(function (x) { return x.trim(); }).filter(String);
+      return '<button type="button" class="lr" data-bol="' + i + '"><b>' + esc(b.prov) + '</b> <span class="lq">' + esc(b.fecha.slice(0, 5)) + ' ' + esc(b.hora) + '</span>' +
+        '<small>' + esc(b.tipo) + ' ' + esc(nums.join(' + ')) + (b.idXrp ? ' · Id ' + esc(b.idXrp) : ' · sin Id en XRP') + '</small></button>';
+    }).join('') + '<button type="button" class="lb" data-acc="prov">Sin boleta: productos del proveedor</button>';
+    cuerpo._bol = l;
+  }
+  function abrirBoleta(b) {
+    titulo.textContent = '🧾 ' + b.prov; sub.textContent = 'Cargando la boleta…'; cuerpo.innerHTML = '';
+    llamar(RECEPCION, 'colectorRecepcion', [pin(), b.id]).then(function (d) {
+      d.idXrp = d.idXrp || b.idXrp; bol = d;
+      if ((d.comprobantes || []).length > 1) {
+        sub.textContent = 'Esta recepción tiene ' + d.comprobantes.length + ' comprobantes. En XRP va un ingreso por cada uno: elegí cuál cargás ahora.';
+        cuerpo.innerHTML = d.comprobantes.map(function (c, i) {
+          var n = d.renglones.filter(function (r) { return r.numero === c.texto; }).length;
+          return '<button type="button" class="lr" data-comp="' + i + '"><b>' + esc(c.comp + ' ' + c.texto) + '</b><small>' + n + ' productos</small></button>';
+        }).join('');
+        return;
+      }
+      elegirComp(d.comprobantes[0] || { texto: '', comp: /REM/i.test(d.tipo) ? 'RE' : 'FA', letra: /REM/i.test(d.tipo) ? 'R' : '', prefijo: '', numero: '' });
+    }).catch(function (e) { sub.textContent = 'No se pudo abrir la boleta: ' + e.message; });
+  }
+  function elegirComp(c) {
+    comp = c;
+    var todos = bol.renglones.filter(function (r) { return !c.texto || !r.numero || r.numero === c.texto || (bol.comprobantes || []).length < 2; });
+    renglones = todos; cargados = guardado(claveCargados()) || {};
+    sesion('palote_colbol', { bol: bol, comp: comp });
+    llenarCabecera();
+    pintarRenglones();
+  }
+  function pintarRenglones() {
+    modo = 'boleta'; mostrarBusca(true); prov = '';
+    var llego = renglones.filter(function (r) { return r.estado !== 'nollego'; }), nollego = renglones.length - llego.length;
+    var faltan = llego.filter(function (r) { return !cargados[r.n]; }), listos = llego.filter(function (r) { return cargados[r.n]; });
+    var dist = {}; llego.forEach(function (r) { dist[sinTilde(r.dice)] = 1; });
+    var conCod = llego.filter(function (r) { return r.barra && r.estado === 'ok'; }).length, duda = llego.filter(function (r) { return r.estado === 'duda'; }).length, sin = llego.filter(function (r) { return r.estado === 'sin' || !r.barra; }).length;
+    titulo.textContent = '🧾 ' + bol.prov;
+    sub.innerHTML = '<b style="font-size:15px">Faltan ' + faltan.length + ' de ' + llego.length + '</b> · llegaron <b>' + Object.keys(dist).length + ' productos distintos</b> en ' + esc(comp.comp + ' ' + (comp.texto || bol.tipo)) + ': ' + conCod + ' seguros, ' + duda + ' para mirar, ' + sin + ' sin código' + (nollego ? ', ' + nollego + ' no llegaron' : '') + '.';
+    var f = sinTilde(filtro).trim();
+    function ver(r) { return !f || sinTilde(r.dice + ' ' + r.nombre).indexOf(f) >= 0 || String(r.cod) === f || String(r.barra).indexOf(f) >= 0; }
+    function fila(r, hecho) {
+      var clase = hecho ? 'ok' : !r.barra || r.estado === 'sin' ? 'sin' : r.estado === 'duda' ? 'duda' : '';
+      var que = r.nombre ? r.nombre : r.dice;
+      var nota = hecho ? '✓ Escrito en el colector' + (cargados[r.n] !== 1 && cargados[r.n] !== true ? ' (' + esc(cargados[r.n]) + ')' : '') :
+        (!r.barra ? 'Sin código de barras: buscalo en XRP a mano' : esc(r.barra) + ' · cód. ' + esc(r.cod)) + (r.motivo ? ' · ' + esc(r.motivo) : '');
+      return '<div class="lr ' + clase + '" data-ren="' + r.n + '"><span class="lq">' + esc(r.unidades) + ' ' + esc(r.medida || 'u') + '</span><b>' + esc(que) + '</b>' +
+        (r.nombre && sinTilde(r.nombre) !== sinTilde(r.dice) ? '<small>Boleta: ' + esc(r.dice) + (r.porBulto > 1 ? ' · ' + esc(r.recibido) + ' x ' + esc(r.porBulto) : '') + '</small>' : '') +
+        '<small>' + nota + '</small>' +
+        (hecho ? '<button type="button" class="lb lx2" data-vol="' + r.n + '">Volver a la lista</button>' :
+          (r.estado !== 'ok' || !r.barra ? '<button type="button" class="lb lx2" data-otro="' + r.n + '">' + (r.barra ? 'No es este' : 'Buscarlo') + '</button><button type="button" class="lb lx2" data-listo="' + r.n + '">Ya lo cargué</button>' : '')) + '</div>';
+    }
+    var h = faltan.filter(ver).map(function (r) { return fila(r, false); }).join('');
+    if (!faltan.length) h += '<p class="ln">✓ Ya tocaste todos. Revisá las cantidades en XRP y grabá vos el ingreso.</p>';
+    if (listos.length) h += '<h4>Ya cargados (' + listos.length + ')</h4>' + listos.filter(ver).map(function (r) { return fila(r, true); }).join('');
+    cuerpo.innerHTML = h;
+  }
+  function marcar(n, valor) { ponerAviso(''); if (valor) cargados[n] = valor; else delete cargados[n]; guardar(claveCargados(), cargados); pintarRenglones(); }
+
+  /* ---- productos del proveedor (sin boleta, o para corregir un renglón) ---- */
   function pintar() {
+    modo = 'prov'; mostrarBusca(true);
     if (!prov) { elegir(); return; }
     titulo.textContent = '📋 ' + prov + ' · ' + items.length + ' productos';
-    mini.textContent = '📋 ' + prov;
+    sub.textContent = reemplazo ? 'Elegí el producto correcto para: ' + reemplazo.dice : 'Tocá un producto y se escribe su código en el colector.';
     var f = sinTilde(filtro).trim(), ver = items.filter(function (x) { return !f || sinTilde(x[2]).indexOf(f) >= 0 || String(x[0]) === f || String(x[1]).indexOf(f) >= 0; });
     if (!items.length) { cuerpo.innerHTML = '<p class="ln">Cargando los productos…</p>'; return; }
     if (!ver.length) { cuerpo.innerHTML = '<p class="ln">Ninguno coincide con la búsqueda.</p>'; return; }
     cuerpo.innerHTML = ver.map(function (x) {
-      var sb = !x[1], ok = hechos[x[0]];
-      return '<button type="button" class="lr' + (sb ? ' sb' : ok ? ' ok' : '') + '" data-b="' + esc(x[1] || '') + '" data-c="' + esc(x[0]) + '">' + (ok ? '✓ ' : '') + '<b>' + esc(x[2]) + '</b>' +
+      var sb = !x[1], ok = !reemplazo && hechos[x[0]];
+      return '<button type="button" class="lr' + (sb ? ' sb' : ok ? ' ok' : '') + '" data-b="' + esc(x[1] || '') + '" data-c="' + esc(x[0]) + '" data-n="' + esc(x[2]) + '">' + (ok ? '✓ ' : '') + '<b>' + esc(x[2]) + '</b>' +
         '<small>' + (sb ? 'Sin código de barras en la planilla · cód. ' + esc(x[0]) : esc(x[1]) + ' · cód. ' + esc(x[0]) + (ok ? ' · ya lo tocaste hoy' : '')) + '</small></button>';
-    }).join('');
+    }).join('') + (reemplazo ? '<button type="button" class="lb" data-acc="volver">Volver a la boleta</button>' : '');
   }
   function elegir() {
-    titulo.textContent = '📋 Elegí el proveedor'; mini.textContent = '📋 Productos';
+    modo = 'prov'; titulo.textContent = '📋 Elegí el proveedor'; sub.textContent = ''; mostrarBusca(true);
     if (!provs.length) { cuerpo.innerHTML = '<p class="ln">Cargando proveedores…</p>'; return; }
     var f = sinTilde(filtro).trim();
     cuerpo.innerHTML = provs.filter(function (p) { return !f || p[0].indexOf(f) >= 0; }).map(function (p) {
@@ -632,10 +779,10 @@ if (!ETIQUETAS) (function () {
     }).join('');
   }
   function usar(nombre, elegido) {
-    if (!nombre) return;
-    if (elegido) try { sessionStorage.setItem('palote_colprov', nombre); } catch (e) {}
+    if (!nombre) { elegir(); return; }
+    if (elegido) sesion('palote_colprov', nombre);
     if (nombre === prov && items.length) { pintar(); return; }
-    prov = nombre; filtro = ''; busca.value = ''; hechos = guardado(claveHechos()) || {};
+    prov = nombre; filtro = reemplazo ? filtro : ''; busca.value = filtro; hechos = guardado(claveHechos()) || {};
     var c = guardado('palote_colprod|' + prov);
     items = c && c.items ? c.items : [];
     pintar();
@@ -643,8 +790,8 @@ if (!ETIQUETAS) (function () {
     pedir(prov).then(function (r) {
       provs = r.proveedores || provs; guardar('palote_colprovs', { t: Date.now(), p: provs });
       guardar('palote_colprod|' + prov, { t: Date.now(), items: r.items || [] });
-      if (r.proveedor === prov) { items = r.items || []; pintar(); }
-    }).catch(function () { if (!items.length) cuerpo.innerHTML = '<p class="ln">No se pudo traer la lista. Revisá internet y tocá Cambiar para probar de nuevo.</p>'; });
+      if (r.proveedor === prov && modo === 'prov') { items = r.items || []; pintar(); }
+    }).catch(function () { if (!items.length) cuerpo.innerHTML = '<p class="ln">No se pudo traer la lista. Revisá internet y probá de nuevo.</p>'; });
   }
   function cargarProvs() {
     var c = guardado('palote_colprovs');
@@ -652,35 +799,66 @@ if (!ETIQUETAS) (function () {
     if (c && Date.now() - c.t < 6 * 3600 * 1000) return Promise.resolve();
     return pedir('').then(function (r) { provs = r.proveedores || []; guardar('palote_colprovs', { t: Date.now(), p: provs }); }).catch(function () {});
   }
+  function provDeBoleta() { var n = sinTilde(bol && bol.prov); var d = IDS[+(bol && bol.idXrp)] || deTexto(n); return d || n; }
+  function irProveedores() { reemplazo = null; filtro = ''; busca.value = ''; ponerAviso(''); cargarProvs().then(function () { var d = detectar() || sesion('palote_colprov'); usar(d || ''); }); }
 
   cuerpo.addEventListener('click', function (ev) {
-    var r = ev.target.closest('.lr'); if (!r) return;
-    if (r.hasAttribute('data-p')) { usar(r.getAttribute('data-p'), true); return; }
-    var b = r.getAttribute('data-b');
-    if (!b) { r.querySelector('small').textContent = 'No tiene código de barras en la planilla: buscalo en XRP a mano (cód. ' + r.getAttribute('data-c') + ')'; return; }
-    leido(b);
-    hechos[r.getAttribute('data-c')] = 1; guardar(claveHechos(), hechos);
-    r.classList.add('ok');
-    r.querySelector('small').textContent = b + ' · escrito en el colector: poné la cantidad en XRP';
+    var t = ev.target;
+    var acc = t.closest('[data-acc]');
+    if (acc) {
+      var a = acc.getAttribute('data-acc');
+      if (a === 'prov') irProveedores();
+      if (a === 'volver') { reemplazo = null; filtro = ''; busca.value = ''; pintarRenglones(); }
+      if (a === 'pin') { var v = (cuerpo.querySelector('.lpin') || {}).value || ''; if (!/^\d{4,8}$/.test(v)) { sub.textContent = 'El PIN son números.'; return; } try { localStorage.setItem('palote_colpin', v); } catch (e) {} traerBoletas(); }
+      return;
+    }
+    var b = t.closest('[data-bol]'); if (b) { abrirBoleta(cuerpo._bol[+b.getAttribute('data-bol')]); return; }
+    var c = t.closest('[data-comp]'); if (c) { elegirComp(bol.comprobantes[+c.getAttribute('data-comp')]); return; }
+    var vol = t.closest('[data-vol]'); if (vol) { marcar(vol.getAttribute('data-vol'), null); return; }
+    var lis = t.closest('[data-listo]'); if (lis) { marcar(lis.getAttribute('data-listo'), 'a mano'); return; }
+    var otro = t.closest('[data-otro]');
+    if (otro) {
+      reemplazo = renglones.filter(function (r) { return String(r.n) === otro.getAttribute('data-otro'); })[0];
+      filtro = sinTilde(reemplazo.dice).split(' ').filter(function (w) { return w.length > 3; }).slice(0, 1).join(' '); busca.value = filtro;
+      cargarProvs().then(function () { usar(provDeBoleta()); });
+      return;
+    }
+    var ren = t.closest('[data-ren]');
+    if (ren && modo === 'boleta') {
+      var r = renglones.filter(function (x) { return String(x.n) === ren.getAttribute('data-ren'); })[0];
+      if (!r || cargados[r.n]) return;
+      if (!r.barra) { ren.querySelector('small:last-of-type').textContent = 'No tiene código de barras: tocá Buscarlo o cargalo a mano en XRP'; return; }
+      leido(r.barra); marcar(r.n, 1);
+      return;
+    }
+    var row = t.closest('.lr');
+    if (!row || modo !== 'prov') return;
+    if (row.hasAttribute('data-p')) { usar(row.getAttribute('data-p'), true); return; }
+    var barra = row.getAttribute('data-b');
+    if (!barra) { row.querySelector('small').textContent = 'No tiene código de barras en la planilla: buscalo en XRP a mano (cód. ' + row.getAttribute('data-c') + ')'; return; }
+    leido(barra);
+    if (reemplazo) { var rr = reemplazo; reemplazo = null; filtro = ''; busca.value = ''; marcar(rr.n, row.getAttribute('data-n')); return; }
+    hechos[row.getAttribute('data-c')] = 1; guardar(claveHechos(), hechos);
+    row.classList.add('ok');
+    row.querySelector('small').textContent = barra + ' · escrito en el colector: poné la cantidad en XRP';
   });
-  busca.addEventListener('input', function () { filtro = busca.value; if (prov) pintar(); else elegir(); });
-  lista.querySelector('.lp').addEventListener('click', function () { prov = ''; items = []; filtro = ''; busca.value = ''; cargarProvs().then(elegir); elegir(); });
+  busca.addEventListener('input', function () { filtro = busca.value; if (modo === 'boleta') pintarRenglones(); else if (prov) pintar(); else elegir(); });
+  lista.querySelector('.lp').addEventListener('click', function () { reemplazo = null; filtro = ''; busca.value = ''; ponerAviso(''); traerBoletas(); });
   lista.querySelector('.lx').addEventListener('click', achicar);
-  mini.addEventListener('click', function () { abrir(); if (prov) pintar(); else cargarProvs().then(elegir); });
-  boton.addEventListener('click', function () { if (abierta) { achicar(); return; } abrir(); if (prov) pintar(); else cargarProvs().then(function () { var d = detectar(); if (d) usar(d); else elegir(); }); });
+  mini.addEventListener('click', function () { abrir(); if (modo === 'boleta' && bol) pintarRenglones(); else if (!boletas && modo !== 'prov') traerBoletas(); });
+  boton.addEventListener('click', function () { if (abierta) { achicar(); return; } abrir(); if (modo === 'boleta' && bol) pintarRenglones(); else if (modo === 'prov' && prov) pintar(); else traerBoletas(); });
 
-  // El botón va al lado del ícono de la cámara. La lista sale sola la primera vez que aparece el campo del código
+  // Al entrar a Ingreso se abre sola: si ya venías con una boleta (XRP recarga la página al tocar Ingresar), sigue con sus productos
+  setTimeout(function () {
+    var s = sesion('palote_colbol');
+    abrir();
+    if (s && s.bol && s.comp) { bol = s.bol; comp = s.comp; renglones = bol.renglones.filter(function (r) { return !comp.texto || !r.numero || r.numero === comp.texto || (bol.comprobantes || []).length < 2; }); cargados = guardado(claveCargados()) || {}; pintarRenglones(); }
+    else traerBoletas();
+  }, 1200);
+  // El botón 📋 va al lado del ícono de la cámara cuando aparece el campo del código
   setInterval(function () {
     if (!campo || !document.contains(campo) || campo.offsetWidth === 0) { if (boton.parentNode) boton.remove(); return; }
     if (boton.previousSibling !== icono) { icono.parentNode.insertBefore(boton, icono.nextSibling); campo.classList.add('plCampo2'); }
-    if (ya) return;
-    ya = true;
-    cargarProvs().then(function () {
-      var d = detectar(), antes = '';
-      try { antes = sessionStorage.getItem('palote_colprov') || ''; } catch (e) {}
-      abrir();
-      if (d || antes) usar(d || antes); else elegir();
-    });
   }, 800);
 })();
 })();
