@@ -33,6 +33,7 @@
 <body>
 <main>
   <h1>📋 Resumen del día</h1>
+  <p><a class="claro" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="/palote-centro/foto-dia/">📸 Foto del día para tu jefe</a></p>
   <form id="puerta" class="hoja" autocomplete="off">
     <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
     <button class="principal">Entrar</button>
@@ -60,6 +61,7 @@
 
   // Cómo va el informe de tareas de un puesto: [ícono, texto, hay que mirarlo]
   function informe(l) {
+    if (l.sinTareas) return ['➖', 'Cerraron antes por las fiestas: este turno no cuenta'];
     if (l.sinAcceso) return ['➖', 'Todavía no tenía acceso a Tareas'];
     if (l.informe === 'VENCIDO') return ['❌', 'No envió el informe de tareas', 1];
     if (l.informe === 'BORRADOR') return l.momento === 'paso' ? ['❌', 'Empezó las tareas y no envió el informe', 1] : ['⏳', 'Tareas empezadas, falta enviar'];
