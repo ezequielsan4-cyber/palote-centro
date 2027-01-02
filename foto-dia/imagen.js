@@ -3,7 +3,7 @@
 window.imagenFotoDia = (function () {
   var LETRA = 'Roboto, "Segoe UI", Arial, sans-serif', AN = 1080, M = 28, P = 28;
   var PUESTO = { CAJERO: ['💵', 'Caja'], FIAMBRERIA: ['🥓', 'Fiambrería'] }, TURNO = { 'MAÑANA': 'mañana', TARDE: 'tarde', NOCHE: 'noche' };
-  var HEL = { GASEOSAS: ['🥤', 'Gaseosas'], CERVEZA: ['🍺', 'Cerveza'], JUGOS: ['🧃', 'Jugos'], HELADOS: ['🍦', 'Helados'] };
+  var HEL = { GASEOSAS: ['🥤', 'Gaseosas'], CERVEZA: ['🍺', 'Cerveza'], JUGOS: ['🧃', 'Jugos'], HELADOS: ['🍦', 'Helados'], LACTEOS: ['🥛', 'Lácteos'], FIAMBRES: ['🥓', 'Fiambres'], SANGUCHES: ['🥪', 'Sánguches'] };
   var TAG = { ok: ['#dff5e8', '#0e7a45'], mal: ['#ffe3df', '#c0281c'], aviso: ['#fff1d6', '#9a5b00'], gris: ['#efe8eb', '#6b5a61'] };
 
   function nom(t) { t = String(t || ''); return t ? t.charAt(0) + t.slice(1).toLowerCase() : 'Sin asignar'; }
@@ -11,7 +11,9 @@ window.imagenFotoDia = (function () {
   function largo(f) { return new Date(f + 'T12:00:00Z').toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).replace(',', ''); }
   function corto(f) { return f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(0, 4); }
   function cuantos(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
-  function turnoDe(l, d) { return l.fecha !== d.fecha && l.turno === 'NOCHE' ? 'noche de ayer' : 'turno ' + TURNO[l.turno]; }
+  function turnoDe(l, d) { return l.fecha !== d.fecha && l.turno === 'NOCHE' ? 'noche de ayer' : 'turno ' + TURNO[l.turno] + (l.momento === 'ahora' ? ' (en curso)' : ''); }
+  // La noche de esa fecha entra aunque siga en curso: sus avisos nunca quedan afuera
+  function enCurso(d) { return lista(d.equipo).some(function (l) { return l.momento === 'ahora' || l.momento === 'recien'; }); }
   function lista(x) { return x && !x.error ? x : []; }
 
   // Cada renglón: [emoji, título, detalle, [texto de la etiqueta, color]]
@@ -38,7 +40,7 @@ window.imagenFotoDia = (function () {
         if (l.fotosFaltan) falta.push(cuantos(l.fotosFaltan, 'foto faltante', 'fotos faltantes'));
         return [p[0], t, 'Enviado ' + l.hora + ' · ' + (falta.length ? falta.join(', ') : 'todo hecho') + ' · ' + q, falta.length ? ['Revisar', 'aviso'] : ['Completo', 'ok']];
       }
-      if (l.momento === 'ahora') return [p[0], t, 'En turno ahora · ' + q, ['En curso', 'gris']];
+      if (l.momento === 'ahora') return [p[0], t, (l.empezado ? (l.total - l.sinHacer) + ' de ' + cuantos(l.total, 'tarea marcada', 'tareas marcadas') + ' hasta ahora' : 'Todavía no abrió las tareas') + ' · ' + q, ['En curso', 'gris']];
       if (l.momento === 'recien') return [p[0], t, 'Terminó hace poco, el informe puede estar por llegar · ' + q, ['Por llegar', 'gris']];
       if (l.empezado) return [p[0], t, 'Empezó las tareas y no envió el informe · ' + q, ['No envió', 'mal']];
       return [p[0], t, 'No cargó las tareas · ' + q, ['No envió', 'mal']];
@@ -46,7 +48,7 @@ window.imagenFotoDia = (function () {
   }
   function avisos(d) {
     var r = lista(d.avisos).map(function (a) { return ['⚠️', a.que.charAt(0).toUpperCase() + a.que.slice(1) + ': ' + num(a.grados) + '°', 'Lo marcó ' + nom(a.quien) + (a.hora ? ' a las ' + a.hora : ''), ['Aviso', 'mal']]; });
-    if (!r.length && !(d.avisos && d.avisos.error)) r.push(['❄️', 'Sin avisos de temperatura', 'Ninguna heladera salió de su rango en las fotos', ['Bien', 'ok']]);
+    if (!r.length && !(d.avisos && d.avisos.error)) r.push(['❄️', 'Sin avisos de temperatura', 'La app no marcó ningún aviso en las fotos' + (enCurso(d) ? ' hasta ahora' : ''), ['Sin avisos', 'ok']]);
     return r;
   }
 
@@ -79,9 +81,9 @@ window.imagenFotoDia = (function () {
     grad.addColorStop(0, '#6d0f36'); grad.addColorStop(.6, '#b3194f'); grad.addColorStop(1, '#e8506e');
     g.fillStyle = grad; g.beginPath(); g.moveTo(0, 0); g.lineTo(AN, 0); g.lineTo(AN, TOP - 52); g.arcTo(AN, TOP, AN - 52, TOP, 52); g.lineTo(52, TOP); g.arcTo(0, TOP, 0, TOP - 52, 52); g.closePath(); g.fill();
     texto('PALOTE CENTRO', P + 16, 66, 60, '#fff', 800);
-    texto('Resumen del día · ' + largo(d.fecha), P + 16, 122, 30, '#ffd6e3', 600, AN - 2 * P - 32);
+    texto('Resumen del día · ' + largo(d.fecha) + (enCurso(d) ? ' · la noche sigue en curso' : ''), P + 16, 122, 30, '#ffd6e3', 600, AN - 2 * P - 32);
     var L = lista(d.equipo), enviados = L.filter(function (l) { return l.informe === 'ENVIADO' && !l.sinTareas; }).length;
-    var cuentan = L.filter(function (l) { return !l.sinTareas && !l.sinAcceso && l.momento !== 'antes'; }).length, lecturas = H.reduce(function (s, h) { return s + h.lecturas; }, 0), nav = lista(d.avisos).length;
+    var cuentan = L.filter(function (l) { return !l.sinTareas && !l.sinAcceso && (l.momento === 'paso' || l.informe === 'ENVIADO'); }).length, lecturas = H.reduce(function (s, h) { return s + h.lecturas; }, 0), nav = lista(d.avisos).length;
     var kpi = [[enviados + ' de ' + cuentan, 'informes enviados'], [String(lecturas), 'temperaturas leídas'], [String(nav), nav === 1 ? 'aviso de heladera' : 'avisos de heladera']];
     var kan = (AN - 2 * P - 32 - 2 * 16) / 3;
     kpi.forEach(function (k, i) { var x = P + 16 + i * (kan + 16); redondo(x, 162, kan, 104, 26, 'rgba(255,255,255,.16)'); texto(k[0], x + 20, 198, 46, '#fff', 800, kan - 40); texto(k[1], x + 20, 242, 23, '#ffe3ec', 600, kan - 40); });
@@ -111,7 +113,7 @@ window.imagenFotoDia = (function () {
       y += s[3] + 22;
     });
     var faltan = ['equipo', 'asistencia', 'temperaturas', 'avisos'].filter(function (k) { return d[k] && d[k].error; });
-    texto((faltan.length ? 'No se pudo leer: ' + faltan.join(', ') + ' · ' : '') + 'Armado por la app de Palote Centro · ' + corto(d.fecha) + (d.hoy ? ' ' + d.hora : ''), AN / 2, y + 16, 23, '#7a4a5e', 600, AN - 80, 'center');
+    texto((faltan.length ? 'No se pudo leer: ' + faltan.join(', ') + ' · ' : '') + 'Armado por la app de Palote Centro · ' + corto(d.fecha) + (d.hoy || enCurso(d) ? ' · datos de las ' + d.hora : ''), AN / 2, y + 16, 23, '#7a4a5e', 600, AN - 80, 'center');
     return new Promise(function (bien) { c.toBlob(bien, 'image/jpeg', .92); });
   };
 })();
