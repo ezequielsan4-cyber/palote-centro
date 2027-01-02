@@ -1,4 +1,7 @@
 [
+  { "v": 133,
+    "cambios": [],
+    "encargado": ["Colector: en las recepciones con varias facturas, cada factura muestra solo sus productos y al elegirla ves cuántos ya cargaste de cada una"] },
   { "v": 132,
     "cambios": [],
     "encargado": ["Colector, en Ingreso de Mercadería: salen las boletas de recepción (con tu PIN). Tocás una y llena la cabecera; después sus productos se van sacando de la lista a medida que los tocás"] },
