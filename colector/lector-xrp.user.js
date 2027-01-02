@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Lector para el colector XRP
 // @namespace    https://ezequielsan4-cyber.github.io/palote-centro/
-// @version      1.8
+// @version      1.9
 // @description  Agrega un ícono de cámara al lado del código en Ingreso de Mercadería y Etiquetas de Góndola de XRP Mobile. Lee el código de barras y lo escribe en ese campo. Al encargado le muestra en Ingreso las boletas de recepción y sus productos, y en Etiquetas los productos de cada proveedor: al tocar uno, escribe su código.
 // @match        https://m.xrp.com.ar/*
 // @grant        none
@@ -351,7 +351,7 @@ var Escaner = (function () {
 
 var listo = document.createElement('div');   // se ve unos segundos en cualquier pantalla de XRP: el lector está andando
 var QUIEN = window.plQuien || { n: '', equipo: false };
-listo.textContent = '📷 Lector 1.8 listo' + (QUIEN.equipo ? '. Se anota lo que hacés en el Colector' + (QUIEN.n ? ', ' + QUIEN.n : '') : '');
+listo.textContent = '📷 Lector 1.9 listo' + (QUIEN.equipo ? '. Se anota lo que hacés en el Colector' + (QUIEN.n ? ', ' + QUIEN.n : '') : '');
 listo.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147482000;padding:10px 18px;border-radius:22px;background:#6d1a2b;color:#fff;font:bold 16px Arial,sans-serif;pointer-events:none';
 document.body.appendChild(listo);
 setTimeout(function () { listo.remove(); }, 4000);
@@ -554,6 +554,7 @@ if (!QUIEN.equipo) (function () {
     [/PALADINI/, 'PALADINI'], [/TIDEC/, 'TIDEC'], [/CASEPA/, 'CASEPA'], [/LA VASIJA/, 'LA VASIJA'], [/ANTONIO GIL/, 'PANIFICADORA ANTONIO GIL'], [/EL CHACHO/, 'PANADERIA EL CHACHO']];
   var modo = 'boletas', provs = [], prov = '', items = [], filtro = '', abierta = false, ya = false, hechos = {};
   var boletas = null, bol = null, comp = null, renglones = [], cargados = {}, reemplazo = null, aviso = '';
+  var cats = null, catSel = null, tipoSel = null;   // Etiquetas: productos por categoría (1.9)
 
   function sinTilde(t) { return String(t || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
   function deTexto(t, pantalla) {
@@ -585,7 +586,7 @@ if (!QUIEN.equipo) (function () {
   function pedir(nombre) { return llamar(PLANILLA, 'colectorProductos', [nombre || '']); }
   function pin() { try { return localStorage.getItem('palote_colpin') || ''; } catch (e) { return ''; } }
   function hoy() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-  function claveHechos() { return 'palote_colhechos|' + hoy() + '|' + prov; }
+  function claveHechos() { return 'palote_colhechos|' + hoy() + '|' + (modo === 'cat' ? 'CAT' : prov); }
   // Lo cargado se guarda por recepción (no por factura): un renglón tocado en una factura queda cargado en todas
   function claveCargados() { return 'palote_colcarg|' + (bol ? bol.id : ''); }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -606,6 +607,8 @@ if (!QUIEN.equipo) (function () {
     '#plLista .lr small{display:block;color:#666;font-size:12px;margin-top:2px}#plLista .lr.ok{border-left-color:#1d7a3e;background:#eef8f1}' +
     '#plLista .lr.duda{border-left-color:#e0a000;background:#fffaf0}#plLista .lr.sin{border-left-color:#a32d2d;background:#fdf0f0}' +
     '#plLista .lr.sb{border-left-color:#bbb;color:#888}#plLista .ln{padding:10px;color:#666}#plLista h4{margin:12px 4px 6px;font:bold 14px Arial;color:#1d7a3e}' +
+    '#plLista .lw{display:flex;gap:6px;padding:0 10px 6px}#plLista .lw[hidden]{display:none}#plLista .lw button{flex:1;border:1px solid #1d5c8a;background:#fff;color:#1d5c8a;border-radius:8px;padding:7px 6px;font:bold 14px Arial;cursor:pointer}#plLista .lw button.on{background:#1d5c8a;color:#fff}' +
+    '#plLista .lc .lv[hidden]{display:none}#plLista .lc .lv{background:#1d5c8a;color:#fff}' +
     '#plLista .lr .lq{float:right;font-weight:bold;margin-left:8px}#plLista .lr .lx2{display:inline-block;margin-top:6px;margin-right:6px}' +
     '#plMin{position:fixed;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147482500;border:0;border-radius:22px;background:#1d5c8a;color:#fff;padding:11px 16px;font:bold 15px Arial;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer}#plMin[hidden]{display:none}';
   document.head.appendChild(st);
@@ -614,13 +617,15 @@ if (!QUIEN.equipo) (function () {
   boton.type = 'button'; boton.id = 'plListaBtn'; boton.textContent = '📋'; boton.setAttribute('aria-label', 'Boletas y productos');
   var lista = document.createElement('div');
   lista.id = 'plLista'; lista.hidden = true; lista.setAttribute('role', 'dialog'); lista.setAttribute('aria-label', 'Boletas y productos');
-  lista.innerHTML = '<div class="lc"><b></b><button type="button" class="lp">Boletas</button><button type="button" class="lx">Achicar</button></div>' +
+  lista.innerHTML = '<div class="lc"><button type="button" class="lv" hidden>‹ Atrás</button><b></b><button type="button" class="lp">Boletas</button><button type="button" class="lx">Achicar</button></div>' +
+    '<div class="lw" hidden><button type="button" data-vista="cat">Por categoría</button><button type="button" data-vista="prov">Por proveedor</button></div>' +
     '<div class="lt"></div><div class="la" hidden></div><input type="search" placeholder="Buscar por nombre o código" autocomplete="off"><div class="ll"></div>';
   document.body.appendChild(lista);
   var mini = document.createElement('button');
   mini.type = 'button'; mini.id = 'plMin'; mini.textContent = '📋 Boletas';
   document.body.appendChild(mini);
   if (ETIQUETAS) { lista.querySelector('.lp').hidden = true; mini.hidden = true; mini.textContent = '📋 Productos'; }
+  var atrasB = lista.querySelector('.lv'), vistas = lista.querySelector('.lw');
   var titulo = lista.querySelector('b'), sub = lista.querySelector('.lt'), caja2 = lista.querySelector('.la'), busca = lista.querySelector('input'), cuerpo = lista.querySelector('.ll');
 
   function abrir() { abierta = true; lista.hidden = false; mini.hidden = true; document.body.style.paddingBottom = '51vh'; }
@@ -684,7 +689,7 @@ if (!QUIEN.equipo) (function () {
 
   /* ---- boletas ---- */
   function traerBoletas() {
-    if (ETIQUETAS) { irProveedores(); return; }
+    if (ETIQUETAS) { if ((guardado('palote_colvista') || 'cat') === 'cat') irCats(); else irProveedores(); return; }
     if (!pin()) { pedirPin(); return; }
     modo = 'boletas'; titulo.textContent = '🧾 Boletas que llegaron'; sub.textContent = 'Cargando…'; mostrarBusca(false); cuerpo.innerHTML = '';
     llamar(RECEPCION, 'colectorRecepcion', [pin()]).then(function (l) { boletas = l || []; pintarBoletas(); }).catch(function (e) {
@@ -718,7 +723,7 @@ if (!QUIEN.equipo) (function () {
         cuerpo.innerHTML = d.comprobantes.map(function (c, i) {
           var ya = guardado('palote_colcarg|' + d.id) || {}, suyos = d.renglones.filter(function (r) { return r.numero === c.texto && r.estado !== 'nollego'; });
           var hechos2 = suyos.filter(function (r) { return ya[r.n]; }).length;
-          return '<button type="button" class="lr' + (suyos.length && hechos2 === suyos.length ? ' ok' : '') + '" data-comp="' + i + '"><b>' + esc(c.comp + ' ' + c.texto) + '</b><small>' + suyos.length + ' productos' + (hechos2 ? ' · ' + hechos2 + ' ya cargados' : '') + '</small></button>';
+          return '<button type="button" class="lr' + (suyos.length && hechos2 === suyos.length ? ' ok' : '') + '" data-comp="' + i + '"><b>' + esc(c.comp + ' ' + c.texto) + '</b><small>' + plural(suyos.length) + (hechos2 ? ' · ' + hechos2 + ' ya cargados' : '') + '</small></button>';
         }).join('');
         return;
       }
@@ -816,6 +821,74 @@ if (!QUIEN.equipo) (function () {
   function provDeBoleta() { var n = sinTilde(bol && bol.prov); var d = IDS[+(bol && bol.idXrp)] || deTexto(n); return d || n; }
   function irProveedores() { reemplazo = null; filtro = ''; busca.value = ''; ponerAviso(''); cargarProvs().then(function () { var d = detectar() || sesion('palote_colprov'); usar(d || ''); }); }
 
+  /* ---- Etiquetas: productos por categoría y tipo (1.9) ---- */
+  function irCats() { modo = 'cat'; catSel = null; tipoSel = null; reemplazo = null; filtro = ''; busca.value = ''; ponerAviso(''); hechos = guardado(claveHechos()) || {}; pintarCats(); cargarCats(); }
+  function cargarCats() {
+    var c = guardado('palote_colcats');
+    if (c && c.d) cats = c.d;
+    if (c && c.d && Date.now() - c.t < 12 * 3600 * 1000) { pintarCats(); return; }
+    llamar(PLANILLA, 'colectorCategorias', []).then(function (r) { cats = r; guardar('palote_colcats', { t: Date.now(), d: r }); if (modo === 'cat') pintarCats(); })
+      .catch(function () { if (!cats && modo === 'cat') cuerpo.innerHTML = '<p class="ln">No se pudieron traer las categorías. Revisá internet y probá de nuevo.</p>'; });
+  }
+  function filaProd(x, donde) {
+    var sb = !x[1], ok = !reemplazo && hechos[x[0]];
+    return '<button type="button" class="lr' + (sb ? ' sb' : ok ? ' ok' : '') + '" data-b="' + esc(x[1] || '') + '" data-c="' + esc(x[0]) + '" data-n="' + esc(x[2]) + '">' + (ok ? '✓ ' : '') + '<b>' + esc(x[2]) + '</b>' +
+      '<small>' + (sb ? 'Sin código de barras en la planilla · cód. ' + esc(x[0]) : esc(x[1]) + ' · cód. ' + esc(x[0]) + (ok ? ' · ya lo tocaste hoy' : '')) + (donde ? ' · ' + esc(donde) : '') + '</small></button>';
+  }
+  function plural(n) { return n + (n === 1 ? ' producto' : ' productos'); }
+  function cuantos(c) { return c[1].reduce(function (t, x) { return t + x[1].length; }, 0); }
+  function pintarCats() {
+    modo = 'cat'; mostrarBusca(true);
+    if (!cats) { titulo.textContent = '🗂️ Categorías'; sub.textContent = ''; cuerpo.innerHTML = '<p class="ln">Cargando categorías…</p>'; return; }
+    var L = cats.cats || [], f = sinTilde(filtro).trim();
+    if (f) {
+      var res = [];
+      L.forEach(function (c, ci) { if (catSel !== null && ci !== catSel) return; c[1].forEach(function (t) { t[1].forEach(function (x) { if (sinTilde(x[2]).indexOf(f) >= 0 || String(x[0]) === f || String(x[1]).indexOf(f) >= 0) res.push([x, c[0] + ' · ' + t[0]]); }); }); });
+      titulo.textContent = '🔎 ' + res.length + ' productos'; sub.textContent = catSel !== null ? 'Buscando en ' + L[catSel][0] : 'Buscando en todas las categorías';
+      cuerpo.innerHTML = res.length ? res.slice(0, 200).map(function (r) { return filaProd(r[0], r[1]); }).join('') + (res.length > 200 ? '<p class="ln">Hay más: escribí un poco más para achicar la búsqueda.</p>' : '') : '<p class="ln">Ninguno coincide con la búsqueda.</p>';
+      return;
+    }
+    if (catSel === null) {
+      titulo.textContent = '🗂️ Categorías'; sub.textContent = 'Elegí la góndola. Tocás un producto y XRP busca el precio.';
+      cuerpo.innerHTML = L.map(function (c, i) { return '<button type="button" class="lr' + (c[0] === 'Sin clasificar' ? ' duda' : '') + '" data-cat="' + i + '"><b>' + esc(c[0]) + '</b><small>' + cuantos(c) + ' productos' + (c[1].length > 1 ? ' · ' + c[1].length + ' tipos o marcas' : '') + (c[0] === 'Sin clasificar' ? ' · el nombre no alcanzó para ubicarlos' : '') + '</small></button>'; }).join('');
+      return;
+    }
+    var c = L[catSel];
+    if (tipoSel === null) {
+      titulo.textContent = '🗂️ ' + c[0]; sub.textContent = 'Elegí el tipo o la marca, o mirá todos juntos.';
+      cuerpo.innerHTML = '<button type="button" class="lr" data-tipo="-1"><b>Todos</b><small>' + plural(cuantos(c)) + '</small></button>' +
+        c[1].map(function (t, i) { return '<button type="button" class="lr" data-tipo="' + i + '"><b>' + esc(t[0]) + '</b><small>' + plural(t[1].length) + '</small></button>'; }).join('');
+      return;
+    }
+    var grupos = tipoSel === -1 ? c[1] : [c[1][tipoSel]];
+    titulo.textContent = '🗂️ ' + c[0] + (tipoSel === -1 ? '' : ' · ' + c[1][tipoSel][0]);
+    sub.textContent = 'Tocá un producto y se escribe su código en el colector.';
+    cuerpo.innerHTML = grupos.map(function (t) { return (grupos.length > 1 ? '<h4>' + esc(t[0]) + '</h4>' : '') + t[1].map(function (x) { return filaProd(x); }).join(''); }).join('');
+  }
+  // Atrás: de productos a tipos, de tipos a categorías; de productos del proveedor a la lista de proveedores (o a la boleta)
+  function atras() {
+    filtro = ''; busca.value = ''; cuerpo.scrollTop = 0;
+    if (modo === 'cat') { if (tipoSel !== null && cats && cats.cats[catSel][1].length > 1) tipoSel = null; else { tipoSel = null; catSel = null; } pintarCats(); return; }
+    if (modo === 'prov') {
+      if (reemplazo) { reemplazo = null; pintarRenglones(); return; }
+      if (prov) { prov = ''; items = []; sesion('palote_colprov', ''); elegir(); return; }
+      if (!ETIQUETAS) traerBoletas();
+    }
+  }
+  function ponerAtras() {
+    atrasB.hidden = !((modo === 'cat' && catSel !== null) || (modo === 'prov' && (prov || reemplazo || !ETIQUETAS)));
+    var raiz = (modo === 'cat' && catSel === null) || (modo === 'prov' && !prov && !reemplazo);
+    vistas.hidden = !ETIQUETAS || !raiz;
+    [].forEach.call(vistas.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-vista') === modo); });
+  }
+  new MutationObserver(ponerAtras).observe(cuerpo, { childList: true });
+  atrasB.addEventListener('click', atras);
+  vistas.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-vista]'); if (!b) return;
+    var v = b.getAttribute('data-vista'); guardar('palote_colvista', v);
+    if (v === 'cat') irCats(); else { modo = 'prov'; prov = ''; items = []; irProveedores(); }
+  });
+
   cuerpo.addEventListener('click', function (ev) {
     var t = ev.target;
     var acc = t.closest('[data-acc]');
@@ -845,8 +918,12 @@ if (!QUIEN.equipo) (function () {
       leido(r.barra); marcar(r.n, 1);
       return;
     }
+    var dc = t.closest('[data-cat]');
+    if (dc && modo === 'cat') { catSel = +dc.getAttribute('data-cat'); tipoSel = cats.cats[catSel][1].length === 1 ? 0 : null; filtro = ''; busca.value = ''; pintarCats(); cuerpo.scrollTop = 0; return; }
+    var dt = t.closest('[data-tipo]');
+    if (dt && modo === 'cat') { tipoSel = +dt.getAttribute('data-tipo'); pintarCats(); cuerpo.scrollTop = 0; return; }
     var row = t.closest('.lr');
-    if (!row || modo !== 'prov') return;
+    if (!row || (modo !== 'prov' && modo !== 'cat')) return;
     if (row.hasAttribute('data-p')) { usar(row.getAttribute('data-p'), true); return; }
     var barra = row.getAttribute('data-b');
     if (!barra) { row.querySelector('small').textContent = 'No tiene código de barras en la planilla: buscalo en XRP a mano (cód. ' + row.getAttribute('data-c') + ')'; return; }
@@ -856,11 +933,11 @@ if (!QUIEN.equipo) (function () {
     row.classList.add('ok');
     row.querySelector('small').textContent = barra + (ETIQUETAS ? ' · escrito en el colector: XRP busca el precio' : ' · escrito en el colector: poné la cantidad en XRP');
   });
-  busca.addEventListener('input', function () { filtro = busca.value; if (modo === 'boleta') pintarRenglones(); else if (prov) pintar(); else elegir(); });
+  busca.addEventListener('input', function () { filtro = busca.value; if (modo === 'cat') pintarCats(); else if (modo === 'boleta') pintarRenglones(); else if (prov) pintar(); else elegir(); });
   lista.querySelector('.lp').addEventListener('click', function () { reemplazo = null; filtro = ''; busca.value = ''; ponerAviso(''); traerBoletas(); });
   lista.querySelector('.lx').addEventListener('click', achicar);
-  mini.addEventListener('click', function () { abrir(); if (modo === 'boleta' && bol) pintarRenglones(); else if (!boletas && modo !== 'prov') traerBoletas(); });
-  boton.addEventListener('click', function () { if (abierta) { achicar(); return; } abrir(); if (modo === 'boleta' && bol) pintarRenglones(); else if (modo === 'prov' && prov) pintar(); else traerBoletas(); });
+  mini.addEventListener('click', function () { abrir(); if (modo === 'boleta' && bol) pintarRenglones(); else if (modo === 'cat') pintarCats(); else if (!boletas && modo !== 'prov') traerBoletas(); });
+  boton.addEventListener('click', function () { if (abierta) { achicar(); return; } abrir(); if (modo === 'boleta' && bol) pintarRenglones(); else if (modo === 'prov' && prov) pintar(); else if (modo === 'cat' && cats) pintarCats(); else traerBoletas(); });
 
   // Al entrar a Ingreso se abre sola: si ya venías con una boleta (XRP recarga la página al tocar Ingresar), sigue con sus productos
   setTimeout(function () {
