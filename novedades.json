@@ -1,4 +1,7 @@
 [
+  { "v": 132,
+    "cambios": [],
+    "encargado": ["Colector, en Ingreso de Mercadería: salen las boletas de recepción (con tu PIN). Tocás una y llena la cabecera; después sus productos se van sacando de la lista a medida que los tocás"] },
   { "v": 131,
     "cambios": [],
     "encargado": ["Colector, en Ingreso de Mercadería: botón 📋 al lado del lector con los productos del proveedor. Tocás uno y se escribe su código de barras"] },
