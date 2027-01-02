@@ -1,4 +1,7 @@
 [
+  { "v": 131,
+    "cambios": [],
+    "encargado": ["Colector, en Ingreso de Mercadería: botón 📋 al lado del lector con los productos del proveedor. Tocás uno y se escribe su código de barras"] },
   { "v": 130,
     "cambios": [],
     "encargado": ["Foto del día: suma la noche aunque siga en curso, con sus avisos de heladera, y lo dice arriba"] },
