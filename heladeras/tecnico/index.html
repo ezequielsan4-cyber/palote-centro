@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Informe de heladeras para el técnico</title>
+<meta name="theme-color" content="#6d1a2b">
+<link rel="manifest" href="/palote-centro/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/palote-centro/icon-192.png">
+<link rel="stylesheet" href="/palote-centro/encargado.css">
+<script src="/palote-centro/volver.js" defer></script>
+<style>
+  #periodos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 12px; }
+  #periodos button { min-height: 48px; border: 1.5px solid #fff; border-radius: 12px; background: none; color: #fff; font-size: 16px; font-weight: 700; }
+  #periodos button[aria-pressed=true] { background: #fff; color: var(--cab); }
+  #vista { margin: 10px 0 0; border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 4px 18px rgba(0,0,0,.25); }
+  #vista img { display: block; width: 100%; height: auto; }
+  .botones { display: grid; gap: 8px; margin: 14px 0 0; }
+  .wsp { background: #1faa59 !important; color: #fff !important; }
+  .ayuda { margin: 8px 0 0; font-size: 14px; color: var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <h1>🧰 Informe de heladeras</h1>
+  <form id="puerta" class="hoja" autocomplete="off">
+    <div><label for="pinEnc">PIN de encargado</label><input id="pinEnc" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></div>
+    <button class="principal">Entrar</button>
+    <p id="puertaAviso" class="aviso" role="status"></p>
+  </form>
+  <div id="app" hidden>
+    <div id="periodos" role="group" aria-label="Período"><button type="button" data-p="DIA">Diario</button><button type="button" data-p="SEMANA">Semanal</button><button type="button" data-p="MES">Mensual</button></div>
+    <div id="fechas"><button id="diaAnt" type="button" aria-label="Día anterior">‹</button><label><span id="diaTitulo"></span><input id="dia" type="date" aria-label="Elegir día"></label><button id="diaSig" type="button" aria-label="Día siguiente">›</button></div>
+    <p class="ayuda" id="queDia"></p>
+    <p id="estado" role="status"></p>
+    <div id="vista" hidden></div>
+    <div class="botones" id="botones" hidden>
+      <button id="mandar" type="button" class="principal wsp">📲 Mandar por WhatsApp</button>
+      <button id="guardar" type="button" class="claro">⬇️ Guardar la imagen</button>
+    </div>
+    <p class="ayuda" id="ayuda">Solo lleva temperaturas: no aparecen nombres del equipo ni tareas. Lo mandás vos: el botón verde abre WhatsApp para que elijas al técnico. La app no manda nada sola.</p>
+  </div>
+</main>
+<script src="/palote-centro/encargado.js"></script>
+<script src="/palote-centro/heladeras/tecnico/imagen.js"></script>
+<script>
+(function () {
+  var E = window.Encargado, $ = function (i) { return document.getElementById(i); }, fecha, vuelta = 0, jpg = null, nombre = '', periodo = 'SEMANA';
+  try { periodo = localStorage.getItem('palote_tecnico_periodo') || 'SEMANA'; } catch (e) {}
+  var QUE = { DIA: 'Muestra el día elegido.', SEMANA: 'Muestra los 7 días que terminan en el día elegido.', MES: 'Muestra el mes del día elegido.' };
+
+  function marcar() {
+    [].forEach.call($('periodos').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-p') === periodo); });
+    $('queDia').textContent = QUE[periodo];
+  }
+  $('periodos').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-p]'); if (!b) return;
+    periodo = b.getAttribute('data-p'); try { localStorage.setItem('palote_tecnico_periodo', periodo); } catch (x) {}
+    marcar(); recargar();
+  });
+
+  function armar(d) {
+    return window.imagenTecnico(d).then(function (b) {
+      jpg = b; nombre = 'heladeras-palote-centro-' + { DIA: 'dia', SEMANA: 'semana', MES: 'mes' }[d.periodo] + '-' + d.hasta + '.jpg';
+      var img = new Image(); img.alt = 'Informe de temperaturas de las heladeras'; img.src = URL.createObjectURL(b);
+      $('vista').replaceChildren(img); $('vista').hidden = false; $('botones').hidden = false;
+    });
+  }
+  function archivo() { return new File([jpg], nombre, { type: 'image/jpeg' }); }
+  $('mandar').addEventListener('click', function () {
+    if (!jpg) return;
+    var para = { files: [archivo()] };
+    if (!navigator.canShare || !navigator.canShare(para)) { $('ayuda').textContent = 'Este celular no deja compartir la imagen desde acá: tocá "Guardar la imagen" y mandala por WhatsApp.'; return; }
+    navigator.share(para).catch(function (e) { if (e.name !== 'AbortError' && e.name !== 'NotAllowedError') $('ayuda').textContent = 'No se pudo abrir WhatsApp. Tocá de nuevo el botón verde.'; });
+  });
+  $('guardar').addEventListener('click', function () {
+    if (!jpg) return;
+    var a = document.createElement('a'); a.href = URL.createObjectURL(jpg); a.download = nombre; document.body.append(a); a.click(); a.remove();
+  });
+
+  function cargar() {
+    var v = ++vuelta;
+    $('estado').textContent = 'Armando el informe...'; $('botones').hidden = true;
+    return E.pedir('informeHeladeras', [periodo, fecha()]).then(function (d) {
+      if (v !== vuelta) return;
+      return armar(d).then(function () { $('estado').textContent = d.primera && d.desde < d.primera ? 'Hay lecturas desde el ' + E.corto(d.primera) + ': lo de antes queda vacío.' : ''; });
+    }, function (e) { if (v === vuelta) throw e; });
+  }
+  var listo = false;
+  function recargar() { if (listo) cargar().catch(function (e) { $('estado').textContent = '❌ ' + e.message; }); }
+  fecha = E.dias(recargar, true);
+  marcar();
+  listo = true;
+  E.empezar(cargar);
+})();
+</script>
+</body>
+</html>
