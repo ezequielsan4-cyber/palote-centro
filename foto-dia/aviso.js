@@ -1,11 +1,12 @@
-// Inicio del encargado: de 20 a 3 aparece el acceso a la foto del día para mandarle al jefe (Matias 01-01).
+// Inicio del encargado: acceso chico a la foto del día para el jefe (Matias 02-01: no en grande, la manda solo algunos días).
+// De 20 a 3 aparece como un link discreto; el resto del día también se llega desde Resumen del día.
 (function () {
   var franjas = document.getElementById('franjas');
   if (!franjas || document.getElementById('fotoDia')) return;
   var a = document.createElement('a'), st = document.createElement('style');
   a.id = 'fotoDia'; a.href = '/palote-centro/foto-dia/'; a.hidden = true;
-  a.innerHTML = '<span aria-hidden="true">📸</span><b>Foto del día para tu jefe</b><small>Lista para mandar por WhatsApp</small>';
-  st.textContent = '#fotoDia{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;margin:8px 0 0;padding:10px 14px;border-radius:16px;background:linear-gradient(135deg,#6d0f36,#e8506e);color:#fff;text-decoration:none}#fotoDia[hidden]{display:none}#fotoDia span{grid-row:span 2;font-size:28px}#fotoDia b{font-size:16px}#fotoDia small{font-size:13px;color:#ffd6e3}';
+  a.textContent = '📸 Foto del día';
+  st.textContent = '#fotoDia{display:inline-block;margin:6px 0 0;padding:4px 10px;border:1px solid currentColor;border-radius:14px;font-size:13px;opacity:.75;color:inherit;text-decoration:none}#fotoDia[hidden]{display:none}';
   document.head.append(st); franjas.after(a);
   function ver() { var h = Number(new Date().toLocaleString('en-GB', { timeZone: 'America/Argentina/Buenos_Aires', hour: '2-digit', hour12: false })); a.hidden = !(h >= 20 || h < 3); }
   ver(); setInterval(ver, 60000);
