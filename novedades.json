@@ -1,4 +1,7 @@
 [
+  { "v": 134,
+    "cambios": [],
+    "encargado": ["Colector: las boletas y la lista de productos te aparecen solo a vos, no en los celulares del equipo", "Colector, en Etiquetas de Góndola: botón 📋 al lado del lector con los productos de cada proveedor. Tocás uno y XRP busca su precio", "Foto del día: en el inicio queda como un botoncito discreto, no en grande"] },
   { "v": 133,
     "cambios": [],
     "encargado": ["Colector: en las recepciones con varias facturas, cada factura muestra solo sus productos y al elegirla ves cuántos ya cargaste de cada una"] },
