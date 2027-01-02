@@ -1,4 +1,7 @@
 [
+  { "v": 135,
+    "cambios": [],
+    "encargado": ["Recepción: la foto ahora también lee el código del proveedor y el precio de cada renglón. Si la cantidad no cierra con el precio, o un renglón sale repetido, lo marca con ⚠️ para que lo mires en el papel", "Avisos: si un producto llega con otro código del proveedor que la vez anterior, te avisa antes de que lo ingreses (puede ser otro código de barras)"] },
   { "v": 134,
     "cambios": [],
     "encargado": ["Colector: las boletas y la lista de productos te aparecen solo a vos, no en los celulares del equipo", "Colector, en Etiquetas de Góndola: botón 📋 al lado del lector con los productos de cada proveedor. Tocás uno y XRP busca su precio", "Foto del día: en el inicio queda como un botoncito discreto, no en grande"] },
