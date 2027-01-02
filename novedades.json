@@ -1,4 +1,7 @@
 [
+  { "v": 137,
+    "cambios": [],
+    "encargado": ["Heladeras: botón 🧰 Informe para el técnico, diario, semanal o mensual. Muestra por equipo mínima, máxima, promedio, cada vez que se salió de lo normal y cuánto tardó en volver, y la tendencia. Solo temperaturas, sin nombres del equipo. Lo mandás vos por WhatsApp"] },
   { "v": 136,
     "cambios": ["Tareas: si te quedaron tareas sin hacer, te sale un aviso para que la próxima las completes"],
     "encargado": ["Colector en Etiquetas de Góndola: botón ‹ Atrás para volver a elegir otro proveedor u otra categoría, y vista Por categoría (gaseosas, cervezas, galletas…) con sus tipos y marcas", "Tareas: el cartel de suspensión con motivo obligatorio sale solo a quien no hizo ninguna tarea (o ni abrió la app en su turno) o lleva 5 turnos seguidos sin completarlas; los demás ven una advertencia"] },
