@@ -16,6 +16,7 @@
   .contestar { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--cab); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
   .resp { display: grid; grid-template-columns: 1fr auto; gap: 8px; } .resp input { min-width: 0; min-height: 48px; padding: 8px 12px; border: 1px solid #a98795; border-radius: 12px; font-size: 16px; color: #2b0616; }
   .solapas span { display: inline-block; min-width: 22px; margin-left: 6px; padding: 0 6px; border-radius: 11px; background: #ffc94d; color: #3b2600; font-size: 13px; line-height: 22px; }
+  #codigos { display: block; border-left: 5px solid #e0a000; } #codigos[hidden] { display: none; } #codigos ul { margin: 6px 0 0; padding-left: 18px; } #codigos li { margin: 4px 0; font-size: 14px; } #codigos li small { display: block; color: #777; }
   #llenos { grid-template-columns: 1fr auto; align-items: center; text-decoration: none; } #llenos[hidden] { display: none; } #llenos i { font-style: normal; font-size: 24px; color: var(--cab); }
   #wa { margin-top: 24px; padding: 4px 14px; border-radius: 14px; background: var(--oscuro); } #wa summary { min-height: 48px; line-height: 48px; font-weight: 700; cursor: pointer; } #wa form { display: grid; gap: 10px; padding-bottom: 14px; } #wa p { margin: 0; } #wa input { width: 100%; min-height: 50px; margin-top: 6px; padding: 8px 12px; border: 0; border-radius: 12px; font-size: 17px; color: #2b0616; background: #fff; } #wa button { min-height: 50px; border: 0; border-radius: 12px; background: #fff; color: var(--cab); font-weight: 700; }
   #hora { margin: 16px 0 0; text-align: center; font-size: 14px; color: var(--suave); }
@@ -34,6 +35,7 @@
     <p id="estado" role="status"></p>
     <div class="solapas" role="group" aria-label="Qué ver"><button id="sFalta" type="button"></button><button id="sIdea" type="button"></button></div>
     <p id="premio"></p>
+    <div id="codigos" class="av" hidden></div>
     <a id="llenos" class="av" href="/palote-centro/faltantes/"><span><b>🥬 Verdulería y jugos</b><small>Lo que falta para el próximo pedido</small></span><i aria-hidden="true">›</i></a>
     <div id="lista"></div>
     <details id="wa"><summary>WhatsApp para lo urgente</summary><form autocomplete="off">
@@ -114,7 +116,18 @@
       $('llenos').querySelector('small').textContent = n ? 'Para el próximo pedido: ' + (n === 1 ? 'falta 1 cosa' : 'faltan ' + n + ' cosas') : hay ? 'No falta nada según las últimas fotos' : 'Todavía no hay fotos';
     }).catch(function () {});
   }
-  E.empezar(function () { return cargar().then(function () { contarLlenos(); }); });
+  // Productos que llegaron en la boleta con otro código del proveedor (suele ser otro código de barras): mirarlo antes de ingresarlo en XRP
+  function verCodigos() {
+    return E.pedir('cambiosCodigo', []).then(function (l) {
+      var c = $('codigos'); if (!l || !l.length) { c.hidden = true; return; }
+      var esc = function (t) { return String(t).replace(/[&<>"]/g, function (x) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]; }); };
+      c.innerHTML = '<b>🔁 Cambió el código en la boleta (' + l.length + ')</b><small> · puede ser otro código de barras: fijate antes de ingresarlo</small><ul>' + l.map(function (x) {
+        return '<li><b>' + esc(x.producto) + '</b> · ' + esc(x.prov) + '<small>Antes ' + esc(x.antes) + ' (' + esc(x.fechaAntes) + '), ahora ' + esc(x.ahora) + ' (' + esc(x.fecha) + ')' + (x.duda ? ' · la lectura de ese renglón quedó para mirar' : '') + '</small></li>';
+      }).join('') + '</ul>';
+      c.hidden = false;
+    }).catch(function () {});
+  }
+  E.empezar(function () { return cargar().then(function () { contarLlenos(); verCodigos(); }); });
 })();
 </script>
 </body>
