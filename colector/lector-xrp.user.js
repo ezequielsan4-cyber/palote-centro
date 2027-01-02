@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Lector para el colector XRP
 // @namespace    https://ezequielsan4-cyber.github.io/palote-centro/
-// @version      1.4
-// @description  Agrega un ícono de cámara al lado del código en Ingreso de Mercadería y Etiquetas de Góndola de XRP Mobile. Lee el código de barras y lo escribe en ese campo.
+// @version      1.5
+// @description  Agrega un ícono de cámara al lado del código en Ingreso de Mercadería y Etiquetas de Góndola de XRP Mobile. Lee el código de barras y lo escribe en ese campo. En Ingreso muestra además la lista de productos del proveedor: al tocar uno, escribe su código.
 // @match        https://m.xrp.com.ar/*
 // @grant        none
 // @inject-into  page
@@ -351,7 +351,7 @@ var Escaner = (function () {
 
 var listo = document.createElement('div');   // se ve unos segundos en cualquier pantalla de XRP: el lector está andando
 var QUIEN = window.plQuien || { n: '', equipo: false };
-listo.textContent = '📷 Lector 1.4 listo' + (QUIEN.equipo ? '. Se anota lo que hacés en el Colector' + (QUIEN.n ? ', ' + QUIEN.n : '') : '');
+listo.textContent = '📷 Lector 1.5 listo' + (QUIEN.equipo ? '. Se anota lo que hacés en el Colector' + (QUIEN.n ? ', ' + QUIEN.n : '') : '');
 listo.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147482000;padding:10px 18px;border-radius:22px;background:#6d1a2b;color:#fff;font:bold 16px Arial,sans-serif;pointer-events:none';
 document.body.appendChild(listo);
 setTimeout(function () { listo.remove(); }, 4000);
@@ -387,7 +387,7 @@ if (QUIEN.equipo && !/^(|home|index|default|unsupported|log(in|out|off)?.*|etiqu
   anotar('OTRO', 'Abrió ' + seccion);
   document.addEventListener('click', function (e) {
     var b = e.isTrusted && e.target.closest && e.target.closest('button,a,input[type=button],input[type=submit],input[type=image]');
-    if (!b || b.closest('#plCamara') || b.id === 'plLector') return;
+    if (!b || b.closest('#plCamara') || b.closest('#plLista') || b.id === 'plLector' || b.id === 'plListaBtn') return;
     anotar('OTRO', 'Tocó "' + ((b.textContent || '').trim() || b.value || b.title || b.alt || b.id || 'un botón').replace(/\s+/g, ' ').slice(0, 40) + '" en ' + seccion);
   }, true);
 }
@@ -399,7 +399,7 @@ window.plLectorPuesto = true;
 /** El campo del código: en Ingreso es "barra". En Etiquetas se elige por su nombre, por lo que XRP hace al dar Enter o por el texto de al lado. */
 function escribibles() {
   return [].filter.call(document.querySelectorAll('input'), function (e) {
-    return /^(text|number|tel|search)$/.test(e.type) && !e.readOnly && !e.disabled && e.offsetWidth > 0 && !e.closest('#plCamara');
+    return /^(text|number|tel|search)$/.test(e.type) && !e.readOnly && !e.disabled && e.offsetWidth > 0 && !e.closest('#plCamara') && !e.closest('#plLista');
   });
 }
 function puntos(e) {
@@ -535,4 +535,152 @@ foto.addEventListener('change', function () {
   Escaner.foto(f).then(function (c) { if (mia !== vez) return; if (c) leido(c); else msg.textContent = 'No pude leerlo. Probá más cerca y con luz, o cerrá y escribilo.'; });
 });
 document.addEventListener('visibilitychange', function () { if (document.hidden && !caja.hidden && video.srcObject) cerrar(); });
+
+/* ---------- Lista de productos del proveedor (pedido de Matías, 2 ene 2027) ----------
+   Solo en Ingreso de Mercadería. Trae de la planilla (CONTEO DE STOCK, hoja STOCK XRP) los productos del proveedor
+   del ingreso. Al tocar uno, escribe su código de barras en el campo, igual que el lector. No toca cantidades ni botones de XRP. */
+if (!ETIQUETAS) (function () {
+  var IDS = { 1: 'ALJOK', 31: 'ALJOK', 2: 'PUNTO DE VENTA', 27: 'PUNTO DE VENTA', 14: 'LA SERENISIMA', 18: 'DANOM', 19: 'DISTRIBUIDORA CARMELO', 20: 'DMG',
+    21: 'FRIO', 26: 'NESTOR GABRIEL BOSETTI', 28: 'QUILPE', 29: 'SALTA REFRESCOS SA', 33: 'CITRIC', 40: 'LA MARTINA SRL', 44: 'OTTONELLO', 90: 'VERDULERIA CACHO' };
+  var OTROS = [[/SALTA\s*REFRESCOS/, 'SALTA REFRESCOS SA'], [/SERENISIMA|CARLOS EDUARDO MARTINEZ/, 'LA SERENISIMA'], [/CARMELO|NUNEZ JOSE/, 'DISTRIBUIDORA CARMELO'],
+    [/\bDMG\b/, 'DMG'], [/FRIO DISTRIB/, 'FRIO'], [/QUILPE/, 'QUILPE'], [/DANOM/, 'DANOM'], [/BOSETTI|\bNGB\b/, 'NESTOR GABRIEL BOSETTI'], [/CITRIC|PUNTO CLAVE/, 'CITRIC'],
+    [/ALJOK/, 'ALJOK'], [/LA MARTINA/, 'LA MARTINA SRL'], [/OTTONELLO/, 'OTTONELLO'], [/CACHO/, 'VERDULERIA CACHO'], [/PUNTO DE VENTA/, 'PUNTO DE VENTA'],
+    [/PALADINI/, 'PALADINI'], [/TIDEC/, 'TIDEC'], [/CASEPA/, 'CASEPA'], [/LA VASIJA/, 'LA VASIJA'], [/ANTONIO GIL/, 'PANIFICADORA ANTONIO GIL'], [/EL CHACHO/, 'PANADERIA EL CHACHO']];
+  var provs = [], prov = '', items = [], filtro = '', abierta = false, ya = false, hechos = {};
+  function sinTilde(t) { return String(t || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  // pantalla: en el texto suelto de XRP no se buscan nombres que pueden ser otra cosa ("Punto de venta", "Palote")
+  function deTexto(t, pantalla) {
+    t = sinTilde(t); if (!t) return '';
+    for (var i = 0; i < OTROS.length; i++) if (OTROS[i][0].test(t) && !(pantalla && OTROS[i][1] === 'PUNTO DE VENTA')) return OTROS[i][1];
+    if (pantalla) return '';
+    for (var j = 0; j < provs.length; j++) if (t.indexOf(provs[j][0]) >= 0) return provs[j][0];
+    return '';
+  }
+  // El proveedor del ingreso: primero el campo o la lista del proveedor (por número de Id o por nombre), después el texto de la pantalla
+  function detectar() {
+    var cs = [].filter.call(document.querySelectorAll('input,select'), function (e) { return /prov/i.test(e.id + ' ' + e.name) && !e.closest('#plLista'); });
+    for (var i = 0; i < cs.length; i++) {
+      var e = cs[i], v = e.tagName === 'SELECT' ? (e.options[e.selectedIndex] || {}).text || e.value : e.value;
+      var n = String(e.value || '').trim();
+      if (/^\d+$/.test(n) && IDS[+n]) return IDS[+n];
+      var m = /^\s*(\d+)\s*[-–·.]/.exec(v || ''); if (m && IDS[+m[1]]) return IDS[+m[1]];
+      var x = deTexto(v); if (x) return x;
+    }
+    var copia = (document.body.innerText || '').replace((lista.innerText || ''), '');
+    return deTexto(copia, true);
+  }
+  function guardado(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function guardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function pedir(nombre) {
+    return fetch(PLANILLA, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ f: 'colectorProductos', a: [nombre || ''] }) })
+      .then(function (r) { return r.json(); }).then(function (r) { if (!r.ok) throw new Error(r.error); return r.r; });
+  }
+  function hoy() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function claveHechos() { return 'palote_colhechos|' + hoy() + '|' + prov; }
+
+  var st = document.createElement('style');
+  st.textContent =
+    '#plListaBtn{width:54px;height:44px;margin:0 0 0 6px;padding:0;border:0;border-radius:6px;background:#1d5c8a;color:#fff;font:22px Arial;vertical-align:middle;cursor:pointer}' +
+    '.plCampo2{width:calc(100% - 122px)!important}' +
+    '#plLista{position:fixed;left:0;right:0;bottom:0;height:46vh;z-index:2147482500;display:flex;flex-direction:column;background:#fff;color:#1d1d1d;border-top:3px solid #1d5c8a;box-shadow:0 -6px 18px rgba(0,0,0,.25);font:15px/1.3 Arial,sans-serif}' +
+    '#plLista[hidden]{display:none}#plLista .lc{display:flex;align-items:center;gap:6px;padding:8px 10px 6px}' +
+    '#plLista .lc b{flex:1;font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '#plLista .lc button{border:1px solid #1d5c8a;background:#fff;color:#1d5c8a;border-radius:8px;padding:7px 10px;font:bold 14px Arial;cursor:pointer}' +
+    '#plLista input{margin:0 10px 6px;padding:9px 10px;border:1px solid #bbb;border-radius:8px;font:16px Arial;box-sizing:border-box;width:calc(100% - 20px)}' +
+    '#plLista .ll{flex:1;overflow:auto;padding:0 8px calc(10px + env(safe-area-inset-bottom))}' +
+    '#plLista .lr{display:block;width:100%;text-align:left;border:1px solid #e3e3e3;border-left:5px solid #1d5c8a;border-radius:9px;background:#fff;color:#1d1d1d;padding:8px 10px;margin:0 0 6px;font:15px Arial;cursor:pointer}' +
+    '#plLista .lr small{display:block;color:#666;font-size:12px;margin-top:2px}#plLista .lr.ok{border-left-color:#1d7a3e;background:#eef8f1}' +
+    '#plLista .lr.sb{border-left-color:#bbb;color:#888;cursor:default}#plLista .ln{padding:10px;color:#666}' +
+    '#plMin{position:fixed;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147482500;border:0;border-radius:22px;background:#1d5c8a;color:#fff;padding:11px 16px;font:bold 15px Arial;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer}#plMin[hidden]{display:none}';
+  document.head.appendChild(st);
+
+  var boton = document.createElement('button');
+  boton.type = 'button'; boton.id = 'plListaBtn'; boton.textContent = '📋'; boton.setAttribute('aria-label', 'Productos del proveedor');
+  var lista = document.createElement('div');
+  lista.id = 'plLista'; lista.hidden = true; lista.setAttribute('role', 'dialog'); lista.setAttribute('aria-label', 'Productos del proveedor');
+  lista.innerHTML = '<div class="lc"><b></b><button type="button" class="lp">Cambiar</button><button type="button" class="lx">Achicar</button></div>' +
+    '<input type="search" placeholder="Buscar por nombre o código" autocomplete="off"><div class="ll"></div>';
+  document.body.appendChild(lista);
+  var mini = document.createElement('button');
+  mini.type = 'button'; mini.id = 'plMin'; mini.hidden = true; mini.textContent = '📋 Productos';
+  document.body.appendChild(mini);
+  var titulo = lista.querySelector('b'), busca = lista.querySelector('input'), cuerpo = lista.querySelector('.ll');
+
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function abrir() { abierta = true; lista.hidden = false; mini.hidden = true; document.body.style.paddingBottom = '47vh'; }
+  function achicar() { abierta = false; lista.hidden = true; mini.hidden = !prov && !ya; document.body.style.paddingBottom = ''; }
+
+  function pintar() {
+    if (!prov) { elegir(); return; }
+    titulo.textContent = '📋 ' + prov + ' · ' + items.length + ' productos';
+    mini.textContent = '📋 ' + prov;
+    var f = sinTilde(filtro).trim(), ver = items.filter(function (x) { return !f || sinTilde(x[2]).indexOf(f) >= 0 || String(x[0]) === f || String(x[1]).indexOf(f) >= 0; });
+    if (!items.length) { cuerpo.innerHTML = '<p class="ln">Cargando los productos…</p>'; return; }
+    if (!ver.length) { cuerpo.innerHTML = '<p class="ln">Ninguno coincide con la búsqueda.</p>'; return; }
+    cuerpo.innerHTML = ver.map(function (x) {
+      var sb = !x[1], ok = hechos[x[0]];
+      return '<button type="button" class="lr' + (sb ? ' sb' : ok ? ' ok' : '') + '" data-b="' + esc(x[1] || '') + '" data-c="' + esc(x[0]) + '">' + (ok ? '✓ ' : '') + '<b>' + esc(x[2]) + '</b>' +
+        '<small>' + (sb ? 'Sin código de barras en la planilla · cód. ' + esc(x[0]) : esc(x[1]) + ' · cód. ' + esc(x[0]) + (ok ? ' · ya lo tocaste hoy' : '')) + '</small></button>';
+    }).join('');
+  }
+  function elegir() {
+    titulo.textContent = '📋 Elegí el proveedor'; mini.textContent = '📋 Productos';
+    if (!provs.length) { cuerpo.innerHTML = '<p class="ln">Cargando proveedores…</p>'; return; }
+    var f = sinTilde(filtro).trim();
+    cuerpo.innerHTML = provs.filter(function (p) { return !f || p[0].indexOf(f) >= 0; }).map(function (p) {
+      return '<button type="button" class="lr" data-p="' + esc(p[0]) + '"><b>' + esc(p[0]) + '</b><small>' + p[1] + ' productos</small></button>';
+    }).join('');
+  }
+  function usar(nombre, elegido) {
+    if (!nombre) return;
+    if (elegido) try { sessionStorage.setItem('palote_colprov', nombre); } catch (e) {}
+    if (nombre === prov && items.length) { pintar(); return; }
+    prov = nombre; filtro = ''; busca.value = ''; hechos = guardado(claveHechos()) || {};
+    var c = guardado('palote_colprod|' + prov);
+    items = c && c.items ? c.items : [];
+    pintar();
+    if (c && Date.now() - c.t < 6 * 3600 * 1000) return;
+    pedir(prov).then(function (r) {
+      provs = r.proveedores || provs; guardar('palote_colprovs', { t: Date.now(), p: provs });
+      guardar('palote_colprod|' + prov, { t: Date.now(), items: r.items || [] });
+      if (r.proveedor === prov) { items = r.items || []; pintar(); }
+    }).catch(function () { if (!items.length) cuerpo.innerHTML = '<p class="ln">No se pudo traer la lista. Revisá internet y tocá Cambiar para probar de nuevo.</p>'; });
+  }
+  function cargarProvs() {
+    var c = guardado('palote_colprovs');
+    if (c && c.p) provs = c.p;
+    if (c && Date.now() - c.t < 6 * 3600 * 1000) return Promise.resolve();
+    return pedir('').then(function (r) { provs = r.proveedores || []; guardar('palote_colprovs', { t: Date.now(), p: provs }); }).catch(function () {});
+  }
+
+  cuerpo.addEventListener('click', function (ev) {
+    var r = ev.target.closest('.lr'); if (!r) return;
+    if (r.hasAttribute('data-p')) { usar(r.getAttribute('data-p'), true); return; }
+    var b = r.getAttribute('data-b');
+    if (!b) { r.querySelector('small').textContent = 'No tiene código de barras en la planilla: buscalo en XRP a mano (cód. ' + r.getAttribute('data-c') + ')'; return; }
+    leido(b);
+    hechos[r.getAttribute('data-c')] = 1; guardar(claveHechos(), hechos);
+    r.classList.add('ok');
+    r.querySelector('small').textContent = b + ' · escrito en el colector: poné la cantidad en XRP';
+  });
+  busca.addEventListener('input', function () { filtro = busca.value; if (prov) pintar(); else elegir(); });
+  lista.querySelector('.lp').addEventListener('click', function () { prov = ''; items = []; filtro = ''; busca.value = ''; cargarProvs().then(elegir); elegir(); });
+  lista.querySelector('.lx').addEventListener('click', achicar);
+  mini.addEventListener('click', function () { abrir(); if (prov) pintar(); else cargarProvs().then(elegir); });
+  boton.addEventListener('click', function () { if (abierta) { achicar(); return; } abrir(); if (prov) pintar(); else cargarProvs().then(function () { var d = detectar(); if (d) usar(d); else elegir(); }); });
+
+  // El botón va al lado del ícono de la cámara. La lista sale sola la primera vez que aparece el campo del código
+  setInterval(function () {
+    if (!campo || !document.contains(campo) || campo.offsetWidth === 0) { if (boton.parentNode) boton.remove(); return; }
+    if (boton.previousSibling !== icono) { icono.parentNode.insertBefore(boton, icono.nextSibling); campo.classList.add('plCampo2'); }
+    if (ya) return;
+    ya = true;
+    cargarProvs().then(function () {
+      var d = detectar(), antes = '';
+      try { antes = sessionStorage.getItem('palote_colprov') || ''; } catch (e) {}
+      abrir();
+      if (d || antes) usar(d || antes); else elegir();
+    });
+  }, 800);
+})();
 })();
