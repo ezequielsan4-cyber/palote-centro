@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Lector para el colector XRP
 // @namespace    https://ezequielsan4-cyber.github.io/palote-centro/
-// @version      1.7
-// @description  Agrega un ícono de cámara al lado del código en Ingreso de Mercadería y Etiquetas de Góndola de XRP Mobile. Lee el código de barras y lo escribe en ese campo. En Ingreso muestra las boletas de recepción (llena la cabecera) y sus productos: al tocar uno, escribe su código.
+// @version      1.8
+// @description  Agrega un ícono de cámara al lado del código en Ingreso de Mercadería y Etiquetas de Góndola de XRP Mobile. Lee el código de barras y lo escribe en ese campo. Al encargado le muestra en Ingreso las boletas de recepción y sus productos, y en Etiquetas los productos de cada proveedor: al tocar uno, escribe su código.
 // @match        https://m.xrp.com.ar/*
 // @grant        none
 // @inject-into  page
@@ -351,7 +351,7 @@ var Escaner = (function () {
 
 var listo = document.createElement('div');   // se ve unos segundos en cualquier pantalla de XRP: el lector está andando
 var QUIEN = window.plQuien || { n: '', equipo: false };
-listo.textContent = '📷 Lector 1.7 listo' + (QUIEN.equipo ? '. Se anota lo que hacés en el Colector' + (QUIEN.n ? ', ' + QUIEN.n : '') : '');
+listo.textContent = '📷 Lector 1.8 listo' + (QUIEN.equipo ? '. Se anota lo que hacés en el Colector' + (QUIEN.n ? ', ' + QUIEN.n : '') : '');
 listo.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147482000;padding:10px 18px;border-radius:22px;background:#6d1a2b;color:#fff;font:bold 16px Arial,sans-serif;pointer-events:none';
 document.body.appendChild(listo);
 setTimeout(function () { listo.remove(); }, 4000);
@@ -542,7 +542,9 @@ document.addEventListener('visibilitychange', function () { if (document.hidden 
    2) Productos de esa boleta: al tocar uno escribe su código de barras (como el lector) y pasa a "Ya cargados".
       Se puede devolver a la lista. Faltan N de M a la vista.
    3) Si no hay boleta: la lista de productos del proveedor (CONTEO DE STOCK, hoja STOCK XRP), como en la 1.5. */
-if (!ETIQUETAS) (function () {
+// Solo para el encargado (Matías): a los celulares del equipo no les aparece ni en Ingreso ni en Etiquetas.
+// Las boletas además piden el PIN de encargado en la planilla, así que sin el PIN no se pueden traer.
+if (!QUIEN.equipo) (function () {
   var RECEPCION = 'https://script.google.com/macros/s/AKfycbykNsgRUDYXt5M4Bw-X0j9CjLofR3PIsxN_coDiJec_tK4oBUV7SzKaqi2DMw0sWm_WqA/exec';
   var IDS = { 1: 'ALJOK', 31: 'ALJOK', 2: 'PUNTO DE VENTA', 27: 'PUNTO DE VENTA', 14: 'LA SERENISIMA', 18: 'DANOM', 19: 'DISTRIBUIDORA CARMELO', 20: 'DMG',
     21: 'FRIO', 26: 'NESTOR GABRIEL BOSETTI', 28: 'QUILPE', 29: 'SALTA REFRESCOS SA', 33: 'CITRIC', 40: 'LA MARTINA SRL', 44: 'OTTONELLO', 90: 'VERDULERIA CACHO' };
@@ -618,6 +620,7 @@ if (!ETIQUETAS) (function () {
   var mini = document.createElement('button');
   mini.type = 'button'; mini.id = 'plMin'; mini.textContent = '📋 Boletas';
   document.body.appendChild(mini);
+  if (ETIQUETAS) { lista.querySelector('.lp').hidden = true; mini.hidden = true; mini.textContent = '📋 Productos'; }
   var titulo = lista.querySelector('b'), sub = lista.querySelector('.lt'), caja2 = lista.querySelector('.la'), busca = lista.querySelector('input'), cuerpo = lista.querySelector('.ll');
 
   function abrir() { abierta = true; lista.hidden = false; mini.hidden = true; document.body.style.paddingBottom = '51vh'; }
@@ -681,6 +684,7 @@ if (!ETIQUETAS) (function () {
 
   /* ---- boletas ---- */
   function traerBoletas() {
+    if (ETIQUETAS) { irProveedores(); return; }
     if (!pin()) { pedirPin(); return; }
     modo = 'boletas'; titulo.textContent = '🧾 Boletas que llegaron'; sub.textContent = 'Cargando…'; mostrarBusca(false); cuerpo.innerHTML = '';
     llamar(RECEPCION, 'colectorRecepcion', [pin()]).then(function (l) { boletas = l || []; pintarBoletas(); }).catch(function (e) {
@@ -850,7 +854,7 @@ if (!ETIQUETAS) (function () {
     if (reemplazo) { var rr = reemplazo; reemplazo = null; filtro = ''; busca.value = ''; marcar(rr.n, row.getAttribute('data-n')); return; }
     hechos[row.getAttribute('data-c')] = 1; guardar(claveHechos(), hechos);
     row.classList.add('ok');
-    row.querySelector('small').textContent = barra + ' · escrito en el colector: poné la cantidad en XRP';
+    row.querySelector('small').textContent = barra + (ETIQUETAS ? ' · escrito en el colector: XRP busca el precio' : ' · escrito en el colector: poné la cantidad en XRP');
   });
   busca.addEventListener('input', function () { filtro = busca.value; if (modo === 'boleta') pintarRenglones(); else if (prov) pintar(); else elegir(); });
   lista.querySelector('.lp').addEventListener('click', function () { reemplazo = null; filtro = ''; busca.value = ''; ponerAviso(''); traerBoletas(); });
@@ -860,6 +864,7 @@ if (!ETIQUETAS) (function () {
 
   // Al entrar a Ingreso se abre sola: si ya venías con una boleta (XRP recarga la página al tocar Ingresar), sigue con sus productos
   setTimeout(function () {
+    if (ETIQUETAS) return;   // en Etiquetas la lista se abre con el botón 📋
     var s = sesion('palote_colbol');
     abrir();
     if (s && s.bol && s.comp) { bol = s.bol; comp = s.comp; renglones = renglonesDe(comp); cargados = guardado(claveCargados()) || {}; pintarRenglones(); }
