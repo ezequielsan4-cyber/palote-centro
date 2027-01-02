@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Lector para el colector XRP
 // @namespace    https://ezequielsan4-cyber.github.io/palote-centro/
-// @version      1.6
+// @version      1.7
 // @description  Agrega un ícono de cámara al lado del código en Ingreso de Mercadería y Etiquetas de Góndola de XRP Mobile. Lee el código de barras y lo escribe en ese campo. En Ingreso muestra las boletas de recepción (llena la cabecera) y sus productos: al tocar uno, escribe su código.
 // @match        https://m.xrp.com.ar/*
 // @grant        none
@@ -351,7 +351,7 @@ var Escaner = (function () {
 
 var listo = document.createElement('div');   // se ve unos segundos en cualquier pantalla de XRP: el lector está andando
 var QUIEN = window.plQuien || { n: '', equipo: false };
-listo.textContent = '📷 Lector 1.6 listo' + (QUIEN.equipo ? '. Se anota lo que hacés en el Colector' + (QUIEN.n ? ', ' + QUIEN.n : '') : '');
+listo.textContent = '📷 Lector 1.7 listo' + (QUIEN.equipo ? '. Se anota lo que hacés en el Colector' + (QUIEN.n ? ', ' + QUIEN.n : '') : '');
 listo.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147482000;padding:10px 18px;border-radius:22px;background:#6d1a2b;color:#fff;font:bold 16px Arial,sans-serif;pointer-events:none';
 document.body.appendChild(listo);
 setTimeout(function () { listo.remove(); }, 4000);
@@ -584,7 +584,8 @@ if (!ETIQUETAS) (function () {
   function pin() { try { return localStorage.getItem('palote_colpin') || ''; } catch (e) { return ''; } }
   function hoy() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function claveHechos() { return 'palote_colhechos|' + hoy() + '|' + prov; }
-  function claveCargados() { return 'palote_colcarg|' + (bol ? bol.id : '') + '|' + (comp ? comp.texto : ''); }
+  // Lo cargado se guarda por recepción (no por factura): un renglón tocado en una factura queda cargado en todas
+  function claveCargados() { return 'palote_colcarg|' + (bol ? bol.id : ''); }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   var st = document.createElement('style');
@@ -711,8 +712,9 @@ if (!ETIQUETAS) (function () {
       if ((d.comprobantes || []).length > 1) {
         sub.textContent = 'Esta recepción tiene ' + d.comprobantes.length + ' comprobantes. En XRP va un ingreso por cada uno: elegí cuál cargás ahora.';
         cuerpo.innerHTML = d.comprobantes.map(function (c, i) {
-          var n = d.renglones.filter(function (r) { return r.numero === c.texto; }).length;
-          return '<button type="button" class="lr" data-comp="' + i + '"><b>' + esc(c.comp + ' ' + c.texto) + '</b><small>' + n + ' productos</small></button>';
+          var ya = guardado('palote_colcarg|' + d.id) || {}, suyos = d.renglones.filter(function (r) { return r.numero === c.texto && r.estado !== 'nollego'; });
+          var hechos2 = suyos.filter(function (r) { return ya[r.n]; }).length;
+          return '<button type="button" class="lr' + (suyos.length && hechos2 === suyos.length ? ' ok' : '') + '" data-comp="' + i + '"><b>' + esc(c.comp + ' ' + c.texto) + '</b><small>' + suyos.length + ' productos' + (hechos2 ? ' · ' + hechos2 + ' ya cargados' : '') + '</small></button>';
         }).join('');
         return;
       }
@@ -721,11 +723,17 @@ if (!ETIQUETAS) (function () {
   }
   function elegirComp(c) {
     comp = c;
-    var todos = bol.renglones.filter(function (r) { return !c.texto || !r.numero || r.numero === c.texto || (bol.comprobantes || []).length < 2; });
+    var todos = renglonesDe(c);
     renglones = todos; cargados = guardado(claveCargados()) || {};
     sesion('palote_colbol', { bol: bol, comp: comp });
     llenarCabecera();
     pintarRenglones();
+  }
+  // Cada renglón de DETALLE trae su número de factura: se muestran solo los de la factura elegida.
+  // Un renglón sin número (no debería pasar) sale en todas, marcado, para mirarlo contra el papel.
+  function renglonesDe(c) {
+    var varias = (bol.comprobantes || []).length > 1;
+    return bol.renglones.filter(function (r) { return !varias || !c.texto || !r.numero || r.numero === c.texto; });
   }
   function pintarRenglones() {
     modo = 'boleta'; mostrarBusca(true); prov = '';
@@ -734,7 +742,8 @@ if (!ETIQUETAS) (function () {
     var dist = {}; llego.forEach(function (r) { dist[sinTilde(r.dice)] = 1; });
     var conCod = llego.filter(function (r) { return r.barra && r.estado === 'ok'; }).length, duda = llego.filter(function (r) { return r.estado === 'duda'; }).length, sin = llego.filter(function (r) { return r.estado === 'sin' || !r.barra; }).length;
     titulo.textContent = '🧾 ' + bol.prov;
-    sub.innerHTML = '<b style="font-size:15px">Faltan ' + faltan.length + ' de ' + llego.length + '</b> · llegaron <b>' + Object.keys(dist).length + ' productos distintos</b> en ' + esc(comp.comp + ' ' + (comp.texto || bol.tipo)) + ': ' + conCod + ' seguros, ' + duda + ' para mirar, ' + sin + ' sin código' + (nollego ? ', ' + nollego + ' no llegaron' : '') + '.';
+    var nComp = (bol.comprobantes || []).length;
+    sub.innerHTML = '<b style="font-size:15px">Faltan ' + faltan.length + ' de ' + llego.length + '</b>' + (nComp > 1 ? ' en esta factura (' + nComp + ' en la recepción: tocá Boletas para la siguiente)' : '') + ' · llegaron <b>' + Object.keys(dist).length + ' productos distintos</b> en ' + esc(comp.comp + ' ' + (comp.texto || bol.tipo)) + ': ' + conCod + ' seguros, ' + duda + ' para mirar, ' + sin + ' sin código' + (nollego ? ', ' + nollego + ' no llegaron' : '') + '.';
     var f = sinTilde(filtro).trim();
     function ver(r) { return !f || sinTilde(r.dice + ' ' + r.nombre).indexOf(f) >= 0 || String(r.cod) === f || String(r.barra).indexOf(f) >= 0; }
     function fila(r, hecho) {
@@ -743,6 +752,7 @@ if (!ETIQUETAS) (function () {
       var nota = hecho ? '✓ Escrito en el colector' + (cargados[r.n] !== 1 && cargados[r.n] !== true ? ' (' + esc(cargados[r.n]) + ')' : '') :
         (!r.barra ? 'Sin código de barras: buscalo en XRP a mano' : esc(r.barra) + ' · cód. ' + esc(r.cod)) + (r.motivo ? ' · ' + esc(r.motivo) : '');
       return '<div class="lr ' + clase + '" data-ren="' + r.n + '"><span class="lq">' + esc(r.unidades) + ' ' + esc(r.medida || 'u') + '</span><b>' + esc(que) + '</b>' +
+        (!r.numero && (bol.comprobantes || []).length > 1 ? '<small style="color:#a32d2d">Sin número de factura: fijate en el papel si es de esta</small>' : '') +
         (r.nombre && sinTilde(r.nombre) !== sinTilde(r.dice) ? '<small>Boleta: ' + esc(r.dice) + (r.porBulto > 1 ? ' · ' + esc(r.recibido) + ' x ' + esc(r.porBulto) : '') + '</small>' : '') +
         '<small>' + nota + '</small>' +
         (hecho ? '<button type="button" class="lb lx2" data-vol="' + r.n + '">Volver a la lista</button>' :
@@ -852,7 +862,7 @@ if (!ETIQUETAS) (function () {
   setTimeout(function () {
     var s = sesion('palote_colbol');
     abrir();
-    if (s && s.bol && s.comp) { bol = s.bol; comp = s.comp; renglones = bol.renglones.filter(function (r) { return !comp.texto || !r.numero || r.numero === comp.texto || (bol.comprobantes || []).length < 2; }); cargados = guardado(claveCargados()) || {}; pintarRenglones(); }
+    if (s && s.bol && s.comp) { bol = s.bol; comp = s.comp; renglones = renglonesDe(comp); cargados = guardado(claveCargados()) || {}; pintarRenglones(); }
     else traerBoletas();
   }, 1200);
   // El botón 📋 va al lado del ícono de la cámara cuando aparece el campo del código
