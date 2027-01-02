@@ -1,4 +1,7 @@
 [
+  { "v": 136,
+    "cambios": ["Tareas: si te quedaron tareas sin hacer, te sale un aviso para que la próxima las completes"],
+    "encargado": ["Colector en Etiquetas de Góndola: botón ‹ Atrás para volver a elegir otro proveedor u otra categoría, y vista Por categoría (gaseosas, cervezas, galletas…) con sus tipos y marcas", "Tareas: el cartel de suspensión con motivo obligatorio sale solo a quien no hizo ninguna tarea (o ni abrió la app en su turno) o lleva 5 turnos seguidos sin completarlas; los demás ven una advertencia"] },
   { "v": 135,
     "cambios": [],
     "encargado": ["Recepción: la foto ahora también lee el código del proveedor y el precio de cada renglón. Si la cantidad no cierra con el precio, o un renglón sale repetido, lo marca con ⚠️ para que lo mires en el papel", "Avisos: si un producto llega con otro código del proveedor que la vez anterior, te avisa antes de que lo ingreses (puede ser otro código de barras)"] },
